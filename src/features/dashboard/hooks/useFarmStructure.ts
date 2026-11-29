@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import { useCultivationRooms } from '../../rooms/hooks/useCultivation'
 import { useCultivationTrays } from '../../rooms/hooks/useCultivation'
 import { useFloorList } from '../../devices/hooks/useIoT'
@@ -62,6 +63,7 @@ export function useFarmStructure() {
   const traysQuery = useCultivationTrays({}, { staleTime: 60_000 })
   const floorsQuery = useFloorList({ staleTime: 60_000 })
   const mastersQuery = useMasterList({ staleTime: 60_000 })
+  useResourceRooms('room', (roomsQuery.data ?? []).map(r => r.room_id))
 
   const structure = useMemo<FarmStructure>(() => {
     const trays = traysQuery.data ?? []

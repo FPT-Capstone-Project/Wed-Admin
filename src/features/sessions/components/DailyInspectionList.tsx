@@ -80,6 +80,7 @@ export function DailyInspectionCard({ inspection }: DailyInspectionCardProps) {
       </Flex>
 
       <Flex gap={6} wrap>
+        {inspection.source && <MetadataBadge label={inspection.source === 'AUTO' ? 'Camera tự động' : 'Nhân viên'} />}
         {inspection.tray_code && (
           <MetadataBadge label={`Khay ${inspection.tray_code}`} />
         )}

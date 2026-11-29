@@ -403,7 +403,7 @@ export interface paths {
         put?: never;
         /**
          * Manually create a shipment for Admin and Farm Operators
-         * @description A shipment is created or reused by order when a DELIVERY harvest request is created. Use this endpoint only to create a shipment manually when the order has no active shipment. The new shipment starts in PENDING and is linked to the order by orderId.
+         * @description Cultivation shipments are created automatically when a DELIVERY harvest is completed. Manual creation is available for orders without a cultivation session.
          */
         post: {
             parameters: {
@@ -691,7 +691,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a shipment status for Admin and Farm Operators */
+        /**
+         * Update a shipment status for Admin and Farm Operators
+         * @description Harvest shipments wait in PENDING for customer confirmation. SHIPPED and IN_TRANSIT are available for non-harvest shipments.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -705,12 +708,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        status: "PENDING" | "SHIPPED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED" | "RETURNED";
-                        /**
-                         * Format: date-time
-                         * @description Optional delivery confirmation time.
-                         */
-                        deliveredAt?: string;
+                        status: "PENDING" | "SHIPPED" | "IN_TRANSIT" | "CANCELLED" | "RETURNED";
                     };
                 };
             };
@@ -745,6 +743,66 @@ export interface paths {
                 };
                 /** @description Shipment not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/shipments/{id}/confirm-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Confirm receipt of an owned shipment and complete harvest handover
+         * @description Confirms a PENDING harvest shipment. Repeating an already completed confirmation returns the existing receipt.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Receipt confirmed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Customer role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment not found for this customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment is not eligible for receipt confirmation */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3104,7 +3162,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a receiving method for a harvest-ready cultivation session
-         * @description Select PICKUP or DELIVERY from Examples. Replace sessionId with your own harvest-ready session ID. Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 07:00 and 17:00 Vietnam time. DELIVERY does not require a schedule. For DELIVERY, blank or omitted deliveryAddress uses the customer profile address. If the profile has no address, enter deliveryAddress. A shipment is created or reused at the order level and requires a phone number on the customer profile. Schedule examples use Vietnam time (UTC+07:00); adjust the date and time before testing.
+         * @description Select PICKUP or DELIVERY from Examples. Replace sessionId with your own harvest-ready session ID. Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 07:00 and 17:00 Vietnam time. DELIVERY does not require a schedule. DELIVERY requires deliveryAddress. A shipment is created after the DELIVERY harvest is completed. Delivery requires a customer profile phone. Schedule examples use Vietnam time (UTC+07:00); adjust the date and time before testing.
          */
         post: {
             parameters: {
@@ -3128,7 +3186,7 @@ export interface paths {
                          * @description Required for PICKUP; optional for DELIVERY
                          */
                         scheduledAt?: string;
-                        /** @description Optional for DELIVERY; blank or omitted uses the customer profile address. Saved on this request only. */
+                        /** @description Required for DELIVERY. */
                         deliveryAddress?: string;
                         /** @description Optional receiving instructions */
                         customerNote?: string;
@@ -3186,6 +3244,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/harvest-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancel an owned request before a harvest exists */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Request cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Customer role and ownership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Request is closed or a harvest exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/harvest-requests/{id}": {
         parameters: {
             query?: never;
@@ -3201,7 +3309,7 @@ export interface paths {
         head?: never;
         /**
          * Update receiving method or pickup schedule
-         * @description Customers may update the receiving method only on the harvest-ready date and the following calendar day. Customer PICKUP schedules must be from the current Vietnam date through three calendar days after readiness, between 07:00 and 17:00 Vietnam time. Farm staff may adjust the schedule while the session remains eligible; staff pickup must be in the future, from today through three calendar days later, between 07:00 and 17:00 Vietnam time.
+         * @description Customers may update the receiving method only on the harvest-ready date and the following calendar day. Farm staff may adjust the schedule while the session remains eligible. PICKUP schedules must be from the current time through three calendar days after readiness, between 07:00 and 17:00 Vietnam time.
          */
         patch: {
             parameters: {
@@ -3282,8 +3390,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Complete receiving or handover after harvest completion
-         * @description Requires a completed harvest. PICKUP may be confirmed by the owning customer or farm staff; DELIVERY must be confirmed by farm staff after the external delivery is completed. No shipment record is required. Records confirmed_by and confirmation time, completes the session, and places its trays in MAINTENANCE awaiting WF-05 sanitation.
+         * Complete a legacy pickup handover
+         * @deprecated
+         * @description Completes a legacy pickup. Delivery requires customer shipment confirmation.
          */
         post: {
             parameters: {
@@ -3355,7 +3464,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create the one planned harvest for a harvest-ready cultivation session */
+        /** Create an in-progress harvest and record session yield */
         post: {
             parameters: {
                 query?: never;
@@ -3368,11 +3477,16 @@ export interface paths {
                     "application/json": {
                         /** @example 15 */
                         sessionId: number;
+                        totalWeightKg: number;
+                        usableWeightKg: number;
+                        rejectedWeightKg: number;
+                        qualityGrade?: string;
+                        notes?: string;
                     };
                 };
             };
             responses: {
-                /** @description Planned harvest created */
+                /** @description Harvest created and yield recorded */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -3494,7 +3608,8 @@ export interface paths {
         put?: never;
         /**
          * Start a planned harvest and move its session into HARVESTING
-         * @description Requires a customer receiving method, a schedule for PICKUP, and no unresolved quality or HIGH-severity incidents. PICKUP means customer self-harvest at the farm; DELIVERY means staff harvest followed by delivery arranged outside this system.
+         * @deprecated
+         * @description Requires a customer receiving method, a schedule for PICKUP, and no unresolved quality or HIGH-severity incidents. PICKUP means customer self-harvest at the farm; For DELIVERY, staff harvest and the system creates a shipment on harvest completion.
          */
         post: {
             parameters: {
@@ -3566,7 +3681,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record the actual yield of an in-progress harvest */
+        /**
+         * Record the actual yield of an in-progress harvest
+         * @deprecated
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4219,9 +4337,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Required for tray issues */
+                        /** @description Required for tray issues; provide inspectionId too */
                         sessionTrayId?: number;
-                        /** @description Optional tray inspection */
+                        /** @description Required for tray issues and must belong to the selected tray */
                         inspectionId?: number;
                         /** @description Required for spawn issues */
                         spawnInspectionId?: number;
@@ -4263,6 +4381,83 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Session is not in the relevant cultivation stage */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/issues/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an issue report and inspection for a scanned tray
+         * @description Resolves qr_token to an active paid cultivation assignment, creates a cultivation inspection for the issue report, attaches uploaded images, and creates the issue in one database transaction. Scan details can be previewed with POST /api/cultivation-trays/qr/scan.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        qr_token: string;
+                        issue_type: string;
+                        title: string;
+                        description: string;
+                        /** @enum {string} */
+                        severity?: "LOW" | "MEDIUM" | "HIGH";
+                        images?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Issue and linked cultivation inspection created with uploaded images */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Farm Operator or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description QR token is invalid */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray is not active or session is outside a reportable stage */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4662,6 +4857,59 @@ export interface paths {
                 };
                 /** @description Expert or Admin role required */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/consultations/{consultationId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Directly close a consultation and resolve the issue without treatment
+         * @description For a case that needs no operator treatment or further monitoring. Requires an expert diagnosis and closes the consultation immediately.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    consultationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        diagnosis: string;
+                        reviewComment?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Consultation closed and issue resolved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Consultation or issue is already closed */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5518,6 +5766,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cultivation-trays/qr/{qrToken}/complete-sanitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm sanitation using a tray QR token
+         * @description Enter the scanned QR token in the qrToken path field. Requires MAINTENANCE status and no ACTIVE session assignment; updates the tray to AVAILABLE and records sanitation confirmation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Token encoded in the tray QR code */
+                    qrToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tray sanitation confirmed and tray is AVAILABLE */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid QR token */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Staff role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray not found for QR token */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray is not in MAINTENANCE or has an ACTIVE session assignment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cultivation-trays/{id}/complete-sanitation": {
         parameters: {
             query?: never;
@@ -5579,6 +5902,181 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-trays/qr/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate QR tokens for trays that do not have one
+         * @description Admin and Farm Operator only. Existing QR tokens are preserved; safe to call repeatedly.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Number and IDs of trays updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Staff role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-trays/qr/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a tray and its current cultivation sessions from a scanned QR token */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef */
+                        qrToken: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Tray information and currently active sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description QR token is missing or invalid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No tray matches the QR token */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-trays/{id}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the tray QR code as a PNG image
+         * @description The QR code encodes the opaque qrToken accepted by POST /api/cultivation-trays/qr/scan.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description QR code PNG image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray has no QR token yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6086,6 +6584,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cultivation-sessions/admin/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a daily tray inspection using a QR token or session tray ID
+         * @description Send exactly one of qr_token or session_tray_id. Blank optional fields, including values sent by Swagger UI's Send empty value option, are treated as omitted. QR mode resolves the tray and its ACTIVE session-tray assignment; manual mode looks up the supplied session_tray_id directly and requires it to be ACTIVE. The session must be CULTIVATING and may have at most one MANUAL (or legacy NULL-source) inspection per Vietnam calendar day; AUTO inspections do not count toward this limit. The inspector is taken from the authenticated user; tray_id, session_id, and inspected_by are not required. Each uploaded image is stored as a separate record linked to the new inspection_id.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** @description QR mode; backend finds the tray and its active session-tray assignment */
+                        qr_token?: string;
+                        /** @description Manual mode; must identify an ACTIVE session-tray assignment */
+                        session_tray_id?: number;
+                        growth_status?: components["schemas"]["CultivationTrayGrowthStage"];
+                        trayCondition?: string;
+                        mushroomCondition?: string;
+                        notes?: string;
+                        /** @description Optional caption applied to each uploaded image */
+                        caption?: string;
+                        images?: string[];
+                    } & (unknown | unknown);
+                };
+            };
+            responses: {
+                /** @description Inspection and uploaded images created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Send exactly one non-empty qr_token or session_tray_id; sending both or neither is invalid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description QR không hợp lệ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Khay đã được RELEASED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cultivation-sessions/admin/session-trays/{sessionTrayId}/inspections": {
         parameters: {
             query?: never;
@@ -6096,8 +6682,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record a daily tray inspection with optional images
-         * @description Records at most one inspection per assigned tray per Vietnam calendar day, with up to 10 optional images. Images are uploaded to Cloudinary and linked to this inspection. Use the session progress API to update cultivation progress and lifecycle status.
+         * Record a daily tray inspection for a session tray (legacy route)
+         * @description Legacy route; new clients should POST to /api/cultivation-sessions/admin/inspections with session_tray_id or qr_token. Records at most one MANUAL (or legacy NULL-source) inspection per assigned tray per Vietnam calendar day; AUTO inspections do not count toward this limit.
          */
         post: {
             parameters: {
@@ -6111,6 +6697,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "multipart/form-data": {
+                        growth_status?: components["schemas"]["CultivationTrayGrowthStage"];
                         trayCondition?: string;
                         mushroomCondition?: string;
                         notes?: string;
@@ -6142,7 +6729,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Session tray is not active or already has an inspection today */
+                /** @description Session tray is not active or already has a MANUAL/NULL-source inspection today */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6408,7 +6995,7 @@ export interface paths {
          *     progressPercent must be between 0 and 100 and cannot decrease from the previous update.
          *     growthStatus corresponds to the four WF-03 stages in order: FRUITING_INITIATION, PINNING, YOUNG_FRUITING, and MATURATION.
          *     condition describes the observed condition, for example NORMAL. notes is optional. expectedHarvestDate optionally updates the forecast (YYYY-MM-DD), records it in history, and notifies the customer. New growth observations reset readiness and require a fresh assessment.
-         *     MATURATION or 100% does not automatically set HARVEST_READY. Call PATCH /api/cultivation-sessions/admin/{sessionId}/harvest-readiness with harvestReady=true to confirm readiness separately.
+         *     A session-level growth update requires reassessment. Tray growth recorded via QR or daily inspection can set HARVEST_READY when all required trays reach MATURATION and there are no blocking issues.
          */
         patch: {
             parameters: {
@@ -6485,6 +7072,239 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/cultivation-sessions/admin/qr-growth-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a tray's growth stage by QR code
+         * @description Admin and Farm Operator only. Updates or creates today's tray inspection in Vietnam time. A shared stage across all active trays is appended to session progress when it changes. When all required occupied trays reach MATURATION and there are no blocking issues, the same transaction records harvest readiness.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        qr_token: string;
+                        growth_status: components["schemas"]["CultivationTrayGrowthStage"];
+                        trayCondition?: string;
+                        mushroomCondition?: string;
+                        notes?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Tray growth recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            message: string;
+                            data: {
+                                session_id: number;
+                                tray_id: number;
+                                tray_code: string;
+                                growth_status: components["schemas"]["CultivationTrayGrowthStage"];
+                                synchronization: components["schemas"]["CultivationTrayGrowthSynchronization"] & {
+                                    session_stage: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid multipart form */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description QR token not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray has no active assignment or session is outside the CULTIVATING lifecycle state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-sessions/admin/{sessionId}/growth-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the recorded growth status of every active tray
+         * @description Admin and Farm Operator only. Reports the latest non-null growth stage and its inspection timestamp for each active tray. Sessions with zero active trays return an empty array and false synchronization.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current session stage and active tray growth */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "success": true,
+                         *       "data": {
+                         *         "session_id": 21,
+                         *         "session_stage": "FRUITING_INITIATION",
+                         *         "synchronization": {
+                         *           "is_synchronized": false,
+                         *           "total_trays": 2,
+                         *           "updated_trays": 1,
+                         *           "matching_trays": 1
+                         *         },
+                         *         "trays": [
+                         *           {
+                         *             "session_tray_id": 15,
+                         *             "tray_id": 1,
+                         *             "tray_code": "TRAY-001",
+                         *             "tray_status": "OCCUPIED",
+                         *             "growth_status": "PINNING",
+                         *             "updated": true,
+                         *             "last_inspection_at": "2026-11-25T10:00:00+07:00"
+                         *           },
+                         *           {
+                         *             "session_tray_id": 16,
+                         *             "tray_id": 2,
+                         *             "tray_code": "TRAY-002",
+                         *             "tray_status": "OCCUPIED",
+                         *             "growth_status": null,
+                         *             "updated": false,
+                         *             "last_inspection_at": null
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            success: boolean;
+                            data: {
+                                session_id: number;
+                                session_stage: string | null;
+                                synchronization: components["schemas"]["CultivationTrayGrowthSynchronization"];
+                                trays: {
+                                    session_tray_id: number;
+                                    tray_id: number;
+                                    tray_code: string;
+                                    /** @enum {string} */
+                                    tray_status: "AVAILABLE" | "OCCUPIED" | "MAINTENANCE" | "INACTIVE";
+                                    /** @enum {string|null} */
+                                    growth_status: "FRUITING_INITIATION" | "PINNING" | "YOUNG_FRUITING" | "MATURATION" | null;
+                                    updated: boolean;
+                                    /** Format: date-time */
+                                    last_inspection_at: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid session ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cultivation session not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/cultivation-sessions/admin/{sessionId}/harvest-readiness": {
@@ -7560,8 +8380,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
+                    "multipart/form-data": {
                         message: string;
+                        images?: string[];
                     };
                 };
             };
@@ -7657,7 +8478,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Admin updates status; the assigned Farm Operator submits the resolution */
+        /** Admin updates status; the assigned Farm Operator updates active processing states or submits the resolution */
         patch: {
             parameters: {
                 query?: never;
@@ -7978,6 +8799,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cameras/{cameraId}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture a camera snapshot and store it on Cloudinary
+         * @description Requests a still image from the registered Imou camera, uploads it to Cloudinary, and returns a Cloudinary URL. Requires an active camera and a valid JWT.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    channelId?: string;
+                };
+                header?: never;
+                path: {
+                    cameraId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Snapshot captured and uploaded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid camera ID or channel ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera is not active or has no Imou device ID */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Imou or Cloudinary upload failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Imou cloud credentials are not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cameras/{cameraId}": {
         parameters: {
             query?: never;
@@ -8268,6 +9172,486 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture a test image and create automatic inspections for active trays
+         * @description Captures and uploads one image, creates a capture log, then associates that same image with each active occupied tray on the camera's floor. Image capture failures are logged with status FAILED; inspection failures retain the uploaded image and are reported in the capture log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        cameraId: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Capture result and per-tray totals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid or missing camera ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera is not active */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera or Cloudinary capture failed; a FAILED log is stored */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera integration is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/cameras/{cameraId}/trays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List trays currently assigned to cultivation sessions on a camera's floor
+         * @description Returns trays on the camera's floor that have an ACTIVE cultivation session-tray assignment, including tray status, position, and cultivation session status. Returns an empty list when the camera has no floor or no trays are currently assigned.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cameraId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Camera floor and its trays */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid camera ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List capture configurations for all cameras
+         * @description Returns all cameras, including cameras that do not have a capture configuration yet.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Camera capture configurations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/cameras/{cameraId}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the capture configuration for one active camera */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cameraId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Camera and capture configuration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid camera ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera is not active */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Create or update an active camera's capture configuration */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cameraId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @example [
+                         *       "08:00",
+                         *       "14:30"
+                         *     ]
+                         */
+                        captureTimes: string[];
+                        isEnabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Capture configuration saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid camera ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera is not active */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paginated automatic capture history */
+        get: {
+            parameters: {
+                query?: {
+                    cameraId?: number;
+                    status?: "PROCESSING" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Capture logs and pagination metadata */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid filters or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automatic-captures/logs/{logId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get details of one automatic capture */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    logId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Capture log and camera details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid log ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Capture log not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9047,6 +10431,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Minutes per averaged point. 24h returns 96, 48 or 24 points per floor. */
+                    bucketMinutes?: 15 | 30 | 60;
                     from?: string;
                     to?: string;
                 };
@@ -9101,6 +10487,57 @@ export interface paths {
                 };
                 /** @description Invalid time range */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/dashboard/environment-latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest fresh sensor average per active floor for live charts
+         * @description Reads only iot_sensor_latest. Averages valid non-retained sensors 1-3 received within 60 seconds, on online masters seen within 60 seconds. Returns data.fetchedAt (epoch milliseconds) and data.floors with the same metadata as environment-history. Each floor has zero or one point, timestamped by its newest eligible sensor. Empty points means unavailable, not zero. No response cache. Intended for 5-second polling while the screen is visible.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest floor readings; unavailable floors have empty points */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12245,6 +13682,17 @@ export interface components {
              * @example Nấm này đã có condition rồi
              */
             message?: string;
+        };
+        /** @enum {string} */
+        CultivationTrayGrowthStage: "FRUITING_INITIATION" | "PINNING" | "YOUNG_FRUITING" | "MATURATION";
+        CultivationTrayGrowthSynchronization: {
+            /** @description True when at least one tray is active and every active tray shares a recorded stage */
+            is_synchronized: boolean;
+            total_trays: number;
+            /** @description Active trays with a recorded growth stage */
+            updated_trays: number;
+            /** @description Number of active trays at the scan target for POST or in the largest group sharing a stage for GET */
+            matching_trays: number;
         };
         IotMaster: {
             id?: number;

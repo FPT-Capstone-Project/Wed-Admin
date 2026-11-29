@@ -40,6 +40,9 @@ export interface DailyInspectionImage {
  *   vật lý — endpoint theo khay dùng đúng khoá này.
  */
 export interface DailyInspection {
+  source?: 'MANUAL' | 'AUTO' | null
+  captureLogId?: number | null
+  capturedAt?: string | null
   inspection_id: number
   /** Khoá gán khay trong phiên — dùng cho endpoint theo khay. */
   session_tray_id: number | null

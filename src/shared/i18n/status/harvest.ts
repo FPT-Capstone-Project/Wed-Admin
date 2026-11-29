@@ -11,7 +11,7 @@
 import type { StatusDictionary, StatusPresentation } from './types'
 
 /** Trạng thái vụ thu hoạch. */
-export type HarvestStatusKey = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED'
+export type HarvestStatusKey = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
 
 /** Hình thức nhận hàng. */
 export type HarvestMethodKey = 'PICKUP' | 'DELIVERY'
@@ -34,6 +34,7 @@ export const HARVEST_STATUS_DICTIONARY: Record<
   StatusPresentation
 > = {
   PLANNED: { label: 'Đã lên kế hoạch', tone: 'warning' },
+  CANCELLED: { label: 'Đã hủy', tone: 'danger' },
   IN_PROGRESS: { label: 'Đang thu hoạch', tone: 'info' },
   COMPLETED: { label: 'Đã hoàn thành', tone: 'success' },
 }

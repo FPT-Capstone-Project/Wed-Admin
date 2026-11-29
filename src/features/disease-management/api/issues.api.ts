@@ -22,6 +22,7 @@ export interface ConversationMessage {
   type: string | null; diagnosis: string | null; solution: string | null
 }
 export interface Consultation {
+  reported_by_name?: string | null; completion_review?: TreatmentReview | null
   consultation_id: number; issue_id: number; expert_id: number | null; expert_name: string | null; question: string
   diagnosis: string | null; solution: string | null; status: string; created_at: string | null; messages: ConversationMessage[]
 }

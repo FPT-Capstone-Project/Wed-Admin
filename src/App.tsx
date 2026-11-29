@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router-dom'
 import { router } from './app/router'
 import { mcmsTheme } from './app/theme/theme'
 import { QueryProvider } from './app/providers/QueryProvider'
+import { RealtimeProvider } from './shared/realtime/realtime-provider'
 import './App.css'
 import './styles/design-system.css'
 
@@ -12,7 +13,7 @@ function App() {
     <ConfigProvider locale={viVN} theme={mcmsTheme}>
       <AntdApp>
         <QueryProvider>
-          <RouterProvider router={router} />
+          <RealtimeProvider><RouterProvider router={router} /></RealtimeProvider>
         </QueryProvider>
       </AntdApp>
     </ConfigProvider>

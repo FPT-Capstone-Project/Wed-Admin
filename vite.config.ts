@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       // ─── Dev proxy — bypass CORS khi gọi backend Render ───
       proxy: {
+        '/socket.io': { target: apiOrigin, changeOrigin: true, ws: true },
         // Context giữ nguyên là `/api`: path của request (vd `/api/users`)
         // được append thẳng vào `target` (origin) → URL đúng 1 lần `/api`.
         '/api': {
