@@ -36,7 +36,7 @@ export const HARVEST_STATUS_DICTIONARY: Record<
   PLANNED: { label: 'Đã lên kế hoạch', tone: 'warning' },
   CANCELLED: { label: 'Đã hủy', tone: 'danger' },
   IN_PROGRESS: { label: 'Đang thu hoạch', tone: 'info' },
-  COMPLETED: { label: 'Đã hoàn thành', tone: 'success' },
+  COMPLETED: { label: 'Đã hoàn tất thu hoạch', tone: 'success' },
 }
 
 /** Hình thức nhận hàng. */

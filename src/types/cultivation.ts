@@ -39,6 +39,7 @@ export interface CultivationRoomListQuery {
 
 // ─── Tray (BE schema) ────────────────────────────────────────────────────
 export interface CultivationTray {
+  last_cleaned_at?: string | null
   tray_id: number
   room_id: number
   /** ID tầng (floor) — BE join `cultivation_floors`. Có thể `null` nếu khay chưa gán tầng. */
@@ -124,6 +125,7 @@ export function toUiTray(be: CultivationTray): Tray {
     rowNumber: be.row_number ?? null,
     columnNumber: be.column_number ?? null,
     status: uiStatus,
+    lastCleanedAt: be.last_cleaned_at ?? null,
     customerId: null,
     batchId: null,
     rental: null,

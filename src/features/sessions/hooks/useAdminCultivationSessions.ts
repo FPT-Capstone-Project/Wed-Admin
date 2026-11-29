@@ -15,6 +15,7 @@ import type {
   AdminCultivationSessionResult,
 } from '../types/admin-session.types'
 import type { CultivationSessionStatus } from '../types/session.types'
+import { useFallbackInterval } from '../../../shared/realtime/use-fallback-interval'
 
 /**
  * Query keys cho endpoint quản trị phiên canh tác.
@@ -111,7 +112,9 @@ export function useAdminCultivationSession(
   sessionId: number | null,
   options?: Partial<UseQueryOptions<AdminCultivationSessionDto | null, Error>>,
 ) {
+  const refetchInterval = useFallbackInterval()
   return useQuery<AdminCultivationSessionDto | null, Error>({
+    refetchInterval,
     queryKey: adminSessionKeys.detail(sessionId ?? -1),
     queryFn: () => fetchAdminCultivationSession(sessionId as number),
     ...options,

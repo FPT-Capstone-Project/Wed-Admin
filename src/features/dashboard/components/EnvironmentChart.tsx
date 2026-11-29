@@ -1,6 +1,6 @@
 import { ChartFrame, ChartLegend, ChartTooltipSurface } from '../../../shared/ui/charts/ChartPrimitives'
 import { chartTickStyle } from '../../../shared/ui/charts/chart-styles'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Card, Col, Empty, Row, Typography } from 'antd'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartSeries, tones } from '../../../app/theme/tokens'
@@ -51,14 +51,14 @@ export interface EnvironmentChartProps {
   bucketMs?: number
 }
 
-export function EnvironmentChart({ data = [], from, to, bucketMs }: EnvironmentChartProps) {
+export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from, to, bucketMs }: EnvironmentChartProps) {
   if (!data.length) return <Empty description="Chưa có dữ liệu tầng" />
   return <Row gutter={[12, 12]}>
     {data.map(floor => <Col xs={24} lg={12} key={floor.floorId}>
       <FloorChart floor={floor} from={from} to={to} bucketMs={bucketMs} />
     </Col>)}
   </Row>
-}
+})
 
 function ClimateHistoryTooltip({ active, payload, floor }: {
   active?: boolean
@@ -110,7 +110,7 @@ function ClimateHistoryTooltip({ active, payload, floor }: {
   </ChartTooltipSurface>
 }
 
-function FloorChart({ floor, from, to, bucketMs }: { floor: EnvironmentChartFloor; from?: number; to?: number; bucketMs?: number }) {
+const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { floor: EnvironmentChartFloor; from?: number; to?: number; bucketMs?: number }) {
   const points = floor.points
   const hasData = points.some(point => point.temperature != null || point.humidity != null)
 
@@ -184,4 +184,4 @@ function FloorChart({ floor, from, to, bucketMs }: { floor: EnvironmentChartFloo
         </ResponsiveContainer>
       </ChartFrame>}
   </Card>
-}
+})

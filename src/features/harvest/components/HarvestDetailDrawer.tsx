@@ -22,10 +22,12 @@ import {
 } from '../../../shared/i18n/status/session'
 import { presentStatus } from '../../../shared/i18n/status/registry'
 import { StatusBadge } from '../../../shared/ui'
+import { useResourceRoom } from '../../../shared/realtime/use-resource-room'
 
 export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () => void }) {
   const query = useHarvest(id)
   const h = query.data
+  useResourceRoom('session', h?.session_id)
 
   /**
    * ⚠ BE chỉ trả ID (`confirmed_by` / `harvested_by`) ⇒ tra cứu tên nhân viên
@@ -46,7 +48,7 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
    */
   const harvestStatus = presentStatus(HARVEST_STATUS_DICTIONARY, h?.status)
   const sessionStatus = presentStatus(SESSION_STATUS_DICTIONARY, h?.cultivation_status)
-  const harvestReadiness = resolveSessionHarvestStatus(h?.status === 'COMPLETED' ? h.status : h?.cultivation_status, h?.harvest_status)
+  const harvestReadiness = resolveSessionHarvestStatus(h?.cultivation_status, h?.harvest_status)
     ?? presentStatus(SESSION_HARVEST_STATUS_DICTIONARY, h?.harvest_status)
   const quality = presentStatus(HARVEST_QUALITY_DICTIONARY, h?.quality_grade, 'Chưa ghi nhận')
   const method = presentStatus(HARVEST_METHOD_DICTIONARY, h?.harvest_method, 'Chưa chọn')
@@ -97,6 +99,7 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
     { key: 'confirmed-by', label: 'Người xác nhận', children: h.confirmed_by == null && !h.confirmed_by_name ? '—' : staffName(h.confirmed_by, h.confirmed_by_name) },
     { key: 'confirmed-at', label: 'Thời điểm xác nhận', children: auditDate(h.confirmed_at) },
     { key: 'completed-at', label: 'Hoàn tất bàn giao', children: auditDate(h.completed_at) },
+    ...(h.harvest_method === 'DELIVERY' && h.status === 'COMPLETED' && ['PENDING', 'SCHEDULED', 'CONFIRMED'].includes(h.harvest_request_status ?? '') ? [{ key: 'delivery-pending', label: 'Bàn giao', children: 'Đã thu hoạch, chờ khách xác nhận nhận hàng' }] : []),
     { key: 'harvested-by', label: 'Người thu hoạch', children: h.harvested_by == null && !h.harvested_by_name ? '—' : staffName(h.harvested_by, h.harvested_by_name) },
     { key: 'request-id', label: 'Yêu cầu thu hoạch', children: h.harvest_request_id },
     { key: 'session-tray', label: 'Khay phiên', children: h.session_tray_id },

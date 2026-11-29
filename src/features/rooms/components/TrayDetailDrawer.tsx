@@ -12,13 +12,15 @@ Typography,
 } from 'antd'
 import { useMemo } from 'react'
 import { useResourceRoom } from '../../../shared/realtime/use-resource-room'
+import { TrayQrPanel } from './TrayQrPanel'
 import { tokens } from '../../../app/theme/tokens'
 import { PAYMENT_STATUS_DICTIONARY } from '../../../shared/i18n/status/order'
 import { presentStatus } from '../../../shared/i18n/status/registry'
 import { EmptyState,MetadataBadge } from '../../../shared/ui'
 import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
-import { formatDate } from '../../../shared/utils/date'
+import { formatDate, isValidDateValue } from '../../../shared/utils/date'
+import { TrayInfoCard as InfoCard } from './TrayInfoCard'
 import { SpawnInspectionList } from '../../farm/components/SpawnInspectionList'
 import { useSpawnInspections } from '../../farm/hooks/useFarm'
 import { DailyInspectionList } from '../../sessions/components/DailyInspectionList'
@@ -41,53 +43,6 @@ interface TrayDetailDrawerProps {
   currentDate?: Date
 }
 
-
-// ── Info Card helper ─────────────────────────────────────────────────────────
-interface InfoCardProps {
-  title: string
-  subtitle?: string
-  children: React.ReactNode
-}
-function InfoCard({ title, subtitle, children }: InfoCardProps) {
-  return (
-    <div
-      style={{
-        backgroundColor: tokens.color.surface,
-        border: `1px solid ${tokens.color.borderSoft}`,
-        borderRadius: tokens.radius.xl,
-        overflow: 'hidden',
-        boxShadow: tokens.shadow.xs,
-      }}
-    >
-      {/* Card header */}
-      <Flex
-        align="center"
-        gap={10}
-        style={{
-          padding: `${tokens.space['3']} ${tokens.space['4']}`,
-          borderBottom: `1px solid ${tokens.color.borderSoft}`,
-          backgroundColor: tokens.color.surfaceMuted,
-        }}
-      >
-
-        <div>
-          <Typography.Title level={5} style={{ margin: 0, fontSize: 13, color: tokens.color.text }}>
-            {title}
-          </Typography.Title>
-          {subtitle && (
-            <Typography.Text style={{ fontSize: 'var(--mcms-font-small)', color: tokens.color.textMuted }}>
-              {subtitle}
-            </Typography.Text>
-          )}
-        </div>
-      </Flex>
-      {/* Card body */}
-      <div style={{ padding: `${tokens.space['3']} ${tokens.space['4']}` }}>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 /**
  * Drawer chi tiết khay — **100% READ-ONLY**.
@@ -130,6 +85,7 @@ export function TrayDetailDrawer({
     )
   }, [sessionsData, sessionsError])
 
+  useResourceRoom('session', session?.session_id, Boolean(trayId))
   const { data: inspections, isLoading: inspectionsLoading, isError: inspectionsError, error: inspectionError, refetch: refetchInspections } =
     useSpawnInspections(session?.session_id ?? null)
 
@@ -441,7 +397,8 @@ export function TrayDetailDrawer({
             <TrayStatusTag status={apiTray.status} />
           </Flex>
         </InfoCard>
-        {!sessionsError && <EmptyState title="Khay hiện chưa được gán cho phiên canh tác nào" />}
+        {isValidDateValue(apiTray.lastCleanedAt) && <Typography.Text type="secondary">Vệ sinh gần nhất: {formatDate(apiTray.lastCleanedAt)}</Typography.Text>}
+        {!sessionsError && <EmptyState title="Khay hiện chưa được gán cho phiên canh tác nào" description={apiTray.status === 'maintenance' ? 'Khay đang chờ nhân viên quét mã hoàn tất vệ sinh trên ứng dụng trước khi gán phiên mới.' : undefined} />}
         {sessionsError && <LoadErrorAlert error={sessionError} resource="dữ liệu phiên của khay" onRetry={refetchSessions} />}
       </div>
     )
@@ -488,6 +445,7 @@ export function TrayDetailDrawer({
       }}
     >
       {renderContent()}
+      {isOpen && trayNumericId && apiTray && <div style={{ padding: `0 ${tokens.space['4']} ${tokens.space['4']}` }}><TrayQrPanel key={trayNumericId} trayId={trayNumericId} trayCode={apiTray.code} /></div>}
     </Drawer>
   )
 }

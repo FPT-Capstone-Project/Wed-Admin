@@ -53,12 +53,11 @@ export const ROOM_STATUS_DICTIONARY: Record<RoomStatusKey, StatusPresentation> =
 /**
  * Trạng thái khay của BE (`cultivation_trays.status`).
  *
- * ⚠ `INACTIVE` dùng `muted` (không dùng) còn `MAINTENANCE` dùng `warning`.
+ * ⚠ `INACTIVE` dùng `muted`; `MAINTENANCE` dùng `info` để tách khỏi chờ thu hoạch.
  *
  * ⚠ `MAINTENANCE` = **đang vệ sinh** (WF-05 sanitation sau thu hoạch) —
  *   KHÔNG phải "nhiễm bệnh / cách ly". BE chỉ đưa khay vào `MAINTENANCE`
- *   sau khi bàn giao vụ thu hoạch và chờ khử trùng ⇒ tone `warning`
- *   (cảnh báo nhẹ) chứ không phải `danger` (đỏ nghiêm trọng).
+ *   sau khi bàn giao vụ thu hoạch và chờ khử trùng ⇒ tone `info`.
  */
 export const CULTIVATION_TRAY_STATUS_DICTIONARY: Record<
   CultivationTrayStatusKey,
@@ -66,7 +65,7 @@ export const CULTIVATION_TRAY_STATUS_DICTIONARY: Record<
 > = {
   AVAILABLE: { tone: 'muted', label: 'Còn trống' },
   OCCUPIED: { tone: 'ok', label: 'Đang thuê' },
-  MAINTENANCE: { tone: 'warning', label: 'Đang vệ sinh' },
+  MAINTENANCE: { tone: 'info', label: 'Đang vệ sinh' },
   INACTIVE: { tone: 'muted', label: 'Ngưng sử dụng' },
 }
 
@@ -78,8 +77,7 @@ export const CULTIVATION_TRAY_STATUS_DICTIONARY: Record<
  * nên "Đang vệ sinh" là nhãn vừa đủ.
  *
  * ⚠ `maintenance` = **đang vệ sinh** (khay chờ khử trùng sau thu hoạch) —
- *   dùng tone `warning` (cảnh báo nhẹ), KHÔNG dùng `danger` (đỏ nghiêm
- *   trọng) vì đây là bước vệ sinh định kỳ, không phải sự cố bệnh hại.
+ *   dùng tone `info` (xanh dương), tách khỏi `harvesting` dùng `warning`.
  */
 export const TRAY_UI_STATUS_DICTIONARY: Record<
   TrayUiStatusKey,
@@ -93,7 +91,7 @@ export const TRAY_UI_STATUS_DICTIONARY: Record<
     shortLabel: 'Chờ thu hoạch',
   },
   maintenance: {
-    tone: 'warning',
+    tone: 'info',
     label: 'Đang vệ sinh',
     shortLabel: 'Đang vệ sinh',
   },

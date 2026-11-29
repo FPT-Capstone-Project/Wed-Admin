@@ -453,6 +453,9 @@ export interface AutoControlLogSensor {
  * `/api/iot/masters/{id}/sensors` (dùng `nodeId` + `temperature`).
  */
 export interface FloorEnvironmentSensor {
+  lastReceivedAt?: string | null
+  ok?: boolean
+  online?: boolean
   /** 1..3 */
   sensorId: number
   humidity: number | null
@@ -469,6 +472,7 @@ export interface FloorEnvironmentSensor {
 }
 
 export interface FloorEnvironmentResponse {
+  receivedAt?: string | null
   masterId: string
   nodeId: number
   avgHumidity: number | null

@@ -1,4 +1,6 @@
 import { DataTable } from '../../../shared/ui/DataTable'
+import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
+import { useDocumentVisibility } from '../../../shared/hooks/use-document-visibility'
 import { formatSessionProgress } from '../../sessions/utils/session-progress.utils'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -61,7 +63,9 @@ function CultivationAudit({
   orderStatus: string | null | undefined
   paymentStatus: string | null | undefined
 }) {
-  const query = useQuery({ queryKey: ['orders', id, 'cultivation-audit'], queryFn: () => orderAuditApi.cultivation(id) })
+  const visible = useDocumentVisibility()
+  const query = useQuery({ queryKey: ['orders', id, 'cultivation-audit'], queryFn: () => orderAuditApi.cultivation(id), refetchInterval: visible ? 30_000 : false })
+  useResourceRooms('session', (query.data?.sessions ?? []).map(s => s.session_id))
   const trays = useCultivationTrays()
   const codes = new Map(trays.data?.map(tray => [tray.tray_id, tray.tray_code]))
   return <Flex vertical gap={12}><QueryFeedback query={query} />{trays.isError && <QueryFeedback query={trays} />}
@@ -112,7 +116,9 @@ function CultivationAudit({
   </Flex>
 }
 function HarvestAudit({ id }: { id: number }) {
-  const query = useQuery({ queryKey: ['orders', id, 'harvest-history'], queryFn: () => orderAuditApi.harvests(id) })
+  const visible = useDocumentVisibility()
+  const query = useQuery({ queryKey: ['orders', id, 'harvest-history'], queryFn: () => orderAuditApi.harvests(id), refetchInterval: visible ? 30_000 : false })
+  useResourceRooms('session', (query.data?.harvests ?? []).map(s => s.session_id))
   return <><QueryFeedback query={query} />{!query.isError && <DataTable<OrderHarvestEntry> size="small" rowKey="session_id" loading={query.isLoading} dataSource={query.data?.harvests} pagination={false} scroll={{ x: 850 }} emptyTitle="Chưa có lịch sử thu hoạch" emptyDescription="Lịch sử sẽ hiển thị khi đơn hàng có đợt thu hoạch được ghi nhận." columns={[
     { title: 'Phiên', dataIndex: 'session_id' }, { title: 'Loại nấm', render: (_, row) => row.mushroom_type?.name ?? '—' },
     {
@@ -126,7 +132,7 @@ function HarvestAudit({ id }: { id: number }) {
     { title: 'Thương phẩm (kg)', render: (_, row) => auditWeight(row.harvest?.usable_weight_kg) },
     { title: 'Loại bỏ (kg)', render: (_, row) => auditWeight(row.harvest?.rejected_weight_kg) },
     { title: 'Phẩm cấp', render: (_, row) => row.harvest ? statusLabel(HARVEST_QUALITY_DICTIONARY, row.harvest?.quality_grade, 'Chưa ghi nhận') : '—' },
-    { title: 'Hình thức nhận', render: (_, row) => row.harvest ? statusLabel(HARVEST_METHOD_DICTIONARY, row.harvest?.harvest_method, 'Chưa chọn') : '—' },
+    { title: 'Hình thức nhận', render: (_, row) => row.harvest ? <Flex vertical gap={4}><span>{statusLabel(HARVEST_METHOD_DICTIONARY, row.harvest.harvest_method, 'Chưa chọn')}</span>{row.harvest.harvest_method === 'DELIVERY' && <span>Bàn giao theo xác nhận nhận hàng của khách</span>}</Flex> : '—' },
   ]} />}</>
 }
 export function OrderAuditTabs({

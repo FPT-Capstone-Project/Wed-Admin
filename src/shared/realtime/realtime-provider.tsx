@@ -5,6 +5,9 @@ import { createSocketClient } from './socket-client'
 import { RoomRegistry } from './room-registry'
 import { RealtimeContext } from './realtime-context'
 import { createIotRealtime } from './iot-realtime'
+import { createSessionRealtime, refreshNotifications } from './session-realtime'
+import { applyPresenceSnapshot, applyPresenceUpdate, resetRealtimeState, useRealtimeState } from './realtime-state'
+import type { PresenceSnapshot, PresenceUpdated } from './socket-events'
 import type { ConsultationUpdated, RoomSubscriptionAck } from './socket-events'
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
@@ -17,8 +20,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       request => { if (socket.connected) socket.emit('room:leave', request, subscriptionResult) },
     )
     const iot = createIotRealtime(client)
+    const sessions = createSessionRealtime(client)
+    const notification = () => { void refreshNotifications(client) }
+    const snapshot = (event: PresenceSnapshot) => { if (useAuthStore.getState().user?.roleId === 1) applyPresenceSnapshot(event) }
+    const presence = (event: PresenceUpdated) => { if (useAuthStore.getState().user?.roleId === 1) applyPresenceUpdate(event) }
+    function disconnected() { resetRealtimeState() }
     let token: string | null = null
     function connect() {
+      useRealtimeState.setState({ connected: true })
       rooms.rejoin()
       // Reconcile active REST state after any connection, including token rotation.
       void client.invalidateQueries({ refetchType: 'active' })
@@ -47,12 +56,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       const ending = !next
       token = next
       socket.disconnect()
+      resetRealtimeState(); sessions.dispose()
       iot.dispose()
       socket.auth = next ? { token: next } : {}
       if (ending) rooms.clear()
       else socket.connect()
     }
     socket.on('connect', connect)
+    socket.on('disconnect', disconnected)
+    socket.on('cultivation:session.updated', sessions.updated)
+    socket.on('notification:new', notification)
+    socket.on('user:presence.snapshot', snapshot)
+    socket.on('user:presence.updated', presence)
     socket.on('room:subscription:error', subscriptionResult)
     socket.on('consultation:queue.updated', queue)
     socket.on('consultation:updated', consultation)
@@ -63,6 +78,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     syncAuth()
     return () => {
       unsubscribe(); iot.dispose(); socket.disconnect(); socket.auth = {}
+      sessions.dispose(); resetRealtimeState()
+      socket.off('disconnect', disconnected)
+      socket.off('cultivation:session.updated', sessions.updated)
+      socket.off('notification:new', notification)
+      socket.off('user:presence.snapshot', snapshot)
+      socket.off('user:presence.updated', presence)
       socket.off('connect', connect)
       socket.off('room:subscription:error', subscriptionResult)
       socket.off('consultation:queue.updated', queue)

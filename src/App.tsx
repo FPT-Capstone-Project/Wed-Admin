@@ -5,6 +5,7 @@ import { router } from './app/router'
 import { mcmsTheme } from './app/theme/theme'
 import { QueryProvider } from './app/providers/QueryProvider'
 import { RealtimeProvider } from './shared/realtime/realtime-provider'
+import { ErrorToastBridge } from './shared/api/ErrorToastBridge'
 import './App.css'
 import './styles/design-system.css'
 
@@ -12,6 +13,7 @@ function App() {
   return (
     <ConfigProvider locale={viVN} theme={mcmsTheme}>
       <AntdApp>
+        <ErrorToastBridge />
         <QueryProvider>
           <RealtimeProvider><RouterProvider router={router} /></RealtimeProvider>
         </QueryProvider>
