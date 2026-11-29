@@ -11,6 +11,7 @@ Spin,
 Typography,
 } from 'antd'
 import { useMemo } from 'react'
+import { useResourceRoom } from '../../../shared/realtime/use-resource-room'
 import { tokens } from '../../../app/theme/tokens'
 import { PAYMENT_STATUS_DICTIONARY } from '../../../shared/i18n/status/order'
 import { presentStatus } from '../../../shared/i18n/status/registry'
@@ -109,6 +110,7 @@ export function TrayDetailDrawer({
     [apiTrays, trayId],
   )
 
+  useResourceRoom('room', apiTray ? Number(apiTray.tierId) : null, Boolean(trayId))
   const trayNumericId = useMemo(() => {
     const parsed = Number(trayId)
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null

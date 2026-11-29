@@ -35,9 +35,9 @@ import { PageHeader, StatusBadge } from '../../../shared/ui'
 import { getApiErrorMessage } from '../../../shared/api/error'
 import { useDashboardMetrics } from '../hooks/useDashboardMetrics'
 import { useFarmStructure } from '../hooks/useFarmStructure'
+import { useLiveFloorSummary } from '../hooks/useLiveFloorSummary'
 import {
   toChartFloors,
-  toLatestEnvironment,
   useEnvironmentHistory,
 } from '../hooks/useEnvironmentHistory'
 import { useOperationalAlerts } from '../../alerts/hooks/useOperationalAlerts'
@@ -131,10 +131,7 @@ export function DashboardPage() {
     () => toChartFloors(environmentQuery.data, fallbackTemperatureBounds),
     [environmentQuery.data, fallbackTemperatureBounds],
   )
-  const latestEnvironment = useMemo(
-    () => toLatestEnvironment(chartFloors),
-    [chartFloors],
-  )
+  const latestEnvironment = useLiveFloorSummary(chartFloors)
   const temperatureSummary = useMemo(
     () => summarizeFarmClimate(latestEnvironment, 'temperature'),
     [latestEnvironment],

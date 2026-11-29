@@ -8,6 +8,7 @@
  * Field nào BE không trả → set `null` để UI hiển thị "—".
  */
 import { useQueries } from '@tanstack/react-query'
+import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import { autoMistingApi } from '../../devices/api/iot.api'
 import { useFloorList, iotKeys } from '../../devices/hooks/useIoT'
 import { useCultivationTiers } from './useCultivation'
@@ -71,6 +72,7 @@ export function useTiersWithEnvironment() {
 
   const rooms = tiersQuery.data ?? []
   const mappings: CultivationFloorMapping[] = floorsQuery.data ?? []
+  useResourceRooms('room', mappings.map(f => f.room_id))
   const roomIdToFloorId = new Map<number, number>()
   for (const m of mappings) {
     // ⚠ Key theo `floor_id` của BE — `floor_number` chỉ là thứ tự tầng

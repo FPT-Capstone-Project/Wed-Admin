@@ -20,6 +20,9 @@ export function normalizeDailyInspection(raw: unknown): DailyInspection {
   const obj = asRecord(raw) ?? {}
 
   return {
+    source: obj.source === 'AUTO' || obj.source === 'MANUAL' ? obj.source : null,
+    captureLogId: pickNumber(obj, 'captureLogId', 'capture_log_id'),
+    capturedAt: pickString(obj, 'capturedAt', 'captured_at'),
     inspection_id: pickNumber(obj, 'inspection_id', 'inspectionId', 'id') ?? 0,
     session_tray_id: pickNumber(obj, 'session_tray_id', 'sessionTrayId'),
     tray_id: pickNumber(obj, 'tray_id', 'trayId'),

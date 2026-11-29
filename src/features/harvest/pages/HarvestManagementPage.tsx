@@ -32,7 +32,7 @@ import {
  * ⚠ Thứ tự bộ lọc phải khớp với vòng đời vụ thu hoạch
  *   (`PLANNED` → `IN_PROGRESS` → `COMPLETED`).
  */
-const HARVEST_STATUS_FILTER_VALUES = ['PLANNED', 'IN_PROGRESS', 'COMPLETED'] as const
+const HARVEST_STATUS_FILTER_VALUES = ['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const
 
 export function HarvestManagementPage() {
   const [filters, setFilters] = useState<HarvestQuery>({})

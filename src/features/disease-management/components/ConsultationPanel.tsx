@@ -13,10 +13,10 @@ import { hasInitialQuestion, timestamp } from '../api/issues.normalizers'
 import { EvidenceGallery } from './IssueShared'
 import { dateText, missing, show } from './issue-display'
 
-function Conversation({ consultation, issue, expertName, names }: { consultation: Consultation; issue: Issue; expertName: string; names: ReadonlyMap<number, string> }) {
+function Conversation({ consultation, expertName, names }: { consultation: Consultation; issue: Issue; expertName: string; names: ReadonlyMap<number, string> }) {
   const messages: ConversationEntry[] = consultation.messages.map((m, index) => {
     const side = conversationSide({ senderId: m.sender_id, roleId: m.sender_role_id, role: m.sender_role, senderName: m.sender_name, externalId: consultation.expert_id, externalName: expertName })
-    const senderName = m.sender_name ?? (m.sender_id ? names.get(m.sender_id) : null) ?? (side === 'left' ? expertName : issue.reported_by_name ?? 'Nhân viên')
+    const senderName = m.sender_name ?? (m.sender_id ? names.get(m.sender_id) : null) ?? (side === 'left' ? expertName : consultation.reported_by_name ?? 'Nhân viên')
     return {
       id: `${m.id}-${index}`, senderKey: `${side}:${m.sender_id ?? senderName}`, senderName,
       roleLabel: side === 'left' ? 'Chuyên gia' : 'Nhân viên', side, createdAt: m.created_at,
@@ -29,7 +29,7 @@ function Conversation({ consultation, issue, expertName, names }: { consultation
     }
   })
   if (consultation.question.trim() && hasInitialQuestion(consultation)) {
-    const senderName = issue.reported_by_name ?? 'Nhân viên'
+    const senderName = consultation.reported_by_name ?? 'Nhân viên'
     messages.unshift({ id: 'initial-question', senderKey: `right:${senderName}`, senderName, roleLabel: 'Nhân viên', side: 'right', createdAt: consultation.created_at, content: consultation.question })
   }
   return <Flex vertical gap={12}>
@@ -71,6 +71,11 @@ export function ConsultationPanel({ id, issue }: { id: number; issue: Issue }) {
     {!query.isError && consultation && consultation.issue_id !== issue.issue_id && <Alert type="warning" title="Tư vấn này không thuộc sự cố đang xem." />}
     {!query.isError && consultation && consultation.issue_id === issue.issue_id && <>
       <Flex gap={12} wrap align="center"><StatusBadge {...presentStatus(CONSULTATION_STATUS_DICTIONARY, consultation.status, missing)} /><Typography.Text>Chuyên gia: {expertName}</Typography.Text></Flex>
+      {consultation.completion_review && <Card size="small" title="Kết luận đóng tư vấn">
+        <StatusBadge {...presentStatus(TREATMENT_REVIEW_DICTIONARY, consultation.completion_review.review_result, missing)} />
+        <Typography.Paragraph>{show(consultation.completion_review.review_comment)}</Typography.Paragraph>
+        <Typography.Text>{show(consultation.completion_review.reviewed_by_name)} · {dateText(consultation.completion_review.reviewed_at)}</Typography.Text>
+      </Card>}
       <Tabs activeKey={tab} onChange={setTab} items={[{ key: 'conversation', label: 'Trao đổi trong yêu cầu' }, { key: 'treatments', label: 'Lịch sử xử lý' }]} />
       {tab === 'conversation' && <Conversation consultation={consultation} issue={issue} expertName={expertName} names={names} />}
       {tab === 'treatments' && <TreatmentHistory consultation={consultation} issue={issue} />}

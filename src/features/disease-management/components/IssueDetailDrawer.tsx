@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import { Alert, Button, Card, Drawer, Empty, Flex, Select, Tabs, Typography } from 'antd'
 import { useQueryClient } from '@tanstack/react-query'
 import { issueKeys, useConsultations, useIssue } from '../api/issues.queries'
@@ -19,6 +20,7 @@ export function IssueDetailDrawer({ id, onClose }: { id: number; onClose: () => 
   const issue = query.data
   const consultations = lookup.data?.items ?? []
   const selectedId = consultations.find(c => c.consultation_id === selected)?.consultation_id ?? consultations[0]?.consultation_id
+  useResourceRooms('consultation', [...(issue?.consultation_ids ?? []), ...consultations.map(c => c.consultation_id)])
 
   async function refresh() {
     setRefreshing(true)

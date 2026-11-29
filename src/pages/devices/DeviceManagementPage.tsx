@@ -1,4 +1,5 @@
 import { useMasterList } from '../../features/devices/hooks/useIoT'
+import { useResourceRooms } from '../../shared/realtime/use-resource-room'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { DeviceControlPanel } from './components/DeviceControlPanel'
 import './device-industrial.css'
@@ -16,6 +17,7 @@ export function DeviceManagementPage() {
   const {
     data: masters = [],
   } = useMasterList({ staleTime: 30_000 })
+  useResourceRooms('room', masters.map(m => m.cultivationRoomId))
 
   return (
     <div className="mcms-iot-view">

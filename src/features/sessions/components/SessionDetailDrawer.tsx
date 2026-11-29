@@ -1,4 +1,5 @@
 import { PictureOutlined } from '@ant-design/icons'
+import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import {
 Button,
 Descriptions,
@@ -80,6 +81,7 @@ export function SessionDetailDrawer({
   }, [adminSession, farmSession])
 
   const isLoading = adminLoading
+  useResourceRooms('room', (session?.trays ?? []).map(t => t.room_id), Boolean(sessionId))
   const isError = adminError
 
   const progressPercent = useMemo(() => {
