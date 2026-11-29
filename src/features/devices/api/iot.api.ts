@@ -1,11 +1,11 @@
 import { apiClient } from '../../../shared/api/client'
+import { normalizeFloorEnvironment } from './environment-normalizer'
 import { ensureArray, ensureObject } from '../../../shared/api/response-normalizer'
 import type {
   AutoControlConfigurationResponse,
   AutoControlLogsQuery,
   AutoControlLogsResponse,
   AutoControlRuntimeStatus,
-  AutoMistingConfiguration,
   CultivationFloorMapping,
   FloorEnvironmentResponse,
   IotHistoryQuery,
@@ -161,57 +161,4 @@ export const autoMistingApi = {
       logs: ensureArray(obj.logs),
     }
   },
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────
-
-/**
- * Chuẩn hoá `GET /api/iot/floors/{floorId}/environment` về shape nội bộ.
- *
- * BE dùng `sensorId` (không phải `nodeId`) và trả cả `thresholds` — giữ cả hai.
- */
-function normalizeFloorEnvironment(raw: unknown): FloorEnvironmentResponse | null {
-  const obj = ensureObject<Record<string, unknown>>(raw)
-  if (!obj) return null
-
-  return {
-    masterId: pickString(obj, 'masterId') ?? '',
-    receivedAt: pickString(obj, 'receivedAt'),
-    nodeId: pickNumber(obj, 'nodeId') ?? 0,
-    avgHumidity: pickNumber(obj, 'averageHumidity', 'avgHumidity'),
-    avgTemperature: pickNumber(obj, 'averageTemperature', 'avgTemperature'),
-    spread: pickNumber(obj, 'spread', 'spreadPercent'),
-    temperatureSpread: pickNumber(obj, 'temperatureSpread'),
-    healthy: typeof obj.healthy === 'boolean' ? obj.healthy : null,
-    reason: pickString(obj, 'reason'),
-    sensors: ensureArray<Record<string, unknown>>(obj.sensors).map(
-      (sensor) => ({
-        sensorId: pickNumber(sensor, 'sensorId', 'id') ?? 0,
-        lastReceivedAt: pickString(sensor, 'lastReceivedAt', 'last_received_at'),
-        ok: typeof sensor.is_valid === 'boolean' ? sensor.is_valid : typeof sensor.valid === 'boolean' ? sensor.valid : false,
-        humidity: pickNumber(sensor, 'humidity'),
-        temperature: pickNumber(sensor, 'temperature'),
-        valid: typeof sensor.valid === 'boolean' ? sensor.valid : false,
-        ageMs: pickNumber(sensor, 'ageMs'),
-        retained: typeof sensor.retained === 'boolean' ? sensor.retained : false,
-      }),
-    ),
-    thresholds: ensureObject<AutoMistingConfiguration>(obj.thresholds),
-  }
-}
-
-function pickString(obj: Record<string, unknown>, ...keys: string[]) {
-  for (const key of keys) {
-    const value = obj[key]
-    if (typeof value === 'string' && value.trim()) return value
-  }
-  return null
-}
-
-function pickNumber(obj: Record<string, unknown>, ...keys: string[]) {
-  for (const key of keys) {
-    const value = obj[key]
-    if (typeof value === 'number' && Number.isFinite(value)) return value
-  }
-  return null
 }

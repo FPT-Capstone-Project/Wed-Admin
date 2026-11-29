@@ -50,7 +50,7 @@ export function summarizeFarmClimate(
     ? 'danger' : assessed.length ? 'ok' : 'muted'
   // Average and severity are independent; include every finite measurement.
   const values = readings.flatMap(({ reading }) => reading.value == null ? [] : [reading.value])
-  const value = assessed.length && values.length
+  const value = values.length
     ? Math.round(values.reduce((sum, current) => sum + current, 0) / values.length * 10) / 10
     : null
   const unit = metric === 'temperature' ? '°C' : '%RH'
@@ -58,7 +58,7 @@ export function summarizeFarmClimate(
     value, tone, missingCount,
     label: tone === 'danger' ? 'Có tầng vượt ngưỡng'
         : tone === 'ok' ? metric === 'temperature' ? 'Ổn định' : 'Tối ưu'
-          : 'Chưa đủ thông tin',
+          : value != null ? 'Chưa có ngưỡng đánh giá' : 'Chưa đủ thông tin',
     coverageNote: missingCount ? `${missingCount}/${points.length} tầng chưa đủ dữ liệu hoặc ngưỡng`
       : points.length ? `Đã đánh giá ${points.length}/${points.length} tầng` : 'Chưa có dữ liệu tầng',
     details: readings.filter(({ reading }) => ['high', 'low'].includes(getClimateDirection(reading)))

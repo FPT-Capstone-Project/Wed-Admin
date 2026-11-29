@@ -10,6 +10,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import { useRealtimeState } from '../../../shared/realtime/realtime-state'
+import { displayEnvironment } from '../../devices/api/environment-display'
 import { autoMistingApi } from '../../devices/api/iot.api'
 import { useFloorList, iotKeys } from '../../devices/hooks/useIoT'
 import { useCultivationTiers } from './useCultivation'
@@ -110,19 +111,9 @@ export function useTiersWithEnvironment() {
 
   const tiersWithEnv: TierWithEnvironment[] = rooms.map((room, idx) => {
     const envData = envQueries[idx]?.data
-    const sensors = envData?.sensors ?? []
-    const liveTemperature =
-      envData?.avgTemperature != null
-        ? envData.avgTemperature
-        : sensors.length > 0
-          ? avg(sensors.map((s) => s.temperature).filter(isNum))
-          : null
-    const liveHumidity =
-      envData?.avgHumidity != null
-        ? envData.avgHumidity
-        : sensors.length > 0
-          ? avg(sensors.map((s) => s.humidity).filter(isNum))
-          : null
+    const display = envData ? displayEnvironment(envData) : null
+    const liveTemperature = display?.temperature ?? null
+    const liveHumidity = display?.humidity ?? null
 
     const telemetry: TierTelemetry = {
       temperature: liveTemperature ?? DEFAULT_TELEMETRY.temperature,
@@ -161,12 +152,4 @@ export function useTiersWithEnvironment() {
       envQueries.forEach((q) => void q.refetch())
     },
   }
-}
-
-function isNum(v: unknown): v is number {
-  return typeof v === 'number'
-}
-function avg(values: number[]): number | null {
-  if (values.length === 0) return null
-  return values.reduce((sum, v) => sum + v, 0) / values.length
 }
