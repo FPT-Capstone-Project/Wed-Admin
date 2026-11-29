@@ -5,11 +5,13 @@ import { timestamp, updateEnvironment } from './environment-cache.ts'
 
 export class TelemetryOrder {
   private times = new Map<string, number>()
-  clear() { this.times.clear() }
-  accept(key: string, event: IotMetadata) {
+  private live = new Set<string>()
+  clear() { this.times.clear(); this.live.clear() }
+  accept(key: string, event: IotMetadata, allowRetained = false) {
     const time = timestamp(event.receivedAt)
-    if (event.retained !== false || !Number.isFinite(time) || time <= (this.times.get(key) ?? -Infinity)) return false
+    if (typeof event.retained !== 'boolean' || event.retained && (!allowRetained || this.live.has(key)) || !Number.isFinite(time) || time <= (this.times.get(key) ?? -Infinity)) return false
     this.times.set(key, time)
+    if (!event.retained) this.live.add(key)
     return true
   }
 }
@@ -37,10 +39,11 @@ export function createIotRealtime(client: QueryClient) {
         for (const event of sensors.values()) {
           if (event.masterId !== old.masterId) continue
           const previous = next.sensors.find(s => s.nodeId === event.nodeId && s.sensorId === event.sensorId)
+          if (event.retained && previous?.retained === false && previous.ok && previous.lastReceivedAt) continue
           if (timestamp(event.receivedAt) <= timestamp(previous?.lastReceivedAt)) continue
           next = { ...next, sensors: [...next.sensors.filter(s => s !== previous), {
             masterId: event.masterId, nodeId: event.nodeId, sensorId: event.sensorId, ok: event.ok,
-            temperature: event.temperature, humidity: event.humidity, retained: false,
+            temperature: event.temperature, humidity: event.humidity, retained: event.retained,
             lastReceivedAt: event.receivedAt, lastValidAt: event.ok ? event.receivedAt : previous?.lastValidAt ?? null, measuredAt: null,
           }] }
         }
@@ -50,7 +53,7 @@ export function createIotRealtime(client: QueryClient) {
       client.setQueryData<IotMaster[]>(key, old => {
         const updated = old?.map(master => {
         let next = master
-        const event = [...sensors.values()].filter(e => e.masterId === master.masterId).sort((a, b) => timestamp(b.receivedAt) - timestamp(a.receivedAt))[0]
+        const event = [...sensors.values()].filter(e => e.masterId === master.masterId && !e.retained).sort((a, b) => timestamp(b.receivedAt) - timestamp(a.receivedAt))[0]
         if (event && timestamp(event.receivedAt) > Math.max(timestamp(master.lastSeenAt), timestamp(master.statusReceivedAt))) next = { ...next, reportedStatus: 'online', lastSeenAt: event.receivedAt }
         const status = statuses.get(master.masterId)
         if (status && timestamp(status.receivedAt) > Math.max(timestamp(next.statusReceivedAt), timestamp(next.lastSeenAt))) next = { ...next, reportedStatus: status.status, statusReceivedAt: status.receivedAt, statusRetained: false }
@@ -86,7 +89,7 @@ export function createIotRealtime(client: QueryClient) {
       if (e.ok && (!Number.isFinite(e.temperature) || e.temperature < -40 || e.temperature > 125 || !Number.isFinite(e.humidity) || e.humidity < 0 || e.humidity > 100)) return
       if (!e.ok && (e.temperature !== null || e.humidity !== null)) return
       const key = `${e.masterId}:sensor:${e.nodeId}:${e.sensorId}`
-      if (!order.accept(key, e)) return
+      if (!order.accept(key, e, true)) return
       sensors.set(key, e); schedule()
     },
     status: (e: MasterStatusUpdated) => {

@@ -47,7 +47,7 @@ export async function fetchEnvironmentHistory(
   signal?: AbortSignal,
 ): Promise<EnvironmentHistoryData> {
   const response = await apiClient.get<unknown>(ENVIRONMENT_HISTORY_URL, {
-    params: query,
+    params: { ...query, bucketMinutes: 15 },
     signal,
   })
 

@@ -47,7 +47,8 @@ for (const metric of ['temperature', 'humidity']) {
   test(`${metric}: missing thresholds do not imply healthy`, () => {
     const result = summarizeFarmClimate([floor(25, 85, null)], metric)
     assert.equal(result.tone, 'muted')
-    assert.equal(result.value, null)
+    assert.equal(result.value, metric === 'temperature' ? 25 : 85)
+    assert.equal(result.label, 'Chưa có ngưỡng đánh giá')
     assert.equal(result.missingCount, 1)
   })
   test(`${metric}: partial data retains healthy badge with coverage note`, () => {

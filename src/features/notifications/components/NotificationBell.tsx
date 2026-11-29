@@ -21,7 +21,6 @@ import { BellOutlined } from '@ant-design/icons'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  useAllNotifications,
   useNotifications,
   useNotificationActions,
   useUnreadNotificationCount,
@@ -50,7 +49,7 @@ export function NotificationBell() {
   const navigate = useNavigate()
 
   const query = useNotifications(
-    { page: 1, pageSize: PREVIEW_COUNT },
+    { page: 1, pageSize: 20 },
     { enabled: open },
   )
   const { read, pending } = useNotificationActions()
@@ -69,17 +68,16 @@ export function NotificationBell() {
   // kể cả khi popover đang đóng.
   const unreadCount = useNotificationStore((state) => state.unreadCount)
 
-  const items = query.data?.items ?? []
+  const items = (query.data?.items ?? []).slice(0, PREVIEW_COUNT)
 
   /**
    * Nhóm tab nào đang có **nhiều việc chưa đọc nhất**?
    *
    * ⚠ Nguồn: `useUnreadNotificationCount` chỉ cho tổng số chưa đọc (mọi
    *   nhóm) ⇒ không biết phân bổ theo tab.
-   *   ⇒ Dùng `useAllNotifications()` (cùng query key với trung tâm cảnh
-   *   báo ⇒ **1 request cho cả trang**, không tốn thêm request).
+   *   ⇒ Dùng trang tóm tắt đang mở; chỉ trung tâm cảnh báo tải đủ các trang.
    */
-  const allNotificationsQuery = useAllNotifications({ enabled: open })
+  const allNotificationsQuery = query
 
   const unreadByTab = useMemo(() => {
     const all = allNotificationsQuery.data?.items ?? []

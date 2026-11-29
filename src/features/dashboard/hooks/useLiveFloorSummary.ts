@@ -4,6 +4,7 @@ import { iotKeys, TELEMETRY_POLL_INTERVAL_MS } from '../../devices/hooks/useIoT'
 import { useDocumentVisibility } from '../../../shared/hooks/use-document-visibility'
 import { useRealtimeState } from '../../../shared/realtime/realtime-state'
 import { toLatestEnvironment, type EnvironmentChartFloor } from '../utils/environment-history.utils'
+import { displayEnvironment } from '../../devices/api/environment-display'
 
 /** Current cards use latest state; historical charts keep their existing refresh cadence. */
 export function useLiveFloorSummary(floors: readonly EnvironmentChartFloor[]) {
@@ -20,7 +21,7 @@ export function useLiveFloorSummary(floors: readonly EnvironmentChartFloor[]) {
   })) })
   return toLatestEnvironment(floors).map((fallback, index) => {
     const latest = queries[index]?.data
-    return latest ? { ...fallback, temperature: latest.avgTemperature, humidity: latest.avgHumidity,
+    return latest ? { ...fallback, ...displayEnvironment(latest),
       receivedAt: latest.receivedAt ?? latest.sensors.map(s => s.lastReceivedAt).filter((t): t is string => !!t).sort().at(-1) ?? null } : { ...fallback, receivedAt: null }
   })
 }

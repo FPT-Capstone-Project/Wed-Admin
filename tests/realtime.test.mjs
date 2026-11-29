@@ -12,6 +12,9 @@ import { createSessionRealtime, refreshNotifications, SESSION_GROUPS, sessionQue
 import * as realtimeState from '../src/shared/realtime/realtime-state.ts'
 import { normalizeSessionGrowthStatus } from '../src/features/sessions/api/session-growth-normalizer.ts'
 import { resolveSocketUrl } from '../src/shared/realtime/socket-url.ts'
+import { normalizeFloorEnvironment } from '../src/features/devices/api/environment-normalizer.ts'
+import { displayEnvironment } from '../src/features/devices/api/environment-display.ts'
+import { summarizeFarmClimate } from '../src/features/rooms/utils/farm-climate.utils.ts'
 
 test('provider rotates auth, reconciles reconnect, preserves scoped subscriptions and disposes listeners', () => {
   const client = new QueryClient()
@@ -279,4 +282,100 @@ test('direct closure and Auto metadata survive parsing while legacy records stay
   const auto = normalizeDailyInspection({ source: 'AUTO', capture_log_id: 8, captured_at: '2026-11-29' })
   assert.equal(auto.source, 'AUTO'); assert.equal(auto.captureLogId, 8)
   assert.equal(normalizeDailyInspection({}).source, null)
+})
+
+// Shape from autoMisting.service.env + autoMisting.algorithm.aggregate:
+// DB row is spread into sensors; valid is automation eligibility, not whether a value exists.
+function backendEnvironment(retained, now = Date.now()) {
+  return { data: { masterId: 'master01', nodeId: 1,
+    thresholds: { sensor_max_age_ms: 20000, required_valid_sensors: 3, max_sensor_spread_percent: 100 },
+    sensors: [1, 2, 3].map(sensorId => ({ sensorId, master_id: 1, node_address: 1, sensor_address: sensorId,
+      temperature: 24 + sensorId, humidity: 80 + sensorId, is_valid: true,
+      ...(retained === undefined ? {} : { retained }), last_received_at: new Date(now - 60000).toISOString(),
+      valid: false, ageMs: 60000 })),
+    averageTemperature: null, averageHumidity: null, spread: null, temperatureSpread: null,
+    healthy: false, spreadBlocked: false, reason: 'Dữ liệu cảm biến bị thiếu, không hợp lệ, là bản tin lưu giữ hoặc đã quá cũ',
+  } }
+}
+
+for (const retained of [true, false, undefined]) test(`REST environment displays last known values with retained=${retained} despite null automation averages`, () => {
+  const environment = normalizeFloorEnvironment(backendEnvironment(retained))
+  assert.equal(environment.avgTemperature, 26)
+  assert.equal(environment.avgHumidity, 82)
+  assert.equal(environment.healthy, false)
+  assert.equal(environment.sensors[0].valid, false)
+  const point = { floorName: 'Tầng 1', ...displayEnvironment(environment), thresholds: null }
+  assert.equal(summarizeFarmClimate([point], 'temperature').value, 26)
+  assert.equal(summarizeFarmClimate([point], 'humidity').value, 82)
+})
+
+test('PostgreSQL numeric strings, missing flags, zero and explicit failed samples normalize safely', () => {
+  const raw = backendEnvironment(undefined)
+  raw.data.sensors[0].temperature = '0'
+  raw.data.sensors[0].humidity = '0'
+  raw.data.sensors[1].is_valid = false
+  raw.data.sensors[2].temperature = '28.5'
+  raw.data.sensors[2].humidity = '88.5'
+  const environment = normalizeFloorEnvironment(raw)
+  assert.equal(environment.avgTemperature, 14.25)
+  assert.equal(environment.avgHumidity, 44.25)
+  assert.equal(normalizeFloorEnvironment({ data: { sensors: [{ sensorId: 1, humidity: null, temperature: null, is_valid: false }] } }).avgHumidity, null)
+})
+
+test('real-shaped retained REST bootstrap survives socket patches without losing sibling values or refetching', async () => {
+  const client = new QueryClient()
+  const key = ['iot', 'floors', 1, 'environment']
+  const now = Date.now()
+  client.setQueryData(key, normalizeFloorEnvironment(backendEnvironment(true, now)))
+  let requests = 0
+  const observer = new QueryObserver(client, { queryKey: key, staleTime: Infinity, queryFn: async () => { requests++; return null } })
+  const stop = observer.subscribe(() => {})
+  const bridge = createIotRealtime(client)
+  const event = { masterId: 'master01', nodeId: 1, sensorId: 1, ok: true, temperature: 30, humidity: 90, retained: false, receivedAt: new Date(now).toISOString() }
+  bridge.sensor(event)
+  await new Promise(resolve => setTimeout(resolve, 150))
+  assert.equal(client.getQueryData(key).avgTemperature, (30 + 26 + 27) / 3)
+  assert.equal(client.getQueryData(key).avgHumidity, (90 + 82 + 83) / 3)
+  bridge.sensor({ ...event, retained: true, temperature: 50, receivedAt: new Date(now + 1000).toISOString() })
+  bridge.sensor({ ...event, temperature: 10, receivedAt: new Date(now - 1).toISOString() })
+  await new Promise(resolve => setTimeout(resolve, 150))
+  assert.equal(client.getQueryData(key).sensors[0].temperature, 30)
+  assert.equal(requests, 0)
+  stop(); bridge.dispose(); client.clear()
+})
+
+test('retained socket sample can bootstrap an empty sensor, but never replaces live data', async () => {
+  const client = new QueryClient(), key = ['iot', 'floors', 1, 'environment']
+  client.setQueryData(key, normalizeFloorEnvironment({ masterId: 'master01', nodeId: 1, sensors: [] }))
+  const bridge = createIotRealtime(client), now = Date.now()
+  const event = { masterId: 'master01', nodeId: 1, sensorId: 1, ok: true, temperature: 27, humidity: 85, retained: true, receivedAt: new Date(now).toISOString() }
+  bridge.sensor(event)
+  await new Promise(resolve => setTimeout(resolve, 150))
+  assert.equal(client.getQueryData(key).avgTemperature, 27)
+  assert.equal(client.getQueryData(key).sensors[0].retained, true)
+  assert.equal(client.getQueryData(key).healthy, false)
+  bridge.sensor({ ...event, retained: false, temperature: 28, receivedAt: new Date(now + 1).toISOString() })
+  await new Promise(resolve => setTimeout(resolve, 150))
+  assert.equal(client.getQueryData(key).avgTemperature, 28)
+  bridge.dispose(); client.clear()
+})
+
+test('Dashboard notification preview loads only page one even when the server has more pages', () => {
+  const source = readFileSync(new URL('../src/features/dashboard/hooks/useDashboardAlerts.ts', import.meta.url), 'utf8')
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const calls = [], exports = {}
+  runInNewContext(code, { exports, require(name) {
+    if (name === 'react') return { useMemo: fn => fn() }
+    if (name.endsWith('/useNotifications')) return { useNotifications(query) {
+      calls.push(query)
+      return { data: { items: [], pagination: { totalPages: 3 } }, isLoading: false }
+    } }
+    if (name.endsWith('/useIoT')) return { useFloorList: () => ({ data: [] }) }
+    if (name.endsWith('/alert.api')) return { buildOperationalAlerts: input => input }
+    throw Error(name)
+  } })
+  exports.useDashboardAlerts()
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].page, 1)
+  assert.equal(calls[0].pageSize, 20)
 })
