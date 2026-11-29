@@ -5,6 +5,7 @@ import { createSocketClient } from './socket-client'
 import { RoomRegistry } from './room-registry'
 import { RealtimeContext } from './realtime-context'
 import { createIotRealtime } from './iot-realtime'
+import { reconcileConnection } from './reconcile-connection'
 import { createSessionRealtime, refreshNotifications } from './session-realtime'
 import { applyPresenceSnapshot, applyPresenceUpdate, resetRealtimeState, useRealtimeState } from './realtime-state'
 import type { PresenceSnapshot, PresenceUpdated } from './socket-events'
@@ -30,7 +31,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       useRealtimeState.setState({ connected: true })
       rooms.rejoin()
       // Reconcile active REST state after any connection, including token rotation.
-      void client.invalidateQueries({ refetchType: 'active' })
+      void reconcileConnection(client)
     }
     function queue() {
       void client.invalidateQueries({ predicate: q => q.queryKey[0] === 'issues' && ['list', 'consultations'].includes(String(q.queryKey[1])) })

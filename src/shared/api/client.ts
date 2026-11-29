@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type AxiosInstance } from 'axios'
 import './axios-augment'
 import { tokenStorage } from './token-storage'
+import { isRequestCanceled } from './request-cancellation'
 import { extractApiError } from './error'
 import { resolveApiErrorMessage } from './error-mapper'
 import { installErrorToast, cancelPendingErrorToast } from './error-toast'
@@ -147,6 +148,11 @@ apiClient.interceptors.response.use(
     return normalizeResponse(response)
   },
   async (error: AxiosError) => {
+    // Cancellation is caller intent: preserve it for React Query, without refresh or error toasts.
+    if (isRequestCanceled(error)) {
+      cancelPendingErrorToast(error.config)
+      return Promise.reject(error)
+    }
     const status = error.response?.status ?? null
 
     /*

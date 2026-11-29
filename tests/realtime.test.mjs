@@ -15,6 +15,7 @@ import { resolveSocketUrl } from '../src/shared/realtime/socket-url.ts'
 import { normalizeFloorEnvironment } from '../src/features/devices/api/environment-normalizer.ts'
 import { displayEnvironment } from '../src/features/devices/api/environment-display.ts'
 import { summarizeFarmClimate } from '../src/features/rooms/utils/farm-climate.utils.ts'
+import { reconcileConnection } from '../src/shared/realtime/reconcile-connection.ts'
 
 test('provider rotates auth, reconciles reconnect, preserves scoped subscriptions and disposes listeners', () => {
   const client = new QueryClient()
@@ -43,6 +44,7 @@ test('provider rotates auth, reconciles reconnect, preserves scoped subscription
     if (name === './room-registry') return { RoomRegistry }
     if (name === './realtime-context') return { RealtimeContext: context }
     if (name === './iot-realtime') return { createIotRealtime }
+    if (name === './reconcile-connection') return { reconcileConnection }
     if (name === './session-realtime') return { createSessionRealtime, refreshNotifications }
     if (name === './realtime-state') return realtimeState
     throw Error(name)
@@ -368,14 +370,58 @@ test('Dashboard notification preview loads only page one even when the server ha
     if (name === 'react') return { useMemo: fn => fn() }
     if (name.endsWith('/useNotifications')) return { useNotifications(query) {
       calls.push(query)
-      return { data: { items: [], pagination: { totalPages: 3 } }, isLoading: false }
+      return { data: { items: Array(20).fill({}), unreadCount: 31, pagination: { total: 206, totalPages: 11 } }, isLoading: false }
     } }
     if (name.endsWith('/useIoT')) return { useFloorList: () => ({ data: [] }) }
     if (name.endsWith('/alert.api')) return { buildOperationalAlerts: input => input }
     throw Error(name)
   } })
-  exports.useDashboardAlerts()
+  const result = exports.useDashboardAlerts()
+  assert.equal(result.pendingCount, 31)
+  assert.equal(result.totalCount, 206)
   assert.equal(calls.length, 1)
   assert.equal(calls[0].page, 1)
   assert.equal(calls[0].pageSize, 20)
+})
+
+test('socket connect no longer aborts an in-flight history request restored from a cached snapshot', async () => {
+  for (const fixed of [false, true]) {
+    const client = new QueryClient()
+    const key = ['dashboard', 'environment-history']
+    client.setQueryData(key, { snapshot: true }, { updatedAt: 1 })
+    let calls = 0, aborts = 0
+    const resolvers = []
+    const observer = new QueryObserver(client, { queryKey: key, staleTime: 0, retry: false, queryFn: ({ signal }) => {
+      calls++
+      return new Promise((resolve, reject) => {
+        resolvers.push(resolve)
+        signal.addEventListener('abort', () => { aborts++; reject(new Error('aborted')) }, { once: true })
+      })
+    } })
+    const stop = observer.subscribe(() => {})
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(calls, 1)
+    const reconcile = fixed ? reconcileConnection(client) : client.invalidateQueries({ refetchType: 'active' })
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(aborts, fixed ? 0 : 1)
+    assert.equal(calls, fixed ? 1 : 2)
+    for (const resolve of resolvers) resolve({ complete: true })
+    await reconcile
+    stop(); client.clear()
+  }
+})
+
+test('reconnect preserves other in-flight REST requests too while marking their cache stale', async () => {
+  const client = new QueryClient(), key = ['iot', 'floors', 1, 'environment']
+  client.setQueryData(key, { snapshot: true }, { updatedAt: 1 })
+  let calls = 0, aborts = 0, finish
+  const observer = new QueryObserver(client, { queryKey: key, staleTime: 0, queryFn: ({ signal }) => {
+    calls++; signal.addEventListener('abort', () => aborts++)
+    return new Promise(resolve => { finish = resolve })
+  } })
+  const stop = observer.subscribe(() => {})
+  const reconcile = reconcileConnection(client)
+  assert.equal(calls, 1); assert.equal(aborts, 0)
+  finish({ complete: true }); await reconcile
+  stop(); client.clear()
 })
