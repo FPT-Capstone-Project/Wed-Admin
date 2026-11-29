@@ -42,10 +42,8 @@ export function useEnvironmentHistory({ enabled = true, background = true } = {}
     }
   }, [enabled, background, client, refetch])
 
-  useEffect(() => {
-    if (!enabled || !background) return
-    return () => { void client.cancelQueries({ queryKey: ENVIRONMENT_HISTORY_KEY, exact: true }) }
-  }, [enabled, background, client])
+  // Shared observers own the request; one layout cleanup must not cancel another observer.
+  // Final-observer cancellation stays with React Query; QueryProvider clears history on logout.
 
   return query
 }

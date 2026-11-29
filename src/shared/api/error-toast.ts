@@ -1,4 +1,5 @@
 import { resolveApiErrorMessage } from './error-mapper'
+import { isRequestCanceled } from './request-cancellation'
 
 let showErrorToast: ((text: string) => void) | undefined
 export function registerErrorToastHandler(handler: (text: string) => void): () => void {
@@ -88,6 +89,10 @@ function shouldShow(status: number | null, text: string): boolean {
  */
 export function installErrorToast(): (error: unknown) => void {
   return function globalErrorToast(error: unknown): void {
+    if (isRequestCanceled(error)) {
+      cancelPendingErrorToast((error as { config?: PendingToast['config'] })?.config)
+      return
+    }
     const status =
       (error as { response?: { status?: number } })?.response?.status ?? null
 

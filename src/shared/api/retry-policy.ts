@@ -1,4 +1,5 @@
 import type { AxiosError } from 'axios'
+import { isRequestCanceled } from './request-cancellation.ts'
 
 /**
  * Retry policy dùng chung cho các query đọc (GET).
@@ -72,6 +73,7 @@ export function retryApiErrors(
   error: unknown,
   maxRetries = 1,
 ): boolean {
+  if (isRequestCanceled(error)) return false
   if (failureCount >= maxRetries) return false
 
   // Lỗi mạng / timeout → luôn thử lại.

@@ -47,6 +47,7 @@ export async function fetchEnvironmentHistory(
   signal?: AbortSignal,
 ): Promise<EnvironmentHistoryData> {
   const response = await apiClient.get<unknown>(ENVIRONMENT_HISTORY_URL, {
+    timeout: 90_000, // Dedicated Azure cold-start allowance; default API timeout is 60 seconds.
     params: { ...query, bucketMinutes: 15 },
     signal,
   })

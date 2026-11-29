@@ -178,7 +178,7 @@ export function DashboardPage() {
         totalTrays={summary.totalTrays}
         activeInUseTrays={summary.activeInUseTrays}
         maintenanceTrays={summary.maintenanceTrays}
-        activeAlerts={alertsQuery.data?.counts.total ?? 0}
+        activeAlerts={alertsQuery.pendingCount}
       />}
 
       {/* ── Cơ cấu trang trại ───────────────────────────────────────────── */}
