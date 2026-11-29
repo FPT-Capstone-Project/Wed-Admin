@@ -36,7 +36,7 @@ export function useFloorTemperatureThresholds(
         const result = await autoMistingApi.getAutoControlConfiguration(floorId)
         return result ?? {}
       },
-      staleTime: 60_000,
+      staleTime: 5 * 60_000,
       gcTime: 5 * 60_000,
       retry: retryApiErrors,
     })),

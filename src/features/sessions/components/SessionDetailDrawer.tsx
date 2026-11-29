@@ -1,5 +1,6 @@
 import { PictureOutlined } from '@ant-design/icons'
-import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
+import { useResourceRoom, useResourceRooms } from '../../../shared/realtime/use-resource-room'
+import { SessionGrowthStatus } from './SessionGrowthStatus'
 import {
 Button,
 Descriptions,
@@ -57,6 +58,7 @@ export function SessionDetailDrawer({
   sessionId,
   onClose,
 }: SessionDetailDrawerProps) {
+  useResourceRoom('session', sessionId, sessionId !== null)
   // ⚠ Nguồn CHÍNH: endpoint quản trị — đã join sẵn khách / gói / nấm /
   //   tiến độ / khay được gán.
   const {
@@ -404,6 +406,7 @@ function SessionDetailContent({
                 />
 
                 <TrayAssignmentTable session={session} />
+                {activeTab === 'overview' && <SessionGrowthStatus sessionId={session.session_id} />}
               </Flex>
             ),
           },

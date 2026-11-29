@@ -176,6 +176,7 @@ function normalizeFloorEnvironment(raw: unknown): FloorEnvironmentResponse | nul
 
   return {
     masterId: pickString(obj, 'masterId') ?? '',
+    receivedAt: pickString(obj, 'receivedAt'),
     nodeId: pickNumber(obj, 'nodeId') ?? 0,
     avgHumidity: pickNumber(obj, 'averageHumidity', 'avgHumidity'),
     avgTemperature: pickNumber(obj, 'averageTemperature', 'avgTemperature'),
@@ -186,6 +187,8 @@ function normalizeFloorEnvironment(raw: unknown): FloorEnvironmentResponse | nul
     sensors: ensureArray<Record<string, unknown>>(obj.sensors).map(
       (sensor) => ({
         sensorId: pickNumber(sensor, 'sensorId', 'id') ?? 0,
+        lastReceivedAt: pickString(sensor, 'lastReceivedAt', 'last_received_at'),
+        ok: typeof sensor.is_valid === 'boolean' ? sensor.is_valid : typeof sensor.valid === 'boolean' ? sensor.valid : false,
         humidity: pickNumber(sensor, 'humidity'),
         temperature: pickNumber(sensor, 'temperature'),
         valid: typeof sensor.valid === 'boolean' ? sensor.valid : false,

@@ -90,6 +90,7 @@ export interface TrayRental {
 }
 
 export interface Tray {
+  lastCleanedAt?: string | null
   id: string
   code: TrayCode
   tierId: TierId

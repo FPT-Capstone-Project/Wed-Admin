@@ -1,13 +1,13 @@
-import type { QueryClient } from '@tanstack/react-query'
-import type { CultivationFloorMapping, IotMaster } from '../../types/iot'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import type { CultivationFloorMapping, FloorEnvironmentResponse, IotMaster, IotSensorsResponse } from '../../types/iot'
 import type { IotMetadata, SensorUpdated, MasterStatusUpdated, SsrStateUpdated } from './socket-events'
+import { timestamp, updateEnvironment } from './environment-cache.ts'
 
-/** Retained arrivals are broker replays, not fresh measurements. */
 export class TelemetryOrder {
   private times = new Map<string, number>()
   clear() { this.times.clear() }
   accept(key: string, event: IotMetadata) {
-    const time = Date.parse(event.receivedAt)
+    const time = timestamp(event.receivedAt)
     if (event.retained !== false || !Number.isFinite(time) || time <= (this.times.get(key) ?? -Infinity)) return false
     this.times.set(key, time)
     return true
@@ -16,42 +16,85 @@ export class TelemetryOrder {
 
 export function createIotRealtime(client: QueryClient) {
   const order = new TelemetryOrder()
-  const pending = new Map<string, Set<'sensor' | 'status' | 'ssr'>>()
+  const sensors = new Map<string, SensorUpdated>()
+  const statuses = new Map<string, MasterStatusUpdated>()
+  const pendingSsr = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let unsubscribe: (() => void) | undefined
+  function apply(key: QueryKey) {
+    if (key[0] !== 'iot') return
+    if (key[1] === 'floors' && key[3] === 'environment') {
+      client.setQueryData<FloorEnvironmentResponse | null>(key, old => {
+        if (!old || !Array.isArray(old.sensors)) return undefined
+        let next = old
+        for (const event of sensors.values()) next = updateEnvironment(next, event)
+        return next === old ? undefined : next
+      })
+    } else if (key[1] === 'sensors') {
+      client.setQueryData<IotSensorsResponse>(key, old => {
+        if (!old || !Array.isArray(old.sensors)) return undefined
+        let next = old
+        for (const event of sensors.values()) {
+          if (event.masterId !== old.masterId) continue
+          const previous = next.sensors.find(s => s.nodeId === event.nodeId && s.sensorId === event.sensorId)
+          if (timestamp(event.receivedAt) <= timestamp(previous?.lastReceivedAt)) continue
+          next = { ...next, sensors: [...next.sensors.filter(s => s !== previous), {
+            masterId: event.masterId, nodeId: event.nodeId, sensorId: event.sensorId, ok: event.ok,
+            temperature: event.temperature, humidity: event.humidity, retained: false,
+            lastReceivedAt: event.receivedAt, lastValidAt: event.ok ? event.receivedAt : previous?.lastValidAt ?? null, measuredAt: null,
+          }] }
+        }
+        return next === old ? undefined : next
+      })
+    } else if (key[1] === 'masters') {
+      client.setQueryData<IotMaster[]>(key, old => {
+        const updated = old?.map(master => {
+        let next = master
+        const event = [...sensors.values()].filter(e => e.masterId === master.masterId).sort((a, b) => timestamp(b.receivedAt) - timestamp(a.receivedAt))[0]
+        if (event && timestamp(event.receivedAt) > Math.max(timestamp(master.lastSeenAt), timestamp(master.statusReceivedAt))) next = { ...next, reportedStatus: 'online', lastSeenAt: event.receivedAt }
+        const status = statuses.get(master.masterId)
+        if (status && timestamp(status.receivedAt) > Math.max(timestamp(next.statusReceivedAt), timestamp(next.lastSeenAt))) next = { ...next, reportedStatus: status.status, statusReceivedAt: status.receivedAt, statusRetained: false }
+        return next
+        })
+        return updated?.some((master, index) => master !== old?.[index]) ? updated : undefined
+      })
+    }
+  }
+  function listen() {
+    if (unsubscribe) return
+    // Reapply packets after an older in-flight REST response, without another request.
+    unsubscribe = client.getQueryCache().subscribe(event => {
+      if (event.type === 'updated' && event.action.type === 'success' && !event.action.manual) apply(event.query.queryKey)
+    })
+  }
+  listen()
   function flush() {
     timer = undefined
-    const masters = client.getQueryData<IotMaster[]>(['iot', 'masters']) ?? []
-    const floors = client.getQueryData<CultivationFloorMapping[]>(['iot', 'floors']) ?? []
-    for (const [masterId, kinds] of pending) {
-      const master = masters.find(m => m.masterId === masterId)
-      const floorIds = new Set(floors.filter(f => f.master_id === master?.id).map(f => f.floor_id))
-      // Only current state queries. Never invalidate sensor/history/chart/log queries per packet.
-      void client.invalidateQueries({ predicate: q => {
-        const k = q.queryKey
-        if (k[0] !== 'iot') return false
-        if (kinds.has('status') && k[1] === 'masters') return true
-        if (kinds.has('sensor') && k[1] === 'sensors' && k[2] === masterId) return true
-        if (kinds.has('sensor') && k[1] === 'floors' && floorIds.has(Number(k[2])) && k[3] === 'environment') return true
-        return kinds.has('ssr') && k[1] === 'auto-control-status' && floorIds.has(Number(k[2]))
-      } })
+    for (const query of client.getQueryCache().findAll({ queryKey: ['iot'] })) apply(query.queryKey)
+    if (pendingSsr.size) {
+      const masters = client.getQueryData<IotMaster[]>(['iot', 'masters']) ?? []
+      const floors = client.getQueryData<CultivationFloorMapping[]>(['iot', 'floors']) ?? []
+      const ids = new Set(floors.filter(f => masters.some(m => m.id === f.master_id && pendingSsr.has(m.masterId))).map(f => f.floor_id))
+      void client.invalidateQueries({ predicate: q => q.queryKey[0] === 'iot' && q.queryKey[1] === 'auto-control-status' && ids.has(Number(q.queryKey[2])) })
+      pendingSsr.clear()
     }
-    pending.clear()
   }
-  function schedule(kind: 'sensor' | 'status' | 'ssr', key: string, event: IotMetadata) {
-    if (!event || typeof event.masterId !== 'string' || !order.accept(key, event)) return
-    const kinds = pending.get(event.masterId) ?? new Set()
-    kinds.add(kind); pending.set(event.masterId, kinds)
-    if (!timer) timer = setTimeout(flush, 1000)
-  }
+  function schedule() { listen(); if (!timer) timer = setTimeout(flush, 100) }
   return {
     sensor: (e: SensorUpdated) => {
-      if (!e || typeof e.ok !== 'boolean' || !Number.isInteger(e.nodeId) || !Number.isInteger(e.sensorId)) return
-      if (e.ok && (!Number.isFinite(e.temperature) || !Number.isFinite(e.humidity))) return
+      if (!e || typeof e.masterId !== 'string' || !Number.isInteger(e.nodeId) || e.nodeId < 1 || e.nodeId > 247 || !Number.isInteger(e.sensorId) || e.sensorId < 1 || e.sensorId > 3 || typeof e.ok !== 'boolean') return
+      if (e.ok && (!Number.isFinite(e.temperature) || e.temperature < -40 || e.temperature > 125 || !Number.isFinite(e.humidity) || e.humidity < 0 || e.humidity > 100)) return
       if (!e.ok && (e.temperature !== null || e.humidity !== null)) return
-      schedule('sensor', `${e.masterId}:sensor:${e.nodeId}:${e.sensorId}`, e)
+      const key = `${e.masterId}:sensor:${e.nodeId}:${e.sensorId}`
+      if (!order.accept(key, e)) return
+      sensors.set(key, e); schedule()
     },
-    status: (e: MasterStatusUpdated) => { if (e && ['online', 'offline'].includes(e.status)) schedule('status', `${e.masterId}:status`, e) },
-    ssr: (e: SsrStateUpdated) => { if (e && ['ON', 'OFF'].includes(e.state)) schedule('ssr', `${e.masterId}:ssr:${e.channel}`, e) },
-    dispose: () => { clearTimeout(timer); timer = undefined; pending.clear(); order.clear() },
+    status: (e: MasterStatusUpdated) => {
+      if (e && typeof e.masterId === 'string' && ['online', 'offline'].includes(e.status) && order.accept(`${e.masterId}:status`, e)) { statuses.set(e.masterId, e); schedule() }
+    },
+    ssr: (e: SsrStateUpdated) => {
+      if (e && ['ON', 'OFF'].includes(e.state) && order.accept(`${e.masterId}:ssr:${e.channel}`, e)) { pendingSsr.add(e.masterId); schedule() }
+    },
+    dispose: () => { clearTimeout(timer); timer = undefined; sensors.clear(); statuses.clear(); pendingSsr.clear(); order.clear(); unsubscribe?.(); unsubscribe = undefined },
   }
 }

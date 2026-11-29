@@ -52,9 +52,7 @@ export function TrayStatusLegend() {
       {TRAY_LEGEND_ENTRIES.map((entry) => {
         // Nhãn + tone lấy từ config chung → legend và ô khay luôn khớp.
         const config = TRAY_STATUS_CONFIG[entry.status]
-        const palette = entry.status === 'maintenance'
-          ? { text: '#0c4a6e', solid: '#0284c7' }
-          : tones[config.tone]
+        const palette = tones[config.tone]
 
         return (
           <Tooltip key={entry.status} title={entry.hint}>

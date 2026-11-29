@@ -9,6 +9,7 @@
  */
 import { useQueries } from '@tanstack/react-query'
 import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
+import { useRealtimeState } from '../../../shared/realtime/realtime-state'
 import { autoMistingApi } from '../../devices/api/iot.api'
 import { useFloorList, iotKeys } from '../../devices/hooks/useIoT'
 import { useCultivationTiers } from './useCultivation'
@@ -65,6 +66,7 @@ function toClimateThresholds(
 }
 
 export function useTiersWithEnvironment() {
+  const connected = useRealtimeState(state => state.connected)
   const tiersQuery = useCultivationTiers({ staleTime: 60_000 })
 
   /** Room ID → floor ID (`cultivation_floors.floor_id` của BE). */
@@ -98,7 +100,10 @@ export function useTiersWithEnvironment() {
           return result
         },
         enabled: floorId != null && floorId > 0,
-        staleTime: 15_000,
+        staleTime: connected ? Infinity : 15_000,
+        refetchInterval: connected ? false : 15_000,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
       }
     }),
   })

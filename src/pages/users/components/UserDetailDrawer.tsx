@@ -12,6 +12,7 @@ Statistic,
 Typography,
 } from 'antd'
 import { useState } from 'react'
+import { PresenceBadge } from '../../../shared/realtime/PresenceBadge'
 import { useAuthStore } from '../../../features/auth/store/auth.store'
 import { useUser } from '../../../features/users/hooks/useUsers'
 import {
@@ -69,6 +70,7 @@ export function UserDetailDrawer({
                 {USER_STATUS_CONFIG[status]?.label ?? 'Trạng thái chưa xác định'}
               </>} />
             )}
+            {profile && <PresenceBadge userId={profile.user_id} />}
           </Flex>
         }
         size={560}

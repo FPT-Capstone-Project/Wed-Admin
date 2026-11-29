@@ -296,8 +296,8 @@
   background: #fff7e2 !important;
 }
 .mcms-room-rack .mcms-tray-status[data-status='maintenance'] {
-  color: #0c4a6e !important;
-  background: #f0f9ff !important;
+  color: var(--mcms-tone-info-text) !important;
+  background: var(--mcms-tone-info-badge-bg) !important;
 }
 .mcms-shelf-occupancy { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
 .mcms-shelf-occupancy > span:first-child { padding: 3px 6px; border-radius: 4px; background: var(--mcms-surface-muted); }

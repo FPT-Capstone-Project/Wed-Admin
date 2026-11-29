@@ -1,4 +1,5 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useFallbackInterval } from '../../../shared/realtime/use-fallback-interval'
 import { cultivationRoomApi } from '../api/cultivation-room.api'
 import { cultivationTrayApi } from '../api/cultivation-tray.api'
 import { toUiTiers, toUiTray } from '../../../types/cultivation'
@@ -86,7 +87,9 @@ export function useCultivationTray(
 export function useCultivationTiers(
   options?: Partial<UseQueryOptions<Tier[], Error>>,
 ) {
+  const refetchInterval = useFallbackInterval(60_000)
   return useQuery<Tier[], Error>({
+    refetchInterval,
     queryKey: cultivationKeys.tiers(),
     queryFn: async () => {
       const [rooms, trays] = await Promise.all([
@@ -106,7 +109,9 @@ export function useCultivationTiers(
 export function useAllUiTrays(
   options?: Partial<UseQueryOptions<Tray[], Error>>,
 ) {
+  const refetchInterval = useFallbackInterval(60_000)
   return useQuery<Tray[], Error>({
+    refetchInterval,
     queryKey: cultivationKeys.trays(),
     queryFn: async () => {
       const trays = await cultivationTrayApi.list({})

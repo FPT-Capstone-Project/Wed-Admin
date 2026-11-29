@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useFallbackInterval } from '../../../shared/realtime/use-fallback-interval'
 import { retryApiErrors } from '../../../shared/api/retry-policy'
 import { fetchAdminHarvestRequests } from '../api/harvest-request.api'
 
@@ -16,8 +17,10 @@ export const harvestRequestKeys = {
  *   ⇒ hook trả về **toàn bộ** danh sách, UI tự lọc client-side.
  */
 export function useAdminHarvestRequests() {
+  const refetchInterval = useFallbackInterval()
   return useQuery({
     queryKey: harvestRequestKeys.all,
+    refetchInterval,
     queryFn: fetchAdminHarvestRequests,
     staleTime: 30_000,
     retry: retryApiErrors,

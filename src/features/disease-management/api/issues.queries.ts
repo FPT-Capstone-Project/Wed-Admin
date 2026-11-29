@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { useRealtimeState } from '../../../shared/realtime/realtime-state'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { issuesApi, type Issue, type IssueQuery } from './issues.api'
 export const issueKeys = { all: ['issues'] as const }
@@ -14,7 +15,8 @@ export function useConsultations(issue: Issue | undefined, active: boolean) {
 }
 export function useConsultation(id: number, open: boolean) {
   const visible = useVisible()
-  return useQuery({ queryKey: ['issues', 'consultation', id], queryFn: ({ signal }) => issuesApi.consultation(id, signal), enabled: visible, refetchInterval: q => visible && open && q.state.data?.status !== 'CLOSED' ? 5000 : false, refetchIntervalInBackground: false })
+  const connected = useRealtimeState(state => state.connected)
+  return useQuery({ queryKey: ['issues', 'consultation', id], queryFn: ({ signal }) => issuesApi.consultation(id, signal), enabled: visible, refetchInterval: q => visible && open && q.state.data?.status !== 'CLOSED' ? (connected ? 15_000 : 5000) : false, refetchIntervalInBackground: false })
 }
 export function useTreatments(id: number, open = true) {
   const visible = useVisible()

@@ -3,6 +3,7 @@ import {
   type UseQueryOptions,
 } from '@tanstack/react-query'
 import { orderApi } from '../api/order.api'
+import { useFallbackInterval } from '../../../shared/realtime/use-fallback-interval'
 import type { Order } from '../../../types/order'
 
 /**
@@ -70,7 +71,9 @@ export function useOrderDetail(
   id: number | null,
   options?: Partial<UseQueryOptions<Order | null, Error>>,
 ) {
+  const refetchInterval = useFallbackInterval()
   return useQuery<Order | null, Error>({
+    refetchInterval,
     queryKey: orderKeys.detail(id ?? -1),
     queryFn: async () => orderApi.getById(id as number),
     enabled: id !== null && id > 0,

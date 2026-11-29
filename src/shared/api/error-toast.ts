@@ -1,13 +1,16 @@
-import { message } from 'antd'
 import { resolveApiErrorMessage } from './error-mapper'
+
+let showErrorToast: ((text: string) => void) | undefined
+export function registerErrorToastHandler(handler: (text: string) => void): () => void {
+  showErrorToast = handler
+  return () => { if (showErrorToast === handler) showErrorToast = undefined }
+}
 
 /**
  * Toast lỗi tập trung cho toàn bộ request thất bại.
  *
- * ⚠ Dùng **static** `message` của AntD, không dùng `App.useApp()`:
- *   interceptor nằm ngoài React nên không có context. AntD khuyến nghị static
- *   API chỉ cho tình huống này; vấn đề `getContainer`/theme chỉ ảnh hưởng đến
- *   style của toast, không ảnh hưởng hành vi.
+ * Instance từ App.useApp() được đăng ký bởi ErrorToastBridge. Trước khi
+ * React mount hoặc sau unmount, bỏ qua toast thay vì gọi static API.
  *
  * 401 được **bỏ qua**: `notifyAuthExpired` đã xử lý (clear session + điều
  * hướng /login), toast thêm chỉ gây trùng lặp.
@@ -108,8 +111,8 @@ export function installErrorToast(): (error: unknown) => void {
       if (config?.skipGlobalErrorToast) return
 
       const text = resolveApiErrorMessage(error)
-      if (shouldShow(status, text)) {
-        void message.error(text)
+      if (showErrorToast && shouldShow(status, text)) {
+        showErrorToast(text)
       }
     }, TOAST_DELAY_MS)
 

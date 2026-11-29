@@ -1,4 +1,5 @@
 import { formatDate } from '../../shared/utils/date'
+import { PresenceBadge } from '../../shared/realtime/PresenceBadge'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import '../../styles/reports-users-industrial.css'
 import { Suspense, useMemo, useState } from 'react'
@@ -190,6 +191,7 @@ export function UserManagementPage() {
           <StatusBadge {...presentStatus(USER_STATUS_DICTIONARY, status)} />
         ),
       },
+      { title: 'Kết nối', key: 'presence', width: 125, render: (_, user) => <PresenceBadge userId={user.user_id} /> },
       {
         title: 'Ngày tạo',
         dataIndex: 'created_at',

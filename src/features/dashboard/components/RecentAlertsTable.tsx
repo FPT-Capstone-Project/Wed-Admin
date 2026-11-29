@@ -2,8 +2,8 @@
  * RecentAlertsTable — widget cảnh báo gần đây trên Dashboard.
  *
  * ⚠ Dữ liệu đến từ API thật:
- *   - `GET /api/iot/floors/{floorId}/auto-control/logs` (sự kiện lỗi/bất thường)
- *   - `GET /api/notifications` (thông báo nghiệp vụ)
+ *   - `GET /api/notifications` (thông báo nghiệp vụ và cảnh báo được gửi)
+ *   Nhật ký thiết bị chỉ tải ở màn hình chuyên biệt.
  *
  * → KHÔNG dùng `useAlertStore` (mock) nữa.
  */
@@ -23,7 +23,7 @@ import {
 ALERT_CATEGORY_LABELS,
 ALERT_SEVERITY_CONFIG,
 } from '../../alerts/components/alert-status.config'
-import { useOperationalAlerts } from '../../alerts/hooks/useOperationalAlerts'
+import { useDashboardAlerts } from '../hooks/useDashboardAlerts'
 import type { OperationalAlert } from '../../alerts/types/alert.types'
 
 /** Số cảnh báo hiển thị tối đa trong widget trên Dashboard. */
@@ -31,7 +31,7 @@ const MAX_VISIBLE_ALERTS = 5
 
 export function RecentAlertsTable() {
   const navigate = useNavigate()
-  const { data, isLoading } = useOperationalAlerts()
+  const { data, isLoading } = useDashboardAlerts()
 
   const alerts = useMemo(() => data?.alerts ?? [], [data])
 

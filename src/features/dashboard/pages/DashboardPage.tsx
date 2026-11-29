@@ -2,7 +2,7 @@ import { summarizeFarmClimate } from '../../rooms/utils/farm-climate.utils'
 /**
  * DashboardPage — Trang tổng quan trang trại MCMS.
  *
- * ⚠ 100% READ-ONLY — mọi số liệu đến từ API GET thật.
+ * ⚠ 100% READ-ONLY — dữ liệu ban đầu từ REST, số đo live từ Socket.IO.
  *
  * ## Nguồn số liệu (đã refactor)
  *
@@ -40,7 +40,7 @@ import {
   toChartFloors,
   useEnvironmentHistory,
 } from '../hooks/useEnvironmentHistory'
-import { useOperationalAlerts } from '../../alerts/hooks/useOperationalAlerts'
+import { useDashboardAlerts } from '../hooks/useDashboardAlerts'
 import { useFloorTemperatureThresholds } from '../hooks/useFloorTemperatureThresholds'
 import { EnvironmentChart } from '../components/EnvironmentChart'
 import { EnvironmentMetricCard } from '../components/EnvironmentMetricCard'
@@ -94,7 +94,7 @@ export function DashboardPage() {
   const environmentQuery = useEnvironmentHistory({ background: false })
 
   // ── Cảnh báo vận hành (dùng chung query key với RecentAlertsTable) ────
-  const alertsQuery = useOperationalAlerts()
+  const alertsQuery = useDashboardAlerts()
 
   const summary = useMemo(
     () => ({
@@ -114,8 +114,11 @@ export function DashboardPage() {
    * dữ liệu cảm biến hợp lệ.
    */
   const floorIds = useMemo(
-    () => (environmentQuery.data?.floors ?? []).map(floor => floor.floorId),
-    [environmentQuery.data],
+    () => [...new Set([
+      ...(structureQuery.floors ?? []).map(floor => floor.floor_id),
+      ...(environmentQuery.data?.floors ?? []).map(floor => floor.floorId),
+    ])].filter(id => Number.isSafeInteger(id) && id > 0).sort((a, b) => a - b),
+    [structureQuery.floors, environmentQuery.data],
   )
 
   /**
@@ -132,6 +135,7 @@ export function DashboardPage() {
     [environmentQuery.data, fallbackTemperatureBounds],
   )
   const latestEnvironment = useLiveFloorSummary(chartFloors)
+  const latestReadingAt = Math.max(...latestEnvironment.map(floor => floor.receivedAt ? Date.parse(floor.receivedAt) : 0).filter(Number.isFinite), 0)
   const temperatureSummary = useMemo(
     () => summarizeFarmClimate(latestEnvironment, 'temperature'),
     [latestEnvironment],
@@ -192,8 +196,8 @@ export function DashboardPage() {
               {summary.totalRooms} phòng · {summary.totalFloors} tầng ·{' '}
               {summary.totalTrays} khay
             </Typography.Text>
-            {environmentQuery.data && <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Cập nhật lúc {new Date(environmentQuery.dataUpdatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}
+            {latestReadingAt > 0 && <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Cập nhật lúc {new Date(latestReadingAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}
             </Typography.Text></div>}
           </div>
           <StatusBadge

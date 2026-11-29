@@ -8,6 +8,7 @@
  * - UI consumers gọi `.map()` an toàn vì hooks luôn trả array/object hợp lệ.
  */
 import { useMemo } from 'react'
+import { useRealtimeState } from '../../../shared/realtime/realtime-state'
 import {
   useQueries,
   useQuery,
@@ -105,13 +106,16 @@ type PollInterval<TQuery> =
  */
 function useTelemetryPollInterval<TQuery>(
   override?: PollInterval<TQuery>,
+  liveCache = false,
 ): PollInterval<TQuery> {
   const isVisible = useDocumentVisibility()
+  const connected = useRealtimeState(state => state.connected)
+  if (connected && liveCache) return false
 
   if (override === false) return false
   if (typeof override === 'number') return override
   if (typeof override === 'function') return override
-  return isVisible ? TELEMETRY_POLL_INTERVAL_MS : false
+  return isVisible ? (connected ? 30_000 : TELEMETRY_POLL_INTERVAL_MS) : false
 }
 
 export function useMasterList(
@@ -151,7 +155,8 @@ export function useMasterSensors(
    *   - Consumer chủ động tắt (`refetchInterval: false`) khi rời màn hình.
    */
   const { refetchInterval: intervalOverride, ...restOptions } = options ?? {}
-  const pollInterval = useTelemetryPollInterval(intervalOverride)
+  const pollInterval = useTelemetryPollInterval(intervalOverride, true)
+  const connected = useRealtimeState(state => state.connected)
 
   return useQuery<IotSensorsResponse, Error>({
     queryKey: iotKeys.sensors(masterId ?? ''),
@@ -165,7 +170,9 @@ export function useMasterSensors(
     },
     ...restOptions,
     enabled: masterId !== null && masterId.length > 0,
-    staleTime: TELEMETRY_POLL_INTERVAL_MS,
+    staleTime: connected ? Infinity : TELEMETRY_POLL_INTERVAL_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     refetchInterval: pollInterval,
   })
 }
@@ -242,7 +249,8 @@ export function useFloorEnvironment(
   options?: Partial<UseQueryOptions<FloorEnvironmentResponse, Error>>,
 ) {
   const { refetchInterval: intervalOverride, ...restOptions } = options ?? {}
-  const pollInterval = useTelemetryPollInterval(intervalOverride)
+  const pollInterval = useTelemetryPollInterval(intervalOverride, true)
+  const connected = useRealtimeState(state => state.connected)
 
   return useQuery<FloorEnvironmentResponse, Error>({
     queryKey: [...iotKeys.floor(floorId ?? -1), 'environment'],
@@ -265,7 +273,9 @@ export function useFloorEnvironment(
     },
     ...restOptions,
     enabled: floorId !== null && floorId > 0,
-    staleTime: TELEMETRY_POLL_INTERVAL_MS,
+    staleTime: connected ? Infinity : TELEMETRY_POLL_INTERVAL_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     refetchInterval: pollInterval,
   })
 }

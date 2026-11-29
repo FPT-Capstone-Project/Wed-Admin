@@ -68,10 +68,10 @@ interface TrayVisualConfig {
 const TRAY_VISUAL: Record<TrayStatus, TrayVisualConfig> = {
   // Cleaning uses blue, distinct from amber trays awaiting harvest.
   maintenance: {
-    borderColor: '#0284c7',
-    bgColor: '#f0f9ff',
-    textColor: '#0c4a6e',
-    progressColor: '#0284c7',
+    borderColor: tokens.tone[TRAY_STATUS_CONFIG.maintenance.tone].border,
+    bgColor: tokens.tone[TRAY_STATUS_CONFIG.maintenance.tone].bg,
+    textColor: tokens.tone[TRAY_STATUS_CONFIG.maintenance.tone].text,
+    progressColor: tokens.tone[TRAY_STATUS_CONFIG.maintenance.tone].solid,
     borderStyle: 'solid',
   },
   harvesting: {
