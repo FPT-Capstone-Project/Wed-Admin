@@ -16,7 +16,7 @@ export function EvidenceGallery({ media }: { media: Evidence[] }) {
 export function SessionInformation({ issue }: { issue: Issue }) {
   const label = (dictionary: Parameters<typeof statusLabel>[0], value: string | null) => statusLabel(dictionary, value, missing)
   const rows = [
-    ['Loại nấm', show(issue.mushroom_name)], ['Trạng thái phiên', label(SESSION_STATUS_DICTIONARY, issue.session_status)],
+    ['Loại nấm', show(issue.mushroom_name)], ['Trạng thái đơn canh tác', label(SESSION_STATUS_DICTIONARY, issue.session_status)],
     ['Khay / Tầng', `${show(issue.tray_code)} / ${show(issue.floor_id)}`], ['Bắt đầu', dateText(issue.session_start_at)],
     ['Dự kiến thu hoạch', dateText(issue.expected_harvest_date)], ['Giai đoạn hiện tại', label(SESSION_PROGRESS_STAGE_DICTIONARY, issue.growth_stage)],
     ['Tiến độ', issue.growth_progress == null ? missing : `${issue.growth_progress}%`], ['Tình trạng sinh trưởng', label(TRAY_CONDITION_DICTIONARY, issue.growth_condition)],

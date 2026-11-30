@@ -63,11 +63,11 @@ export const sessionApi = {
     const response = await fetchOptionalRecord(() => apiClient.get<unknown>(`${FARM_SESSIONS_URL}/${id}`))
     if (!response) {
       const adminSession = await fetchAdminCultivationSession(id)
-      if (!adminSession) throw new Error('Không tìm thấy phiên canh tác')
+      if (!adminSession) throw new Error('Không tìm thấy đơn canh tác')
       return toCultivationSession(adminSession)
     }
     const raw = ensureObject<Record<string, unknown>>(response.data)
-    if (!raw) throw new Error('Dữ liệu chi tiết phiên không đúng định dạng')
+    if (!raw) throw new Error('Dữ liệu chi tiết đơn canh tác không đúng định dạng')
     const session = normalizeSession(raw)
     return includeTrays ? (await attachTrays([session]))[0] : session
   },

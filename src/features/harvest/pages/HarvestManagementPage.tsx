@@ -70,8 +70,8 @@ export function HarvestManagementPage() {
       <StatCard loading={query.isLoading} title="Đợt thu hoạch đang chờ giao" value={metrics?.pendingHandover ?? '—'} />
     </StatGrid>
     <DataTable<Harvest> size="small" rowKey="harvest_id" dataSource={rows} loading={query.isLoading} isFetching={query.isFetching} scrollX={1000} tableLayout="fixed" pagination={{ hideOnSinglePage: false, pageSize: 20, showSizeChanger: true }} emptyTitle="Chưa có đợt thu hoạch phù hợp" emptyDescription="Thử thay đổi bộ lọc để xem các đợt thu hoạch khác." expandable={{ expandedRowRender: h => <Descriptions size="small" column={{ xs: 1, md: 2 }} items={[
-        { key: 'session', label: 'Trạng thái phiên', children: <StatusBadge {...presentStatus(SESSION_STATUS_DICTIONARY, h.cultivation_status)} title="Trạng thái phiên canh tác" /> },
-        { key: 'readiness', label: 'Độ sẵn sàng thu hoạch', children: <StatusBadge {...(resolveSessionHarvestStatus(h.cultivation_status, h.harvest_status) ?? presentStatus(SESSION_HARVEST_STATUS_DICTIONARY, h.harvest_status))} title="Trạng thái sẵn sàng thu hoạch của phiên" /> },
+        { key: 'session', label: 'Trạng thái đơn canh tác', children: <StatusBadge {...presentStatus(SESSION_STATUS_DICTIONARY, h.cultivation_status)} title="Trạng thái đơn canh tác" /> },
+        { key: 'readiness', label: 'Độ sẵn sàng thu hoạch', children: <StatusBadge {...(resolveSessionHarvestStatus(h.cultivation_status, h.harvest_status) ?? presentStatus(SESSION_HARVEST_STATUS_DICTIONARY, h.harvest_status))} title="Trạng thái sẵn sàng thu hoạch của đơn canh tác" /> },
         { key: 'method', label: 'Hình thức nhận', children: <><StatusBadge {...presentStatus(HARVEST_METHOD_DICTIONARY, h.harvest_method, 'Chưa chọn')} /><Typography.Paragraph>{h.harvest_method === 'PICKUP' ? auditDate(h.scheduled_at) : h.customer_note ?? '—'}</Typography.Paragraph></> },
         ...(h.harvest_method === 'DELIVERY' && h.status === 'COMPLETED' && ['PENDING', 'SCHEDULED', 'CONFIRMED'].includes(h.harvest_request_status ?? '') ? [{ key: 'delivery-pending', label: 'Bàn giao', children: 'Đã thu hoạch, chờ khách xác nhận nhận hàng' }] : []),
         { key: 'grade', label: 'Phẩm cấp', children: statusLabel(HARVEST_QUALITY_DICTIONARY, h.quality_grade, 'Chưa ghi nhận') },
@@ -80,7 +80,7 @@ export function HarvestManagementPage() {
         { key: 'harvested', label: 'Người thu hoạch', children: h.harvested_by == null && !h.harvested_by_name ? '—' : staffName(h.harvested_by, h.harvested_by_name) },
         { key: 'completed', label: 'Hoàn tất bàn giao', children: auditDate(h.completed_at) },
       ]} /> }} columns={[
-      { title: 'Đợt / Phiên', width: 200, ellipsis: true, render: (_, h) => <Tooltip title={`Đợt thu hoạch #${h.harvest_id} thuộc phiên canh tác #${h.session_id}`}><Typography.Text code tabIndex={0} ellipsis={{ tooltip: `Đợt #${h.harvest_id} · Phiên #${h.session_id}` }}>{`Đợt #${h.harvest_id} · Phiên #${h.session_id}`}</Typography.Text></Tooltip> },
+      { title: 'Đợt / Đơn canh tác', width: 200, ellipsis: true, render: (_, h) => <Tooltip title={`Đợt thu hoạch #${h.harvest_id} thuộc Đơn canh tác`}><Typography.Text code tabIndex={0} ellipsis={{ tooltip: `Đợt #${h.harvest_id} · Đơn canh tác` }}>{`Đợt #${h.harvest_id} · Đơn canh tác`}</Typography.Text></Tooltip> },
       { title: 'Khách hàng / Đơn', width: 190, render: (_, h) => <Flex vertical style={{ width: '100%', maxWidth: '100%', minWidth: 0 }}><Typography.Text ellipsis={{ tooltip: true }} style={{ width: '100%' }}>{h.customer_name ?? '—'}</Typography.Text><code>{h.order_code}</code></Flex> },
       { title: 'Loại nấm', dataIndex: 'mushroom_type', width: 130, ellipsis: true },
       { title: 'Tổng (kg)', dataIndex: 'total_weight_kg', width: 100, align: 'right', render: auditWeight },

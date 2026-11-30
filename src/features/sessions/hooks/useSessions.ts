@@ -56,7 +56,7 @@ export function useSession(
     queryFn: async () => {
       const result = await sessionApi.getById(sessionId as number, true)
       if (!result) {
-        throw new Error(`Không tìm thấy phiên canh tác ID ${sessionId}`)
+        throw new Error(`Không tìm thấy đơn canh tác ID ${sessionId}`)
       }
       return result
     },

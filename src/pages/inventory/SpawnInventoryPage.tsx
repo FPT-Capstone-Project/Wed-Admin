@@ -28,7 +28,7 @@ export function SpawnInventoryPage() {
   const stock = summary.stock.isSuccess ? summary.stock.data : undefined
   const issued = summary.exports.isSuccess ? summary.exports.data : undefined
   return <div>
-    <PageHeader title="Kho phôi nấm" description="Theo dõi tồn kho phôi theo từng giống nấm, nhập kho mới và đối chiếu lịch sử xuất kho cho phiên canh tác." actions={<Button type="primary" icon={<Plus size={18} />} onClick={() => { setEditing(null); setModal(true) }}>Nhập kho phôi</Button>} />
+    <PageHeader title="Kho phôi nấm" description="Theo dõi tồn kho phôi theo từng giống nấm, nhập kho mới và đối chiếu lịch sử xuất kho cho đơn canh tác." actions={<Button type="primary" icon={<Plus size={18} />} onClick={() => { setEditing(null); setModal(true) }}>Nhập kho phôi</Button>} />
     <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
       <Col xs={24} sm={12} xl={6}><StatCard title="Tổng phôi đang tồn" value={stock ? formatQuantity(stock.quantity) : '—'} suffix="đơn vị" description={stock ? `${stock.varieties} giống nấm có trong kho (toàn kho)` : 'Toàn kho'} loading={summary.stock.isPending} hint={stock ? undefined : INCOMPLETE_SUMMARY} icon={<Warehouse size={20} />} /></Col>
       <Col xs={24} sm={12} xl={6}><StatCard title="Sắp hết phôi" value={stock?.low ?? '—'} suffix="giống nấm" description="Tồn trên 0 và không quá 20 đơn vị" tone="warning" loading={summary.stock.isPending} hint={stock ? undefined : INCOMPLETE_SUMMARY} icon={<TriangleAlert size={20} style={{ color: 'var(--mcms-tone-warning-solid)' }} />} /></Col>

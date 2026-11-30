@@ -1,3 +1,4 @@
+import { LegacySessionRedirect } from '../../features/orders/components/LegacySessionRedirect'
 import { Suspense, type ReactElement } from 'react'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
@@ -28,7 +29,6 @@ import {
   ReportsAnalyticsPage,
   ReportsErrorBoundary,
   RoomListPage,
-  SessionListPage,
   SettingsPage,
   StyleGuidePage,
   UnauthorizedPage,
@@ -173,16 +173,16 @@ export const router = createBrowserRouter([
         element: withSuspense(<PackageManagementPage />),
       },
       {
-        path: 'orders',
+        path: 'orders/:id?',
         element: withSuspense(<OrderManagementPage />),
       },
       {
         // Phiên canh tác: BE yêu cầu role_id 1 (Admin) hoặc 2 (Farm Operator).
         // Customer không được truy cập — RoleGuard chặn trước khi gọi API.
-        path: 'sessions',
+        path: 'sessions/:sessionId?',
         element: (
           <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>
-            {withSuspense(<SessionListPage />)}
+            <LegacySessionRedirect />
           </RoleGuard>
         ),
       },
@@ -190,7 +190,7 @@ export const router = createBrowserRouter([
         // Redirect cũ: `/rentals` → `/sessions` (đổi tên luồng "vụ thuê" →
         // "phiên canh tác").
         path: 'rentals',
-        element: <Navigate to="/sessions" replace />,
+        element: <Navigate to="/orders" replace />,
       },
       {
         path: 'cultivation',

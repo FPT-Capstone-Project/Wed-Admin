@@ -61,6 +61,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
   {
     label: 'VẬN HÀNH TRANG TRẠI',
     items: [
+      { key: '/orders', icon: 'orders', label: 'Quản lý đơn hàng' },
       {
         key: '/rooms',
         icon: 'trays',
@@ -87,11 +88,6 @@ export const MENU_GROUPS: MenuGroupDef[] = [
         key: '/alerts',
         icon: 'alerts',
         label: 'Cảnh báo & Thông báo',
-      },
-      {
-        key: '/sessions',
-        icon: 'sessions',
-        label: 'Phiên canh tác',
       },
       {
         key: '/issues',
@@ -131,11 +127,6 @@ export const MENU_GROUPS: MenuGroupDef[] = [
   {
     label: 'QUẢN TRỊ',
     items: [
-      {
-        key: '/orders',
-        icon: 'orders',
-        label: 'Đơn đặt từ App',
-      },
       {
         key: '/packages',
         icon: 'packages',

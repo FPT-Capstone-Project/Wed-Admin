@@ -167,7 +167,7 @@ export function TrayDetailDrawer({
       )
     }
 
-    const occupiedNotice = <Alert type="info" showIcon title="Khay đang trong chu kỳ nuôi trồng" description="Hệ thống đã ghi nhận khay được phân bổ. Dữ liệu tiến độ phiên canh tác chi tiết đang được cập nhật từ máy chủ." />
+    const occupiedNotice = <Alert type="info" showIcon title="Khay đang trong chu kỳ nuôi trồng" description="Hệ thống đã ghi nhận khay được phân bổ. Dữ liệu tiến độ đơn canh tác chi tiết đang được cập nhật từ máy chủ." />
     const isLoadingAny = traysLoading || sessionsLoading
 
     if (isLoadingAny) {
@@ -199,7 +199,7 @@ export function TrayDetailDrawer({
           >
             <Spin
               indicator={<LoadingOutlined style={{ fontSize: 32 }} />}
-              tip="Đang tải thông tin phiên canh tác..."
+              tip="Đang tải thông tin đơn canh tác..."
             />
           </div>
         </div>
@@ -241,11 +241,11 @@ export function TrayDetailDrawer({
           <InfoCard
 
             title="Thông tin mẻ & khách hàng"
-            subtitle={`Chu kỳ mẻ trồng Phiên #${session.session_id}`}
+            subtitle={`Chu kỳ mẻ trồng Đơn canh tác`}
           >
             <RentalLifecycleSection
               hideHeading
-              batchId={`Phiên #${session.session_id}`}
+              batchId={session.order_id ? `Đơn #${session.order_id}` : 'Đơn canh tác'}
               rental={trayRental}
               lifecycle={lifecycle}
               growthStage={session.current_stage ?? session.growth_status}
@@ -255,10 +255,10 @@ export function TrayDetailDrawer({
             />
           </InfoCard>
 
-          {/* Chi tiết phiên từ BE */}
+          {/* Chi tiết đơn canh tác từ BE */}
           <InfoCard
 
-            title={`Chi tiết phiên canh tác #${session.session_id}`}
+            title={`Chi tiết Đơn canh tác`}
             subtitle="Dữ liệu đồng bộ từ hệ thống quản lý"
           >
             <Descriptions
@@ -398,8 +398,8 @@ export function TrayDetailDrawer({
           </Flex>
         </InfoCard>
         {isValidDateValue(apiTray.lastCleanedAt) && <Typography.Text type="secondary">Vệ sinh gần nhất: {formatDate(apiTray.lastCleanedAt)}</Typography.Text>}
-        {!sessionsError && <EmptyState title="Khay hiện chưa được gán cho phiên canh tác nào" description={apiTray.status === 'maintenance' ? 'Khay đang chờ nhân viên quét mã hoàn tất vệ sinh trên ứng dụng trước khi gán phiên mới.' : undefined} />}
-        {sessionsError && <LoadErrorAlert error={sessionError} resource="dữ liệu phiên của khay" onRetry={refetchSessions} />}
+        {!sessionsError && <EmptyState title="Khay hiện chưa được gán cho đơn canh tác nào" description={apiTray.status === 'maintenance' ? 'Khay đang chờ nhân viên quét mã hoàn tất vệ sinh trên ứng dụng trước khi gán đơn canh tác mới.' : undefined} />}
+        {sessionsError && <LoadErrorAlert error={sessionError} resource="dữ liệu đơn canh tác của khay" onRetry={refetchSessions} />}
       </div>
     )
   }

@@ -179,7 +179,7 @@ export function RoomListPage() {
           tone="ok"
           highlightValue
           icon={<CheckCircleOutlined />}
-          description="Đang có phiên canh tác chạy"
+          description="Đang có đơn canh tác chạy"
         />
         <StatCard
           title="Còn trống"

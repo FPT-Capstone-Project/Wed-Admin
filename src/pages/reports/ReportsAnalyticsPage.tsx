@@ -145,15 +145,15 @@ export function ReportsAnalyticsPage() {
       ['Tổng phòng', String(analytics.totalRooms)],
       ['Tổng tầng', String(analytics.totalFloors)],
       ['Master online', `${analytics.devices.online}/${analytics.devices.total}`],
-      ['Tổng phiên canh tác', String(analytics.totalSessions)],
+      ['Tổng đơn canh tác', String(analytics.totalSessions)],
       ['Lượt khay đã sử dụng', String(analytics.traysUsed)],
       [],
-      ['PHÂN BỔ PHIÊN THEO GIAI ĐOẠN'],
-      ['Giai đoạn', 'Số phiên'],
+      ['PHÂN BỔ ĐƠN CANH TÁC THEO GIAI ĐOẠN'],
+      ['Giai đoạn', 'Số đơn canh tác'],
       ...stageDistribution.map((row) => [row.stage, String(row.count)]),
       [],
       ['HIỆU SUẤT THEO GIỐNG NẤM'],
-      ['Giống nấm', 'Số phiên', 'Tỷ lệ thành công %', 'Doanh thu thực tế'],
+      ['Giống nấm', 'Số đơn canh tác', 'Tỷ lệ thành công %', 'Doanh thu thực tế'],
       ...varietyPerformance.map((v) => [
         v.varietyName,
         v.traysRented == null ? '—' : String(v.traysRented),
@@ -218,7 +218,7 @@ export function ReportsAnalyticsPage() {
           <Space wrap>
             <StatusBadge
               tone="info"
-              label={`${formatReportNumber(analytics.totalSessions)} phiên canh tác`}
+              label={`${formatReportNumber(analytics.totalSessions)} đơn canh tác`}
             />
 
           </Space>
@@ -393,7 +393,7 @@ export function ReportsAnalyticsPage() {
               Cơ cấu giống nấm được thuê nhiều nhất
             </Typography.Title>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Tất cả phiên trên mọi thời điểm, gồm đang chạy và đã kết thúc. Thành công = hoàn thành / (hoàn thành + hủy). Doanh thu từ đơn đã thanh toán; đơn thiếu giống hoặc có nhiều giống chưa thể phân bổ được gom vào “Khác”.
+              Tất cả đơn canh tác trên mọi thời điểm, gồm đang chạy và đã kết thúc. Thành công = hoàn thành / (hoàn thành + hủy). Doanh thu từ đơn đã thanh toán; đơn thiếu giống hoặc có nhiều giống chưa thể phân bổ được gom vào “Khác”.
             </Typography.Text>
           </div>
         </Flex>

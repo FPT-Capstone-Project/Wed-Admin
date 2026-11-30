@@ -264,7 +264,7 @@ export function SessionSensorChart({
           options={[...SENSOR_TIME_RANGE_OPTIONS.map((option) => ({
             value: option.value,
             label: option.label,
-          })), { value: 'session' as const, label: 'Cả phiên' }]}
+          })), { value: 'session' as const, label: 'Cả đơn canh tác' }]}
         />
       </Flex>
 
@@ -272,7 +272,7 @@ export function SessionSensorChart({
         className="mcms-session-sensor-chart"
         empty={!hasData && !loading}
         height={280}
-        label="Biểu đồ nhiệt độ và độ ẩm theo thời gian của phiên canh tác; đường đứt là độ ẩm."
+        label="Biểu đồ nhiệt độ và độ ẩm theo thời gian của đơn canh tác; đường đứt là độ ẩm."
       >
         {/*
          * ⚠ **UX mềm khi đổi mốc thời gian**:
@@ -406,7 +406,7 @@ export function SessionSensorChart({
           ⚠ Nguồn **BE gộp sẵn** (10 phút/tầng) ⇒ nói đúng nhóm thời gian
           *   thực tế, không nói "trung bình theo phút" (sai).
           */}
-        {daily ? `Giá trị hiển thị là trung bình theo từng ngày dương lịch (giờ Việt Nam) trong suốt chu kỳ phiên (${points.length} ngày). Các khoảng thời gian có nhiều tầng đã được tính trung bình trước khi gộp theo ngày.` : `Giá trị hiển thị là trung bình theo nhóm ${ENVIRONMENT_HISTORY_BUCKET_MINUTES} phút của ${points.length} nhóm lần đo trong khoảng đã chọn. Bảng bên dưới giữ chi tiết từng nhóm theo tầng.`}
+        {daily ? `Giá trị hiển thị là trung bình theo từng ngày dương lịch (giờ Việt Nam) trong suốt chu kỳ đơn canh tác (${points.length} ngày). Các khoảng thời gian có nhiều tầng đã được tính trung bình trước khi gộp theo ngày.` : `Giá trị hiển thị là trung bình theo nhóm ${ENVIRONMENT_HISTORY_BUCKET_MINUTES} phút của ${points.length} nhóm lần đo trong khoảng đã chọn. Bảng bên dưới giữ chi tiết từng nhóm theo tầng.`}
       </Typography.Text>
       {daily && points.length > 0 && <>
         <Button type="link" size="small" onClick={() => setTableOpen(open => !open)} aria-expanded={tableOpen} style={{ alignSelf: 'flex-start' }}>{tableOpen ? 'Ẩn bảng theo ngày' : `Xem bảng theo ngày (${points.length} ngày)`}</Button>

@@ -129,7 +129,7 @@ export function CultivationManagementPage() {
           title="Tổng mẻ canh tác"
           value={stats?.total ?? 0}
           tone="neutral"
-          description="Phiên đang theo dõi trong hệ thống"
+          description="Đơn canh tác đang theo dõi trong hệ thống"
         />
         <StatCard
           title="Ảnh kiểm tra phôi"

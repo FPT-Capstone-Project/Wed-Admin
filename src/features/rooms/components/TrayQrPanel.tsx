@@ -6,7 +6,7 @@ import { apiClient } from '../../../shared/api/client'
 import { tokens } from '../../../app/theme/tokens'
 import { TrayInfoCard } from './TrayInfoCard'
 
-function QrImage({ trayId, trayCode }: { trayId: number; trayCode: string }) {
+export function QrImage({ trayId, trayCode }: { trayId: number; trayCode: string }) {
   const [url, setUrl] = useState<string>()
   const [error, setError] = useState<string>()
   useEffect(() => {

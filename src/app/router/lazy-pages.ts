@@ -49,11 +49,6 @@ export const OrderManagementPage = lazy(() =>
     default: m.OrderManagementPage,
   })),
 )
-export const SessionListPage = lazy(() =>
-  import('../../features/sessions/pages/SessionListPage').then((m) => ({
-    default: m.SessionListPage,
-  })),
-)
 export const PackageManagementPage = lazy(() =>
   import('../../pages/packages/PackageManagementPage').then((m) => ({
     default: m.PackageManagementPage,

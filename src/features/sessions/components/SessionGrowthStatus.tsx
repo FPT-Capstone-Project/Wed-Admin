@@ -10,7 +10,7 @@ import { formatDate } from '../../../shared/utils/date'
 import { useDocumentVisibility } from '../../../shared/hooks/use-document-visibility'
 import { normalizeSessionGrowthStatus } from '../api/session-growth-normalizer'
 
-export function SessionGrowthStatus({ sessionId }: { sessionId: number }) {
+export function SessionGrowthStatus({ sessionId, status }: { sessionId: number; status?: string }) {
   const visible = useDocumentVisibility()
   const query = useQuery({
     queryKey: ['session-growth-status', sessionId],
@@ -19,18 +19,19 @@ export function SessionGrowthStatus({ sessionId }: { sessionId: number }) {
     refetchInterval: visible ? 30_000 : false,
   })
   const data = query.data, sync = data?.synchronization
+  const traysReleased = ['COMPLETED', 'CANCELLED'].includes(status ?? '') && sync?.totalTrays === 0
   return <Card size="small" title="Đồng bộ sinh trưởng các khay">
     <QueryFeedback query={query} />
-    {data && !query.isError && <Flex vertical gap={12}>
-      <Typography.Text>Giai đoạn phiên: {statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, data.sessionStage, 'Chưa ghi nhận')}</Typography.Text>
+    {data && !query.isError && (traysReleased ? <Typography.Text type="secondary">Đơn hàng đã kết thúc canh tác và giải phóng khay.</Typography.Text> : <Flex vertical gap={12}>
+      <Typography.Text>Giai đoạn đơn canh tác: {statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, data.sessionStage, 'Chưa ghi nhận')}</Typography.Text>
       <StatusBadge tone={sync?.isSynchronized ? 'ok' : 'muted'} label={sync?.isSynchronized === true ? 'Đã đồng bộ' : sync?.isSynchronized === false ? 'Chưa đồng bộ' : 'Chưa ghi nhận'} />
       <Typography.Text type="secondary">Đã cập nhật: {sync?.updatedTrays ?? '—'}/{sync?.totalTrays ?? '—'} khay · Nhóm cùng giai đoạn lớn nhất: {sync?.matchingTrays ?? '—'} khay</Typography.Text>
-      <DataTable size="small" rowKey="trayId" dataSource={data.trays} pagination={{ pageSize: 10, hideOnSinglePage: true }} columns={[
-        { title: 'Khay', dataIndex: 'trayCode', render: value => value ?? 'Chưa ghi nhận' },
-        { title: 'Trạng thái khay', dataIndex: 'trayStatus', render: value => <StatusBadge {...presentStatus(CULTIVATION_TRAY_STATUS_DICTIONARY, value)} /> },
-        { title: 'Sinh trưởng', dataIndex: 'growthStatus', render: value => statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, value, 'Chưa ghi nhận') },
-        { title: 'Cập nhật gần nhất', dataIndex: 'lastInspectionAt', render: value => formatDate(value) },
+      <DataTable size="small" rowKey="trayId" scrollX={null} tableLayout="fixed" dataSource={data.trays} pagination={{ pageSize: 10, hideOnSinglePage: true }} columns={[
+        { title: 'Khay', width: '28%', dataIndex: 'trayCode', render: value => <span style={{ overflowWrap: 'anywhere' }}>{value ?? 'Chưa ghi nhận'}</span> },
+        { title: 'Trạng thái khay', width: '24%', dataIndex: 'trayStatus', render: value => <StatusBadge {...presentStatus(CULTIVATION_TRAY_STATUS_DICTIONARY, value)} /> },
+        { title: 'Sinh trưởng', width: '24%', dataIndex: 'growthStatus', render: value => statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, value, 'Chưa ghi nhận') },
+        { title: 'Cập nhật', width: '24%', dataIndex: 'lastInspectionAt', render: value => formatDate(value) },
       ]} />
-    </Flex>}
+    </Flex>)}
   </Card>
 }

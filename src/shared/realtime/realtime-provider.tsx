@@ -63,6 +63,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (ending) rooms.clear()
       else socket.connect()
     }
+    function payment() {
+      void client.invalidateQueries({ predicate: query => ['orders', 'admin-orders', 'customer-orders', 'admin-cultivation-sessions'].includes(String(query.queryKey[0])) })
+    }
+    socket.on('payment:status.updated', payment)
     socket.on('connect', connect)
     socket.on('disconnect', disconnected)
     socket.on('cultivation:session.updated', sessions.updated)
@@ -80,6 +84,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     return () => {
       unsubscribe(); iot.dispose(); socket.disconnect(); socket.auth = {}
       sessions.dispose(); resetRealtimeState()
+      socket.off('payment:status.updated', payment)
       socket.off('disconnect', disconnected)
       socket.off('cultivation:session.updated', sessions.updated)
       socket.off('notification:new', notification)

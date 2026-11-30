@@ -1,12 +1,16 @@
+import { OrderAssignedTrays } from '../../features/orders/components/OrderAssignedTrays'
+import { useParams, useNavigate } from 'react-router-dom'
+import { pickRepresentativeSession } from '../../features/orders/utils/derive-order-status'
+import { resolveSessionHarvestStatus } from '../../shared/i18n/status/session'
+import { resolveSessionPhase } from '../../features/sessions/utils/session-state.utils'
+import { MUSHROOM_GROWTH_PHASE_DICTIONARY } from '../../shared/i18n/status/session'
 import { formatVND } from '../../shared/utils/currency'
-import { translateProgressNote } from '../../shared/i18n/progress-notes'
 import { LoadErrorAlert } from '../../shared/ui/LoadErrorAlert'
 import { formatSessionProgress } from '../../features/sessions/utils/session-progress.utils'
 import { formatDate, isValidDateValue } from '../../shared/utils/date'
-import { cleanText } from '../../shared/utils/text'
 import { OrderAuditTabs } from '../../features/orders/components/OrderAuditTabs'
 import '../../features/sessions/sessions-industrial.css'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   CreditCardOutlined,
   EyeOutlined,
@@ -19,20 +23,16 @@ import {
   Flex,
   Input,
   Segmented,
+  Select,
+  Progress,
   Skeleton,
   Space,
   Tooltip,
   Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import {
-  useOrderCultivationProgress,
-  useOrderCultivationStatus,
-  useOrderSpawnInspections,
-} from '../../features/orders/hooks/useCustomerOrders'
 import { useAdminOrders } from '../../features/orders/hooks/useAdminOrders'
 import { SessionStatusTag } from '../../features/sessions/components/SessionStatusTag'
-import { SpawnInspectionList } from '../../features/farm/components/SpawnInspectionList'
 import type { AdminOrderRow, AdminOrderStatus } from '../../features/orders/types/admin-order.types'
 import {
   ActionButton,
@@ -79,9 +79,12 @@ const TAB_OPTIONS: Array<{ value: OrderTab; label: string }> = [
 ]
 
 export function OrderManagementPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [stageFilter, setStageFilter] = useState('ALL')
   const [searchText, setSearchText] = useState('')
   const [activeTab, setActiveTab] = useState<OrderTab>('ALL')
-  const [detailOrder, setDetailOrder] = useState<AdminOrderRow | null>(null)
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null)
 
   // ── Data from API (read-only) ──────────────────────────────────────────
   const {
@@ -96,34 +99,20 @@ export function OrderManagementPage() {
     sourceErrors,
   } = useAdminOrders()
 
-  // Dữ liệu theo đơn (chỉ đọc) — trạng thái, timeline, lịch sử kiểm tra phôi
-  const { data: cultivationStatus } = useOrderCultivationStatus(
-    detailOrder ? detailOrder.orderId : null,
-  )
-  const { data: cultivationProgress } = useOrderCultivationProgress(
-    detailOrder ? detailOrder.orderId : null,
-  )
-  const { data: spawnInspections } = useOrderSpawnInspections(
-    detailOrder ? detailOrder.orderId : null,
-  )
-
-  const sessionId = cultivationStatus?.session_id ?? detailOrder?.sessionId
-  const session = detailOrder
-    ? sessions.find((entry) => entry.order_id === detailOrder.orderId &&
-        (sessionId == null || entry.session_id === sessionId))
-    : undefined
-  const cultivationSummary = cultivationStatus || session ? {
-    status: cleanText(cultivationStatus?.status) !== '—' ? cultivationStatus?.status : session?.status,
-    growth_stage: cleanText(cultivationStatus?.growth_stage) !== '—'
-      ? cultivationStatus?.growth_stage
-      : session?.current_stage ?? session?.growth_status,
-    progress_percent: formatSessionProgress(cultivationStatus?.progress_percent) !== '—' &&
-      cultivationStatus?.progress_percent != null && Number.isFinite(Number(cultivationStatus.progress_percent))
-      ? cultivationStatus.progress_percent
-      : session?.progress_percent,
-    expected_harvest_date: isValidDateValue(cultivationStatus?.expected_harvest_date)
-      ? cultivationStatus?.expected_harvest_date
-      : isValidDateValue(session?.harvest_date) ? session?.harvest_date : session?.end_at,
+  const detailOrder = orders.find(order => order.orderId === (id ? Number(id) : selectedOrderId)) ?? null
+  const setDetailOrder = (order: AdminOrderRow | null) => { setSelectedOrderId(order?.orderId ?? null); if (!order && id) navigate('/orders', { replace: true }) }
+  const linked = useCallback((order: AdminOrderRow) => sessions.filter(item => item.order_id === order.orderId), [sessions])
+  const phase = useCallback((order: AdminOrderRow) => {
+    const item = pickRepresentativeSession(linked(order))
+    if (order.status === 'COMPLETED') return 'COMPLETED'
+    return item ? resolveSessionPhase(item.current_stage ?? item.growth_status, item.status, item.harvest_ready) ?? 'UNSTARTED' : 'UNSTARTED'
+  }, [linked])
+  const session = detailOrder ? pickRepresentativeSession(linked(detailOrder)) : null
+  const cultivationSummary = session ? {
+    status: session.status,
+    growth_stage: session.current_stage ?? session.growth_status,
+    progress_percent: detailOrder?.status === 'COMPLETED' || session.status === 'COMPLETED' ? 100 : session.progress_percent,
+    expected_harvest_date: isValidDateValue(session.harvest_date) ? session.harvest_date : session.end_at,
   } : null
 
   const filteredOrders = useMemo(() => {
@@ -131,7 +120,8 @@ export function OrderManagementPage() {
     return orders.filter((order) => {
       const matchesSearch = q
         ? [
-            order.orderCode,
+            `#${order.orderId}`,
+            ...sessions.filter(item => item.order_id === order.orderId).flatMap(item => item.trays.map(tray => tray.tray_code ?? '')),
             order.customerName,
             order.customerEmail,
             order.packageName,
@@ -141,9 +131,9 @@ export function OrderManagementPage() {
 
       const matchesTab = activeTab === 'ALL' || order.status === activeTab
 
-      return matchesSearch && matchesTab
+      return matchesSearch && matchesTab && (stageFilter === 'ALL' || phase(order) === stageFilter)
     })
-  }, [activeTab, orders, searchText])
+  }, [activeTab, orders, searchText, stageFilter, sessions, phase])
 
   const tabCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: orders.length }
@@ -169,9 +159,9 @@ export function OrderManagementPage() {
       key: 'orderCode',
       className: 'mcms-session-mono',
       width: 130,
-      render: (code: string) => (
+      render: (_, record) => (
         <Typography.Text code style={{ fontSize: 13 }}>
-          {code}
+          {`#${record.orderId}`}
         </Typography.Text>
       ),
     },
@@ -198,7 +188,7 @@ export function OrderManagementPage() {
       ),
     },
     {
-      title: 'Gói / Dịch vụ thuê',
+      title: 'Gói / Dịch vụ & Khay',
       key: 'package',
       width: 170,
       render: (_, record) => (
@@ -213,9 +203,9 @@ export function OrderManagementPage() {
           >
             {record.mushroomName}
           </Typography.Text>
-          {record.quantity != null && (
+          {(record.quantity != null || linked(record).some(item => item.trays.length > 0)) && (
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-              {record.quantity} khay
+              {[`${linked(record).flatMap(item => item.trays).length || record.quantity} khay`, Array.from(new Set(linked(record).flatMap(item => item.trays).map(tray => tray.floor_name || (tray.floor_number != null ? `Tầng ${tray.floor_number}` : '')).filter(Boolean))).join(' · ')].filter(Boolean).join(' · ')}
               {record.spawnIssued != null
                 ? ` · ${record.spawnIssued} đơn vị phôi`
                 : ''}
@@ -225,24 +215,12 @@ export function OrderManagementPage() {
       ),
     },
     {
-      title: 'Phiên canh tác',
-      key: 'session',
-      width: 150,
-      render: (_, record) =>
-        record.sessionStatus ? (
-          <Flex vertical gap={4}>
-            <SessionStatusTag status={record.sessionStatus} />
-            {record.sessionId != null && (
-              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                Phiên #{record.sessionId}
-              </Typography.Text>
-            )}
-          </Flex>
-        ) : (
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Chưa có phiên
-          </Typography.Text>
-        ),
+      title: 'Tiến trình canh tác', key: 'session', width: 150,
+      render: (_, record) => {
+        const item = pickRepresentativeSession(linked(record))
+        const key = phase(record)
+        return <Flex vertical gap={4}><Typography.Text type="secondary">{key === 'UNSTARTED' ? 'Chưa bắt đầu' : MUSHROOM_GROWTH_PHASE_DICTIONARY[key as keyof typeof MUSHROOM_GROWTH_PHASE_DICTIONARY]?.label ?? 'Chưa cập nhật'}</Typography.Text>{(item || record.status === 'COMPLETED') && <Progress percent={key === 'COMPLETED' ? 100 : item?.progress_percent ?? 0} status={key === 'COMPLETED' ? 'success' : 'normal'} size="small" />}</Flex>
+      },
     },
     {
       title: 'Thanh toán',
@@ -283,9 +261,10 @@ export function OrderManagementPage() {
         // ⚠ Trạng thái **dẫn xuất** từ phiên (BE quên update `orders.status`
         //   ở luồng bàn giao thu hoạch) ⇒ ghi chú lại để admin không tưởng
         //   dữ liệu sai. Xem `derive-order-status.ts`.
-        if (!record.statusDerived) return badge
+        const harvest = linked(record).map(item => resolveSessionHarvestStatus(item.status, item.harvest_status)).find(item => item && item.label !== 'Chưa sẵn sàng')
+        if (!record.statusDerived) return <Flex vertical gap={4}>{badge}{harvest && <MetadataBadge label={harvest.label} />}</Flex>
         return (
-          <Tooltip title="Trạng thái này được suy ra từ trạng thái phiên canh tác: mọi phiên của đơn đã hoàn tất (bàn giao thu hoạch) nhưng hệ thống chưa cập nhật trạng thái đơn.">
+          <Tooltip title="Trạng thái này được suy ra từ trạng thái đơn canh tác: mọi đơn canh tác của đơn đã hoàn tất (bàn giao thu hoạch) nhưng hệ thống chưa cập nhật trạng thái đơn.">
             <span>{badge}</span>
           </Tooltip>
         )
@@ -365,14 +344,14 @@ export function OrderManagementPage() {
           value={summary.pending}
           tone="warning"
           highlightValue
-          description="Đơn chờ khởi tạo phiên canh tác"
+          description="Đơn chờ thanh toán / chờ gán khay"
         />
         <StatCard
           title="Đang canh tác"
           value={summary.processing}
           tone="ok"
           highlightValue
-          description="Phiên đang trong quá trình canh tác"
+          description="Đơn đang trong quá trình canh tác"
         />
         <StatCard
           title="DOANH THU ĐÃ THU"
@@ -394,6 +373,7 @@ export function OrderManagementPage() {
         />
       </Flex>
 
+      <Select aria-label="Giai đoạn sinh trưởng" value={stageFilter} onChange={setStageFilter} style={{ width: 240, marginBottom: 16 }} options={[{ value: 'ALL', label: 'Tất cả giai đoạn' }, { value: 'UNSTARTED', label: 'Chưa bắt đầu' }, ...Object.entries(MUSHROOM_GROWTH_PHASE_DICTIONARY).map(([value, entry]) => ({ value, label: entry.label }))]} />
       <Segmented<OrderTab>
         value={activeTab}
         onChange={setActiveTab}
@@ -442,7 +422,8 @@ export function OrderManagementPage() {
         title={
           detailOrder ? (
             <Space>
-              <Typography.Text code>{detailOrder.orderCode}</Typography.Text>
+              <Typography.Text strong>Đơn hàng #{detailOrder.orderId}</Typography.Text>
+              <StatusBadge {...presentStatus(PAYMENT_STATUS_DICTIONARY, detailOrder.paymentStatus)} />
               <StatusBadge
                 {...presentStatus(ORDER_STATUS_DICTIONARY, detailOrder.status)}
               />
@@ -453,7 +434,7 @@ export function OrderManagementPage() {
         }
         open={Boolean(detailOrder)}
         onClose={() => setDetailOrder(null)}
-        size={620}
+        size="large"
         destroyOnHidden
       >
         {detailOrder && (
@@ -461,8 +442,8 @@ export function OrderManagementPage() {
             key={detailOrder.orderId}
             orderId={detailOrder.orderId}
             orderStatus={detailOrder.status}
-            paymentStatus={detailOrder.paymentStatus}
-          ><Flex vertical gap={20}>
+            sessions={linked(detailOrder)}
+          >{({ phone, spawnIssued }) => <Flex vertical gap={20}>
             {/* ── Thông tin đơn ─────────────────────────────────────── */}
             <Descriptions
               column={1}
@@ -487,6 +468,9 @@ export function OrderManagementPage() {
                     </Flex>
                   ),
                 },
+                { key: 'phone', label: 'SĐT', children: phone || (detailOrder.customerPhone !== '—' ? detailOrder.customerPhone : null) || 'Chưa ghi nhận' },
+                { key: 'spawnRequested', label: 'Số phôi yêu cầu', children: linked(detailOrder).length ? linked(detailOrder).reduce((sum, item) => sum + (item.spawn_quantity ?? 0), 0) : 'Chưa ghi nhận' },
+                { key: 'spawnIssued', label: 'Số phôi đã cấp', children: spawnIssued ?? detailOrder.spawnIssued ?? 'Chưa ghi nhận' },
                 {
                   key: 'createdAt',
                   label: 'Ngày tạo',
@@ -503,26 +487,7 @@ export function OrderManagementPage() {
                   label: 'Loại nấm',
                   children: detailOrder.mushroomName,
                 },
-                {
-                  key: 'session',
-                  label: 'Phiên canh tác',
-                  children:
-                    detailOrder.sessionStatus && detailOrder.sessionId != null ? (
-                      <Flex align="center" gap={8} wrap>
-                        <SessionStatusTag status={detailOrder.sessionStatus} />
-                        <Typography.Text
-                          type="secondary"
-                          style={{ fontSize: 12 }}
-                        >
-                          Phiên #{detailOrder.sessionId}
-                        </Typography.Text>
-                      </Flex>
-                    ) : (
-                      <Typography.Text type="secondary">
-                        Chưa có phiên canh tác
-                      </Typography.Text>
-                    ),
-                },
+
               ]}
             />
 
@@ -566,6 +531,8 @@ export function OrderManagementPage() {
                 },
               ]}
             />
+
+            <OrderAssignedTrays trays={linked(detailOrder).flatMap(item => item.trays)} />
 
             {/* ── Trạng thái canh tác (từ customer API) ─────────────── */}
             <div>
@@ -615,56 +582,9 @@ export function OrderManagementPage() {
               ) : (
                 <EmptyState
                   title="Chưa có dữ liệu canh tác"
-                  description="Đơn này chưa gắn với phiên canh tác nào trên hệ thống."
+                  description="Đơn hàng chưa bắt đầu canh tác"
                 />
               )}
-            </div>
-
-            {/* ── Timeline tiến độ ──────────────────────────────────── */}
-            <div>
-              <Typography.Title level={5} style={{ marginTop: 0 }}>
-                Tiến trình sinh trưởng
-              </Typography.Title>
-              {cultivationProgress?.entries?.length ? (
-                <Flex vertical gap={8}>
-                  {cultivationProgress.entries.map((entry, index) => (
-                    <Flex key={entry.progress_id ?? index} gap={10} align="start">
-                      <MetadataBadge
-                        label={statusLabel(
-                          SESSION_PROGRESS_STAGE_DICTIONARY,
-                          entry.current_stage ?? entry.stage,
-                          'Chưa ghi nhận',
-                        )}
-                      />
-                      <Flex vertical gap={0}>
-                        <Typography.Text style={{ fontSize: 12 }}>
-                          {formatSessionProgress(entry.progress_percent)}
-                          {translateProgressNote(entry.description ?? entry.notes) ? ` · ${translateProgressNote(entry.description ?? entry.notes)}` : ''}
-                        </Typography.Text>
-                        {isValidDateValue(entry.created_at) && <Typography.Text
-                          type="secondary"
-                          style={{ fontSize: 11 }}
-                        >{formatDate(entry.created_at)}</Typography.Text>}
-                      </Flex>
-                    </Flex>
-                  ))}
-                </Flex>
-              ) : (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Chưa có mốc tiến độ nào được ghi nhận.
-                </Typography.Text>
-              )}
-            </div>
-
-            {/* ── Lịch sử kiểm tra phôi ────────────────────────────── */}
-            <div>
-              <Typography.Title level={5} style={{ marginTop: 0 }}>
-                Lịch sử kiểm tra phôi
-              </Typography.Title>
-              <SpawnInspectionList
-                inspections={spawnInspections?.inspections ?? []}
-                emptyDescription="Chưa có lần kiểm tra phôi nào cho đơn này."
-              />
             </div>
 
             <Flex align="center" gap={6} wrap>
@@ -675,7 +595,7 @@ export function OrderManagementPage() {
             </Flex>
 
             {isLoading && <Skeleton active paragraph={{ rows: 2 }} />}
-          </Flex></OrderAuditTabs>
+          </Flex>}</OrderAuditTabs>
         )}
       </Drawer>
     </div>

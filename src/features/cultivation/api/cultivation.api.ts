@@ -11,7 +11,7 @@ export type { BuildBatchesInput, BuiltBatches } from '../utils/cultivation-batch
 export async function fetchCultivationBatches(): Promise<BuiltBatches> {
   // Match Sessions: the farm endpoint excludes unpaid orders and omits trays.
   const result = await fetchAllAdminCultivationSessionsDetailed({ pageSize: 100 })
-  if (!result.complete) throw new Error('Danh sách phiên canh tác chưa được tải đủ')
+  if (!result.complete) throw new Error('Danh sách đơn canh tác chưa được tải đủ')
   const sessions = result.items.map(toCultivationSession)
   const farmSessions: FarmSession[] = sessions
 

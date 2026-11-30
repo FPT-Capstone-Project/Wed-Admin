@@ -636,17 +636,17 @@ export function SessionIoTHistoryTab({
           )}
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             Bảng hiển thị tối đa {MAX_SENSOR_TABLE_RECORDS} bản ghi mới nhất
-            (đã lọc theo đúng tầng của phiên). Mỗi bản ghi là trung bình của các
+            (đã lọc theo đúng tầng của đơn canh tác). Mỗi bản ghi là trung bình của các
             lần đo hợp lệ trong 10 phút tại tầng đó. Để theo dõi toàn bộ chu
             kỳ, vui lòng quan sát biểu đồ phía trên.
           </Typography.Text>
           {/*
-            ⚠ **Phiên đã kết thúc** — biểu đồ neo về cuối phiên thay vì `now`
+            ⚠ **Đơn canh tác đã kết thúc** — biểu đồ neo về cuối đơn canh tác thay vì `now`
               ⇒ ghi chú lại để Admin không tưởng là lỗi hiển thị sai.
           */}
           {sessionEnded && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Phiên đã kết thúc nên biểu đồ được neo về thời điểm dữ liệu cuối
+              Đơn canh tác đã kết thúc nên biểu đồ được neo về thời điểm dữ liệu cuối
               cùng
               {chartAnchorEnd
                 ? ` (${fmtDateTime(new Date(chartAnchorEnd).toISOString())})`
@@ -685,7 +685,7 @@ export function SessionIoTHistoryTab({
             }}
             scroll={{ x: 720 }}
             emptyTitle="Chưa có dữ liệu cảm biến"
-            emptyDescription="Phiên này chưa ghi nhận bản ghi môi trường nào. Dữ liệu được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt phiên."
+            emptyDescription="Đơn canh tác này chưa ghi nhận bản ghi môi trường nào. Dữ liệu được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt đơn canh tác."
           />
         </>
     </Flex>
@@ -770,8 +770,8 @@ export function SessionIoTHistoryTab({
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={
               sessionEnded
-                ? 'Phiên này không có dữ liệu cảm biến trong khoảng thời gian đã chọn. Dữ liệu môi trường được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt phiên.'
-                : 'Phiên này chưa có lịch sử cảm biến. Dữ liệu môi trường được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt phiên.'
+                ? 'Đơn canh tác này không có dữ liệu cảm biến trong khoảng thời gian đã chọn. Dữ liệu môi trường được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt đơn canh tác.'
+                : 'Đơn canh tác này chưa có lịch sử cảm biến. Dữ liệu môi trường được tổng hợp mỗi 10 phút khi thiết bị hoạt động trong suốt đơn canh tác.'
             }
           />
         )}
