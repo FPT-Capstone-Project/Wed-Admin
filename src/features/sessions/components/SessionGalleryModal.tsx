@@ -130,7 +130,7 @@ export function SessionGalleryModal({
       title={
         <span className="batch-daily-modal-title">
 
-          Thư viện ảnh phiên canh tác
+          Thư viện ảnh đơn canh tác
         </span>
       }
     >
@@ -153,7 +153,7 @@ export function SessionGalleryModal({
       </div>
 
       {error ? (
-        <LoadErrorAlert error={error} resource="thư viện ảnh phiên" onRetry={onRetry} />
+        <LoadErrorAlert error={error} resource="thư viện ảnh đơn canh tác" onRetry={onRetry} />
       ) : isLoading ? (
         <div style={{ padding: 32, textAlign: 'center' }}>
           <Spin tip="Đang tải thư viện ảnh..." />

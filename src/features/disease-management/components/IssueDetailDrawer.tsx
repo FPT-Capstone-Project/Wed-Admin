@@ -40,7 +40,7 @@ export function IssueDetailDrawer({ id, onClose }: { id: number; onClose: () => 
       <QueryFeedback query={query} />
       {!query.isError && issue && <>
         <Typography.Title level={4}>{issue.title}</Typography.Title><StatusBadge {...presentStatus(ISSUE_STATUS_DICTIONARY, issue.status)} />
-        <Tabs activeKey={tab} onChange={setTab} items={[{ key: 'issue', label: 'Thông tin sự cố' }, { key: 'session', label: 'Xem thông tin phiên trồng' }, { key: 'consultations', label: 'Tư vấn & Xử lý' }]} />
+        <Tabs activeKey={tab} onChange={setTab} items={[{ key: 'issue', label: 'Thông tin sự cố' }, { key: 'session', label: 'Xem thông tin đơn canh tác' }, { key: 'consultations', label: 'Tư vấn & Xử lý' }]} />
         {tab === 'issue' && <Card size="small" title="Triệu chứng ban đầu"><Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{issue.description}</Typography.Paragraph><EvidenceGallery media={issue.media} /></Card>}
         {tab === 'session' && <SessionInformation issue={issue} />}
         {tab === 'consultations' && <>

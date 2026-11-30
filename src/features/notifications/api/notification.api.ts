@@ -87,7 +87,7 @@ export async function sendSessionNotification(
   payload: SendSessionNotificationPayload,
 ): Promise<SentSessionNotification> {
   if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
-    throw new Error('Mã phiên canh tác không hợp lệ')
+    throw new Error('Mã đơn canh tác không hợp lệ')
   }
 
   const title = payload.title.trim()

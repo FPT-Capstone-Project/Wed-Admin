@@ -259,7 +259,7 @@ function TrayCard({ tray, isSelected, onClick, summary, floorLabel, imageUrl }: 
   const detail = [
     floorLabel ?? trayFloorLabel(tray), tray.code, TRAY_STATUS_CONFIG[effectiveStatus].label,
     ...(isIdle ? [] : [mushroomName, customerName]),
-    summary ? `Phiên #${summary.sessionId}` : null,
+    summary ? `Đơn canh tác` : null,
     startDate ? `Bắt đầu ${formatShortDate(summary?.startDate ?? tray.rental?.startDate, true)}` : null,
     harvestDate ? `Dự kiến thu hoạch ${formatShortDate(summary?.expectedHarvestDate ?? tray.rental?.expectedHarvestDate, true)}` : null,
     timing?.percent != null ? `Đã nuôi ${timing.elapsedDays}/${timing.totalDays} ngày` : null,

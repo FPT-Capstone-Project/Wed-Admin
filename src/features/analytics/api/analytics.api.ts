@@ -170,7 +170,7 @@ export async function fetchReportsAnalytics(): Promise<ReportsAnalytics> {
     .find(result => result.status === 'rejected')
   if (failed?.status === 'rejected') throw failed.reason
   if (sessionsResult.status === 'fulfilled' && !sessionsResult.value.complete) {
-    throw new Error('Số phiên vượt giới hạn tổng hợp; chưa thể tính đầy đủ hiệu suất theo giống.')
+    throw new Error('Số đơn canh tác vượt giới hạn tổng hợp; chưa thể tính đầy đủ hiệu suất theo giống.')
   }
 
   const sessions =

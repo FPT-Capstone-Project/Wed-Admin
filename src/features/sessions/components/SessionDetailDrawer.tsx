@@ -41,6 +41,7 @@ import { SessionStatusTag } from './SessionStatusTag'
 
 interface SessionDetailDrawerProps {
   sessionId: number | null
+  embedded?: boolean
   onClose: () => void
 }
 
@@ -56,6 +57,7 @@ interface SessionDetailDrawerProps {
  */
 export function SessionDetailDrawer({
   sessionId,
+  embedded = false,
   onClose,
 }: SessionDetailDrawerProps) {
   useResourceRoom('session', sessionId, sessionId !== null)
@@ -94,13 +96,15 @@ export function SessionDetailDrawer({
     return resolveSessionProgress(session.progress_percent, session.status, session.current_stage ?? session.growth_status)
   }, [session])
 
+  if (embedded) return isLoading ? <Skeleton active /> : !session ? <Typography.Text>Chưa có dữ liệu canh tác</Typography.Text> : <SessionDetailContent key={session.session_id} session={session} progressPercent={progressPercent} spawnIssued={farmSession?.spawn_issued ?? null} />
+
   return (
     <Drawer
       rootClassName="mcms-session-drawer"
       title={
         <div>
           <Typography.Text strong>
-            Phiên canh tác #{sessionId ?? '—'}
+            Đơn hàng {session?.order_id ? `#${session.order_id}` : ''}
           </Typography.Text>
           {session && (
             <div>
@@ -133,10 +137,10 @@ export function SessionDetailDrawer({
       ) : isError || !session ? (
         <Flex vertical align="center" gap={12} style={{ padding: 32 }}>
           <Typography.Text type="danger">
-            Không tải được chi tiết phiên canh tác.
+            Không tải được chi tiết đơn canh tác.
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Có thể phiên không tồn tại hoặc bạn không có quyền xem.
+            Có thể đơn canh tác không tồn tại hoặc bạn không có quyền xem.
           </Typography.Text>
         </Flex>
       ) : (
@@ -144,11 +148,11 @@ export function SessionDetailDrawer({
           {farmQuery.isError && (
             <LoadErrorAlert
               error={farmQuery.error}
-              resource="thông tin bổ sung của phiên"
+              resource="thông tin bổ sung của đơn canh tác"
               onRetry={farmQuery.refetch}
             />
           )}
-          {/* Reset tab về Tổng quan khi chọn phiên khác, tránh tải lịch sử ngầm. */}
+          {/* Reset tab về Tổng quan khi chọn đơn canh tác khác, tránh tải lịch sử ngầm. */}
           <SessionDetailContent
             key={session.session_id}
             session={session}
@@ -490,14 +494,14 @@ function SessionDetailContent({
                   {gallery.isError ? (
                     <LoadErrorAlert
                       error={gallery.error}
-                      resource="thư viện ảnh phiên"
+                      resource="thư viện ảnh đơn canh tác"
                       onRetry={gallery.refetch}
                     />
                   ) : gallery.isLoading ? (
                     <Skeleton active paragraph={{ rows: 3 }} />
                   ) : gallery.photos.length === 0 ? (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      Chưa có ảnh kiểm tra nào trong vòng đời phiên này.
+                      Chưa có ảnh kiểm tra nào trong vòng đời đơn canh tác này.
                     </Typography.Text>
                   ) : (
                     <GalleryPhotoGrid
@@ -548,14 +552,14 @@ function SessionDetailContent({
         isLoading={gallery.isLoading}
         error={gallery.error}
         onRetry={gallery.refetch}
-        contextLabel={`Phiên #${session.session_id}`}
+        contextLabel={`Đơn canh tác`}
       />
     </Flex>
   )
 }
 
 /** Bảng khay / tầng được gán cho phiên. */
-function TrayAssignmentTable({ session }: { session: CultivationSession }) {
+export function TrayAssignmentTable({ session }: { session: CultivationSession }) {
   if (session.trays.length === 0) {
     return (
       <Descriptions
@@ -569,7 +573,7 @@ function TrayAssignmentTable({ session }: { session: CultivationSession }) {
             label: 'Khay',
             children: (
               <Typography.Text type="secondary">
-                Chưa gán khay cho phiên này.
+                Chưa gán khay cho đơn canh tác này.
               </Typography.Text>
             ),
           },

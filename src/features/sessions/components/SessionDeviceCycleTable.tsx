@@ -247,7 +247,7 @@ export function SessionDeviceCycleTable({
     <DataTable<SessionDeviceCycle>
       rowKey={(row) => row.id}
       title="Nhật ký chu kỳ hoạt động thiết bị"
-      description="Mỗi dòng là 1 chu kỳ Bật → Tắt của thiết bị tưới phun tự động trong phiên. Các sự kiện Tắt lặp thừa do cơ chế an toàn đã được gom bỏ."
+      description="Mỗi dòng là 1 chu kỳ Bật → Tắt của thiết bị tưới phun tự động trong đơn canh tác. Các sự kiện Tắt lặp thừa do cơ chế an toàn đã được gom bỏ."
       toolbar={
         <>
           <Select<CycleStatusFilter>
@@ -298,8 +298,8 @@ export function SessionDeviceCycleTable({
       }
       emptyDescription={
         hasActiveFilter
-          ? 'Thử bỏ bớt điều kiện lọc để xem toàn bộ chu kỳ của phiên.'
-          : 'Phiên này chưa ghi nhận chu kỳ bật/tắt thiết bị tưới phun tự động.'
+          ? 'Thử bỏ bớt điều kiện lọc để xem toàn bộ chu kỳ của đơn canh tác.'
+          : 'Đơn canh tác này chưa ghi nhận chu kỳ bật/tắt thiết bị tưới phun tự động.'
       }
     />
   )

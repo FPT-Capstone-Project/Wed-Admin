@@ -65,7 +65,7 @@ export const REFERENCE_TYPE_DICTIONARY: Record<
   ReferenceTypeKey,
   StatusPresentation
 > = {
-  CULTIVATION_SESSION: { tone: 'neutral', label: 'Phiên canh tác' },
+  CULTIVATION_SESSION: { tone: 'neutral', label: 'Đơn canh tác' },
   ORDER: { tone: 'neutral', label: 'Đơn hàng' },
   HARVEST: { tone: 'neutral', label: 'Vụ thu hoạch' },
   ISSUE: { tone: 'neutral', label: 'Sự cố' },

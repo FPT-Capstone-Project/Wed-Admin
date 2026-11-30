@@ -301,9 +301,9 @@ export function useSendSessionNotification() {
     >({
         mutationFn: ({ sessionId, payload }) =>
             sendSessionNotification(sessionId, payload),
-        onSuccess: (result) => {
+        onSuccess: () => {
             void message.success(
-                `Đã gửi thông báo tới khách hàng (phiên #${result.reference_id})`,
+                `Đã gửi thông báo tới khách hàng (Đơn canh tác)`,
             )
         },
         onError: (error: Error) => {

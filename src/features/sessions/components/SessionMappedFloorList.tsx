@@ -43,7 +43,7 @@ export function SessionMappedFloorList({
             strong
             style={{ fontSize: 13 }}
           >
-            Tầng & thiết bị phục vụ phiên
+            Tầng & thiết bị phục vụ đơn canh tác
           </Typography.Text>
         </Flex>
         <Flex gap={8} wrap>

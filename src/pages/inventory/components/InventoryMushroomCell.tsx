@@ -25,7 +25,7 @@ export function InventoryMushroomCell({ id, name, imageUrl, sessionId }: {
     <InventoryMushroomThumbnail name={name} imageUrl={imageUrl} />
     <div style={{ minWidth: 0 }}>
       <Typography.Text strong>{name}</Typography.Text>
-      <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>Mã giống #{id}{sessionId ? ` · Phiên #${sessionId}` : ''}</Typography.Text></div>
+      <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>Mã giống #{id}{sessionId ? ` · Đơn canh tác` : ''}</Typography.Text></div>
     </div>
   </Flex>
 }

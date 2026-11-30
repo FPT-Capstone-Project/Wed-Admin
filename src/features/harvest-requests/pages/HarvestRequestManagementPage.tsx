@@ -251,20 +251,20 @@ export function HarvestRequestManagementPage() {
                    *   rộng) — không đưa vào cột "Trạng thái" của bảng chính.
                    */}
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    <strong>Trạng thái phiên canh tác:</strong>{' '}
+                    <strong>Trạng thái đơn canh tác:</strong>{' '}
                     {presentStatus(
                       SESSION_STATUS_DICTIONARY,
                       row.session_status,
                       'Chưa xác định',
                     ).label}
-                    {` (Phiên #${row.session_id})`}
+                    {` (Đơn canh tác)`}
                   </Typography.Text>
                 </div>
               ),
             }}
             columns={[
               {
-                title: 'Mã giao nhận / Phiên',
+                title: 'Mã giao nhận / Đơn canh tác',
                 key: 'ids',
                 width: 140,
                 render: (_, row) => (
@@ -276,7 +276,7 @@ export function HarvestRequestManagementPage() {
                       type="secondary"
                       style={{ fontSize: 12, whiteSpace: 'nowrap' }}
                     >
-                      {`Phiên #${row.session_id}`}
+                      {`Đơn canh tác`}
                     </Typography.Text>
                   </Flex>
                 ),

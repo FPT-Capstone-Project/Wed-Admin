@@ -5,7 +5,7 @@ import {
 } from '../../../shared/i18n/status/issue'
 import { presentStatus, statusLabel } from '../../../shared/i18n/status/registry'
 import { Suspense, useState } from 'react'
-import { Button, Flex, InputNumber, Select } from 'antd'
+import { Button, Flex, Select } from 'antd'
 import { PageHeader, StatusBadge } from '../../../shared/ui'
 import { QueryFeedback } from '../../../shared/ui/QueryFeedback'
 import { auditDate } from '../../../shared/ui/audit-format'
@@ -20,7 +20,6 @@ export function IssueManagementPage() {
     <Flex gap={12} wrap style={{ marginBottom: 16 }}>
       <Select aria-label="Trạng thái ca bệnh" placeholder="Trạng thái" allowClear style={{ width: 200 }} options={ISSUE_STATUSES.map(value => ({ value, label: statusLabel(ISSUE_STATUS_DICTIONARY, value) }))} onChange={status => setFilters({ ...filters, status, page: 1 })} />
       <Select aria-label="Mức độ nghiêm trọng" placeholder="Mức độ nghiêm trọng" allowClear style={{ width: 200 }} options={['HIGH', 'MEDIUM', 'LOW'].map(value => ({ value, label: statusLabel(ISSUE_SEVERITY_DICTIONARY, value) }))} onChange={severity => setFilters({ ...filters, severity, page: 1 })} />
-      <InputNumber aria-label="Mã phiên canh tác" placeholder="Mã phiên" min={1} precision={0} onChange={value => setFilters({ ...filters, sessionId: value == null ? undefined : Number(value), page: 1 })} />
     </Flex>
     <QueryFeedback query={query} />
     {!query.isError && <DataTable<Issue> size="small" rowKey="issue_id" loading={query.isLoading} dataSource={query.data?.data} scroll={{ x: 950 }} emptyTitle="Không có sự cố phù hợp bộ lọc" emptyDescription="Thử thay đổi bộ lọc để xem các sự cố khác." pagination={{ hideOnSinglePage: false, current: filters.page, pageSize: filters.pageSize, total: query.data?.pagination.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: (page, pageSize) => setFilters({ ...filters, page: pageSize !== filters.pageSize ? 1 : page, pageSize }) }} columns={[

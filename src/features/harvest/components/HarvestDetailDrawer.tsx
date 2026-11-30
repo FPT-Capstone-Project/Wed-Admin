@@ -56,7 +56,7 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
 
   const rows: Array<{ key: string; label: string; children: ReactNode }> = h ? [
     { key: 'id', label: 'Mã đợt', children: h.harvest_id },
-    { key: 'session', label: 'Phiên canh tác', children: h.session_id },
+    { key: 'session', label: 'Canh tác', children: 'Đơn canh tác' },
     { key: 'order', label: 'Đơn hàng', children: h.order_code },
     { key: 'customer', label: 'Khách hàng', children: h.customer_name },
     { key: 'mushroom', label: 'Loại nấm', children: h.mushroom_type },
@@ -67,13 +67,13 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
     },
     {
       key: 'session-status',
-      label: 'Trạng thái phiên',
-      children: <StatusBadge {...sessionStatus} title="Trạng thái phiên canh tác" />,
+      label: 'Trạng thái đơn canh tác',
+      children: <StatusBadge {...sessionStatus} title="Trạng thái đơn canh tác" />,
     },
     {
       key: 'harvest-readiness',
       label: 'Độ sẵn sàng thu hoạch',
-      children: <StatusBadge {...harvestReadiness} title="Trạng thái sẵn sàng thu hoạch của phiên" />,
+      children: <StatusBadge {...harvestReadiness} title="Trạng thái sẵn sàng thu hoạch của đơn canh tác" />,
     },
     { key: 'harvest-date', label: 'Ngày thu hoạch', children: auditDate(h.harvest_date) },
     { key: 'total', label: 'Tổng khối lượng (kg)', children: auditWeight(h.total_weight_kg) },
@@ -102,7 +102,7 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
     ...(h.harvest_method === 'DELIVERY' && h.status === 'COMPLETED' && ['PENDING', 'SCHEDULED', 'CONFIRMED'].includes(h.harvest_request_status ?? '') ? [{ key: 'delivery-pending', label: 'Bàn giao', children: 'Đã thu hoạch, chờ khách xác nhận nhận hàng' }] : []),
     { key: 'harvested-by', label: 'Người thu hoạch', children: h.harvested_by == null && !h.harvested_by_name ? '—' : staffName(h.harvested_by, h.harvested_by_name) },
     { key: 'request-id', label: 'Yêu cầu thu hoạch', children: h.harvest_request_id },
-    { key: 'session-tray', label: 'Khay phiên', children: h.session_tray_id },
+    { key: 'session-tray', label: 'Khay', children: 'Khay thuộc đơn' },
     { key: 'notes', label: 'Ghi chú đối soát', children: cleanText(h.notes) },
     { key: 'created-at', label: 'Tạo lúc', children: auditDate(h.created_at) },
     { key: 'updated-at', label: 'Cập nhật lúc', children: auditDate(h.updated_at) },

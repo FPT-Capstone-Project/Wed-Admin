@@ -106,7 +106,7 @@ export function UserDetailDrawer({
                 valueStyle={{ fontSize: 24 }}
               />
               <Statistic
-                title="Số phiên canh tác"
+                title="Số đơn canh tác"
                 value={detail?.cultivation_session_count ?? 0}
                 valueStyle={{ fontSize: 24 }}
               />
