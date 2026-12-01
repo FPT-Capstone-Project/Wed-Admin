@@ -570,13 +570,6 @@ export function OrderManagementPage() {
                       children:
                         formatSessionProgress(cultivationSummary.progress_percent),
                     },
-                    {
-                      key: 'harvest',
-                      label: 'Dự kiến thu hoạch',
-                      children: cultivationSummary.expected_harvest_date
-                        ? formatDate(cultivationSummary.expected_harvest_date)
-                        : '—',
-                    },
                   ]}
                 />
               ) : (

@@ -96,13 +96,11 @@ export function calculateRentalLifecycle(
   const isAlreadyHarvested = rental.harvestStatus === 'AUTO_HARVESTED'
   const isHarvestReady =
     !isAlreadyHarvested &&
-    differenceInCalendarDays(currentDate, rental.expectedHarvestDate) >= 0
+    rental.harvestStatus === 'READY_TO_HARVEST'
 
   let effectiveHarvestStatus: HarvestStatus = 'GROWING'
   if (isAlreadyHarvested) {
     effectiveHarvestStatus = 'AUTO_HARVESTED'
-  } else if (overdueDays > 0) {
-    effectiveHarvestStatus = 'OVERDUE'
   } else if (isHarvestReady) {
     effectiveHarvestStatus = 'READY_TO_HARVEST'
   }
@@ -156,8 +154,8 @@ export { formatVND as formatVnd } from '../../../shared/utils/currency'
  *
  * Quy tắc mapping:
  * - `start_date` → `startDate`
- * - `expected_harvest_date` (fallback `end_date`) → `expectedHarvestDate` và
- *   `packageEndDate`
+ * - Ngày kết thúc thuê: ưu tiên `end_date`, nếu thiếu tính từ số ngày gói.
+ * - Ngày thu hoạch không quyết định thời hạn thuê hoặc trạng thái vận hành.
  * - `package_name` → `mushroomVariety` (tên gói), `mushroom_name` →
  *   `mushroomType`
  * - Số tuần ước tính từ khoảng ngày bắt đầu → thu hoạch (BE chưa trả
@@ -168,10 +166,16 @@ export { formatVND as formatVnd } from '../../../shared/utils/currency'
  *   `/api/rentals/admin` (module `features/rentals` đã bị gỡ).
  */
 export function sessionToTrayRental(session: CultivationSession): TrayRental {
-  const startDate = session.start_date ?? new Date().toISOString()
-  const harvestDate =
-    session.expected_harvest_date ?? session.end_date ?? startDate
-  const packageEndDate = harvestDate
+  const validDate = (value: string | null | undefined): value is string =>
+    Boolean(value && Number.isFinite(parseCalendarDate(value).getTime()) && parseCalendarDate(value).getUTCFullYear() > 1970)
+  const startDate = validDate(session.start_date) ? session.start_date : new Date().toISOString()
+  const reportedDuration = session.duration_days != null && Number.isFinite(session.duration_days) && session.duration_days > 0
+    ? session.duration_days : null
+  const packageEndDate = validDate(session.end_date)
+    ? session.end_date
+    : new Date(parseCalendarDate(startDate).getTime() + (reportedDuration ?? 0) * MILLISECONDS_PER_DAY).toISOString()
+  const harvestDate = validDate(session.expected_harvest_date)
+    ? session.expected_harvest_date : packageEndDate
 
   /**
    * Thời lượng gói thuê (theo ngày).
@@ -186,14 +190,14 @@ export function sessionToTrayRental(session: CultivationSession): TrayRental {
    */
   const durationDays = Math.max(
     1,
-    session.duration_days ??
+    reportedDuration ??
       differenceInCalendarDays(packageEndDate, startDate),
   )
 
   const harvestStatus: HarvestStatus =
     session.status === 'COMPLETED'
       ? 'AUTO_HARVESTED'
-      : session.status === 'HARVESTING'
+      : session.status === 'HARVESTING' || session.status === 'HARVEST_READY' || session.harvest_ready === true || session.harvest_status === 'HARVEST_READY'
         ? 'READY_TO_HARVEST'
         : 'GROWING'
 

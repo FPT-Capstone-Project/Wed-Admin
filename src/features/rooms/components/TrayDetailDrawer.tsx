@@ -14,7 +14,8 @@ import { useMemo } from 'react'
 import { useResourceRoom } from '../../../shared/realtime/use-resource-room'
 import { TrayQrPanel } from './TrayQrPanel'
 import { tokens } from '../../../app/theme/tokens'
-import { PAYMENT_STATUS_DICTIONARY } from '../../../shared/i18n/status/order'
+import { PAYMENT_STATUS_DICTIONARY, ORDER_STATUS_DICTIONARY } from '../../../shared/i18n/status/order'
+import { useOrderDetail } from '../../orders/hooks/useOrders'
 import { presentStatus } from '../../../shared/i18n/status/registry'
 import { EmptyState,MetadataBadge } from '../../../shared/ui'
 import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
@@ -26,8 +27,10 @@ import { useSpawnInspections } from '../../farm/hooks/useFarm'
 import { DailyInspectionList } from '../../sessions/components/DailyInspectionList'
 import { SessionStatusTag } from '../../sessions/components/SessionStatusTag'
 import { useTrayDailyInspections } from '../../sessions/hooks/useSessionInspections'
-import { useSessions } from '../../sessions/hooks/useSessions'
-import { ACTIVE_SESSION_STATUSES } from '../../sessions/types/session.types'
+import { useTraySessionSummaries } from '../hooks/useTraySessionSummaries'
+import { useAdminCultivationSession } from '../../sessions/hooks/useAdminCultivationSessions'
+import { toCultivationSession } from '../../sessions/api/admin-session-mapper'
+
 import { useAllUiTrays } from '../hooks/useCultivation'
 import '../rooms-industrial.css'
 import {
@@ -72,18 +75,11 @@ export function TrayDetailDrawer({
   }, [trayId])
 
   // Phiên canh tác đang gán cho khay — nguồn duy nhất.
-  const { data: sessionsData, isLoading: sessionsLoading, isError: sessionsError, error: sessionError, refetch: refetchSessions } = useSessions(
-    { trayId: trayNumericId ?? undefined, pageSize: 10 },
-    { enabled: trayNumericId !== null, placeholderData: undefined },
-  )
-
-  const session = useMemo(() => {
-    if (sessionsError) return null
-    const items = sessionsData?.items ?? []
-    return (
-      items.find((s) => ACTIVE_SESSION_STATUSES.has(s.status)) ?? null
-    )
-  }, [sessionsData, sessionsError])
+  const summaries = useTraySessionSummaries()
+  const summary = trayNumericId == null ? undefined : summaries.get(trayNumericId)
+  const { data: sessionDetail, isLoading: sessionsLoading, isError: sessionsError, error: sessionError, refetch: refetchSessions } = useAdminCultivationSession(summary?.sessionId ?? null)
+  const session = useMemo(() => sessionDetail ? toCultivationSession(sessionDetail) : summary?.session ?? null, [sessionDetail, summary])
+  const { data: order } = useOrderDetail(session?.order_id ?? null)
 
   useResourceRoom('session', session?.session_id, Boolean(trayId))
   const { data: inspections, isLoading: inspectionsLoading, isError: inspectionsError, error: inspectionError, refetch: refetchInspections } =
@@ -226,11 +222,12 @@ export function TrayDetailDrawer({
             <Flex align="center" gap={8} wrap>
               <TrayStatusTag status={apiTray.status} />
               <SessionStatusTag status={session.status} />
-              {session.payment_status && (
+              {order && <StatusBadge {...presentStatus(ORDER_STATUS_DICTIONARY, order.status)} />}
+              {(order?.payment_status ?? session.payment_status) && (
                 <StatusBadge
                   {...presentStatus(
                     PAYMENT_STATUS_DICTIONARY,
-                    session.payment_status,
+                    order?.payment_status ?? session.payment_status,
                   )}
                 />
               )}
@@ -304,8 +301,8 @@ export function TrayDetailDrawer({
                 {formatDate(session.start_date)}
               </Descriptions.Item>
 
-              <Descriptions.Item label="Kết thúc">
-                {formatDate(session.expected_harvest_date ?? session.end_date)}
+              <Descriptions.Item label="Kết thúc gói thuê">
+                {formatDate(trayRental.packageEndDate)}
               </Descriptions.Item>
 
               <Descriptions.Item label="Phòng / Tầng" span={2}>
@@ -398,7 +395,8 @@ export function TrayDetailDrawer({
           </Flex>
         </InfoCard>
         {isValidDateValue(apiTray.lastCleanedAt) && <Typography.Text type="secondary">Vệ sinh gần nhất: {formatDate(apiTray.lastCleanedAt)}</Typography.Text>}
-        {!sessionsError && <EmptyState title="Khay hiện chưa được gán cho đơn canh tác nào" description={apiTray.status === 'maintenance' ? 'Khay đang chờ nhân viên quét mã hoàn tất vệ sinh trên ứng dụng trước khi gán đơn canh tác mới.' : undefined} />}
+        {!sessionsError && apiTray.status === 'rented' && occupiedNotice}
+        {!sessionsError && apiTray.status !== 'rented' && <EmptyState title="Khay hiện chưa được gán cho đơn canh tác nào" description={apiTray.status === 'maintenance' ? 'Khay đang chờ nhân viên quét mã hoàn tất vệ sinh trên ứng dụng trước khi gán đơn canh tác mới.' : undefined} />}
         {sessionsError && <LoadErrorAlert error={sessionError} resource="dữ liệu đơn canh tác của khay" onRetry={refetchSessions} />}
       </div>
     )
@@ -408,7 +406,7 @@ export function TrayDetailDrawer({
     <Drawer
       rootClassName="tray-detail-drawer"
       title={
-        <Flex align="center" gap={8}>
+        <Flex className="tray-qr-header-title" align="center" gap={8}>
           <span
             style={{
               fontWeight: tokens.typography.weightBold,
@@ -432,6 +430,7 @@ export function TrayDetailDrawer({
           </span>
         </Flex>
       }
+      extra={isOpen && trayNumericId && apiTray ? <TrayQrPanel key={trayNumericId} trayId={trayNumericId} trayCode={apiTray.code} /> : undefined}
       size={680}
       open={isOpen}
       onClose={onClose}
@@ -445,7 +444,6 @@ export function TrayDetailDrawer({
       }}
     >
       {renderContent()}
-      {isOpen && trayNumericId && apiTray && <div style={{ padding: `0 ${tokens.space['4']} ${tokens.space['4']}` }}><TrayQrPanel key={trayNumericId} trayId={trayNumericId} trayCode={apiTray.code} /></div>}
     </Drawer>
   )
 }

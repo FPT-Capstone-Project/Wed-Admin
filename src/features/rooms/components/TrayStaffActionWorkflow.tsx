@@ -74,7 +74,6 @@ export function TrayStaffActionWorkflow({
   const [form] = Form.useForm<LogNoteValues>()
 
   const stage = resolveLifecycleStage(lifecycle)
-  const { growthDay, expectedHarvestDay } = lifecycle
 
   const handleCopyPhone = async () => {
     if (!navigator.clipboard) {
@@ -111,7 +110,6 @@ export function TrayStaffActionWorkflow({
               Thao tác vận hành
             </Typography.Title>
             <Typography.Text type="secondary">
-              {lifecycle.overdueDays > 0 ? `Đã quá hạn thu hoạch ${lifecycle.overdueDays} ngày` : `Giai đoạn ${Math.min(growthDay, expectedHarvestDay)}/${expectedHarvestDay}`} ·{' '}
               {stage === 'CARING'
                 ? 'Đang nuôi'
                 : stage === 'WARN_48H'
@@ -161,9 +159,7 @@ onClick={onEarlyHarvest} label="Thu hoạch sớm theo yêu cầu khách" />
               type="warning"
               showIcon
               icon={<WarningOutlined />}
-              title={`Dự kiến thu hoạch vào Ngày ${expectedHarvestDay} (${formatRentalDate(
-                rental.expectedHarvestDate,
-              )}).`}
+              title={`Thời hạn gói thuê đến ${formatRentalDate(rental.packageEndDate)}`}
               description={
                 contactConfirmed
                   ? `Đã xác nhận với khách. Mẻ sẽ được chốt thu hoạch khi đến hạn.`

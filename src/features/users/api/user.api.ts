@@ -21,6 +21,10 @@ import type {
 const BASE = '/api/users'
 
 export const userApi = {
+  async updateRole(userId: number, payload: import('../../../types/api-schema').components['schemas']['UpdateUserRoleRequest']) {
+    const response = await apiClient.patch<unknown>(`${BASE}/${userId}/role`, payload)
+    return ensureObject<UserWithRole>(response.data)
+  },
   /**
    * GET /api/users?roleId= — danh sách tài khoản kèm thông tin vai trò.
    *

@@ -27,7 +27,7 @@ const TRAY_LEGEND_ENTRIES: readonly LegendEntry[] = [
   },
   {
     status: 'harvesting',
-    hint: 'Đã tới mốc thu hoạch — cần báo khách và nhận sản phẩm.',
+    hint: 'Phiên hoặc khay đã được xác nhận sẵn sàng thu hoạch.',
   },
   {
     status: 'rented',

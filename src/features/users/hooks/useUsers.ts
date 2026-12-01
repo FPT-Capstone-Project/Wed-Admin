@@ -23,6 +23,13 @@ export const userKeys = {
   detail: (userId: number) => [...userKeys.details(), userId] as const,
 }
 
+export function useUpdateUserRole() {
+  return useUserMutation(
+    ({ userId, payload }: { userId: number; payload: import('../../../types/api-schema').components['schemas']['UpdateUserRoleRequest'] }) => userApi.updateRole(userId, payload),
+    'Không thể đổi vai trò tài khoản',
+  )
+}
+
 // ─── Queries ─────────────────────────────────────────────────────────────
 
 /**

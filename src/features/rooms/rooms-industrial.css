@@ -145,6 +145,34 @@
   border-bottom: 1px solid var(--mcms-border);
 }
 
+.tray-detail-drawer .ant-drawer-header-title,
+.tray-detail-drawer .ant-drawer-title,
+.tray-qr-header-title {
+  min-width: 0;
+}
+
+.tray-qr-header-title > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-qr-header-title > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-detail-drawer .ant-drawer-extra {
+  flex-shrink: 0;
+}
+
+@media (max-width: 575px) {
+  .tray-detail-drawer .ant-drawer-extra .ant-btn > span:not(.ant-btn-icon) {
+    display: none;
+  }
+}
+
 .tray-detail-drawer .ant-drawer-footer {
   border-top: 1px solid var(--mcms-border);
 }
