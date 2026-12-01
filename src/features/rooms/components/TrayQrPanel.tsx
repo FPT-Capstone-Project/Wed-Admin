@@ -1,10 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
-import { Alert, Button, Flex, Image, Spin, Typography } from 'antd'
-import { DownloadOutlined } from '@ant-design/icons'
+import { Alert, Button, Flex, Image, Modal, Spin, Tooltip, Typography } from 'antd'
+import { DownloadOutlined, QrcodeOutlined } from '@ant-design/icons'
 import { apiClient } from '../../../shared/api/client'
 import { tokens } from '../../../app/theme/tokens'
-import { TrayInfoCard } from './TrayInfoCard'
 
 export function QrImage({ trayId, trayCode }: { trayId: number; trayCode: string }) {
   const [url, setUrl] = useState<string>()
@@ -41,8 +40,12 @@ export function QrImage({ trayId, trayCode }: { trayId: number; trayCode: string
 }
 export function TrayQrPanel({ trayId, trayCode }: { trayId: number; trayCode: string }) {
   const [open, setOpen] = useState(false)
-  const contentId = useId()
-  return <TrayInfoCard title="Mã QR định danh khay" extra={<Button type="text" size="small" aria-expanded={open} aria-controls={contentId} onClick={() => setOpen(value => !value)} style={{ flexShrink: 0 }}>{open ? 'Thu gọn' : 'Xem mã QR'}</Button>}>
-    {open && <div id={contentId}><QrImage trayId={trayId} trayCode={trayCode} /></div>}
-  </TrayInfoCard>
+  return <>
+    <Tooltip title="Xem mã QR định danh khay">
+      <Button size="small" icon={<QrcodeOutlined />} aria-label="Xem mã QR định danh khay" onClick={() => setOpen(true)}>Xem QR</Button>
+    </Tooltip>
+    <Modal title="Mã QR định danh khay" open={open} onCancel={() => setOpen(false)} footer={null} destroyOnHidden width={360}>
+      {open && <QrImage trayId={trayId} trayCode={trayCode} />}
+    </Modal>
+  </>
 }

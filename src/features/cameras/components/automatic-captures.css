@@ -1,0 +1,43 @@
+.automatic-captures > .ant-space-item,
+.automatic-capture-drawer .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.automatic-capture-table {
+  width: 100%;
+  min-width: 0;
+}
+
+.automatic-capture-table .ant-table-cell {
+  padding: 8px !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.automatic-capture-table .ant-table-cell .mcms-status-badge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.automatic-capture-actions {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.automatic-capture-actions .ant-btn {
+  padding-inline: 5px;
+}
+
+.automatic-capture-timezone {
+  color: var(--mcms-text-muted);
+  font-size: 12px;
+}
+
+.automatic-capture-summary .ant-descriptions-table {
+  table-layout: fixed;
+}
+
+.automatic-capture-summary .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+}

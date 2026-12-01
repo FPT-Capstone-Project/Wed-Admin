@@ -1,18 +1,11 @@
-import {
-CalendarOutlined,
-ClockCircleOutlined,
-PhoneOutlined,
-ShopOutlined,
-WarningOutlined
-} from '@ant-design/icons'
-import { Progress,Tag,Typography } from 'antd'
-import type { ReactNode } from 'react'
+import { Progress, Typography } from 'antd'
 import { MUSHROOM_GROWTH_PHASE_DICTIONARY } from '../../../shared/i18n/status/session'
 import type { TrayRental } from '../../../types/room.types'
 import { formatSessionProgress } from '../../sessions/utils/session-progress.utils'
 import { resolveSessionPhase } from '../../sessions/utils/session-state.utils'
 import type { RentalLifecycleMetrics } from '../utils/tray-rental.utils'
-import { formatRentalDate,OVERDUE_HARVEST_GUIDANCE,rentalDayLabel } from '../utils/tray-rental.utils'
+import { formatRentalDate } from '../utils/tray-rental.utils'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 interface RentalLifecycleSectionProps {
   batchId: string | null
@@ -25,70 +18,6 @@ interface RentalLifecycleSectionProps {
   hideHeading?: boolean
 }
 
-interface LifecycleStatusPresentation {
-  className: string
-  color: string
-  icon: ReactNode
-  label: string
-  supportingText: string
-}
-
-function getStatusPresentation(
-  lifecycle: RentalLifecycleMetrics,
-): LifecycleStatusPresentation {
-  const dayProgress = `Ngày ${Math.min(
-    lifecycle.growthDay,
-    lifecycle.expectedHarvestDay,
-  )}/${lifecycle.expectedHarvestDay}`
-
-  switch (lifecycle.effectiveHarvestStatus) {
-    case 'READY_TO_HARVEST':
-      return {
-        className: 'ready',
-        color: 'orange',
-        icon: <CalendarOutlined />,
-        label: 'Đến độ thu hoạch (Chờ xác nhận)',
-        supportingText: 'Mẻ nấm đang ở thời điểm thu hoạch tối ưu.',
-      }
-    case 'OVERDUE':
-      return {
-        className: 'overdue',
-        color: 'error',
-        icon: <WarningOutlined />,
-        label: `Quá hạn ${lifecycle.overdueDays} ngày`,
-        supportingText:
-          OVERDUE_HARVEST_GUIDANCE,
-      }
-    case 'AUTO_HARVESTED':
-      return {
-        className: 'harvested',
-        color: 'success',
-        icon: <ShopOutlined />,
-        label: 'Đã thu hộ & lưu kho',
-        supportingText: 'Nông trại đã thu hoạch hộ và chuyển sang khâu đóng gói.',
-      }
-    case 'GROWING':
-    default:
-      if (lifecycle.daysRemainingToHarvest <= 2) {
-        return {
-          className: 'contact',
-          color: 'gold',
-          icon: <PhoneOutlined />,
-          label: `Sắp đến ngày thu hoạch (${dayProgress})`,
-          supportingText: 'Cần liên hệ khách để chốt phương thức giao nấm.',
-        }
-      }
-
-      return {
-        className: 'growing',
-        color: 'green',
-        icon: <ClockCircleOutlined />,
-        label: 'Đang chăm sóc bình thường',
-        supportingText: `${dayProgress} · Còn ${lifecycle.daysRemainingToHarvest} ngày đến thời điểm thu hoạch.`,
-      }
-  }
-}
-
 export function RentalLifecycleSection({
   batchId,
   rental,
@@ -99,7 +28,6 @@ export function RentalLifecycleSection({
   harvestReady = false,
   hideHeading = false,
 }: RentalLifecycleSectionProps) {
-  const status = getStatusPresentation(lifecycle)
   const phase = resolveSessionPhase(growthStage, sessionStatus, harvestReady)
   const label = phase ? MUSHROOM_GROWTH_PHASE_DICTIONARY[phase].label : 'Chưa cập nhật'
   const percent = growthProgress ?? null
@@ -113,7 +41,7 @@ export function RentalLifecycleSection({
 
   return (
     <section
-      className={`tray-detail-section lifecycle-section lifecycle-section--${status.className}`}
+      className="tray-detail-section lifecycle-section"
       aria-labelledby={hideHeading ? undefined : 'rental-lifecycle-heading'}
     >
       {!hideHeading && <div className="tray-section-heading">
@@ -127,13 +55,6 @@ export function RentalLifecycleSection({
           </Typography.Text>
         </div>
       </div>}
-
-      <div className="lifecycle-status-banner" role="status" aria-atomic="true">
-        <Tag color={status.color} icon={status.icon}>
-          {status.label}
-        </Tag>
-        <span>{status.supportingText}</span>
-      </div>
 
       <div className="tenant-detail-block">
 
@@ -163,30 +84,13 @@ export function RentalLifecycleSection({
           </dd>
         </div>
         <div>
-          <dt>Thời gian thuê</dt>
+          <dt>Thời hạn gói thuê {lifecycle.packageOverdueDays > 0 && <StatusBadge label="Hết hạn gói thuê" tone="warning" />}</dt>
           <dd>
             <strong>
               {lifecycle.packageDurationDays} ngày (
               {formatRentalDate(rental.startDate)} -{' '}
               {formatRentalDate(rental.packageEndDate)})
             </strong>
-            <span>
-              {rentalDayLabel(lifecycle)}
-              {rental.packageName && rental.packageName !== '—'
-                ? ` · Gói: ${rental.packageName}`
-                : ''}
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Dự kiến thu hoạch</dt>
-          <dd>
-            <strong>{formatRentalDate(rental.expectedHarvestDate)}</strong>
-            <span>
-              {lifecycle.isHarvestReady
-                ? 'Đã đến thời điểm thu hoạch'
-                : `Còn ${lifecycle.daysRemainingToHarvest} ngày`}
-            </span>
           </dd>
         </div>
       </dl>

@@ -54,8 +54,7 @@ export function RoomListPage() {
    * Khay cần người dùng xử lý — đang vệ sinh + chờ thu hoạch.
    * Đây là câu trả lời trực tiếp cho "khay nào cần xử lý".
    *
-   * "Chờ thu hoạch" được suy ra từ phiên canh tác đang chạy đã tới mốc
-   * thu hoạch (BE không có trạng thái khay này — xem `useTraySessionSummaries`).
+   * "Chờ thu hoạch" chỉ dựa trên trạng thái thực tế của phiên hoặc khay.
    */
   const attentionTrays = useMemo<AttentionTray[]>(() => {
     const result: AttentionTray[] = []

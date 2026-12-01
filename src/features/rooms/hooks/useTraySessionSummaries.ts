@@ -5,7 +5,7 @@ import { toCultivationSession } from '../../sessions/api/admin-session-mapper'
 import { SESSION_MANAGE } from '../../auth/permissions'
 import { useHasPermission } from '../../auth/hooks/usePermission'
 import {
-  ACTIVE_SESSION_STATUSES,
+  CLOSED_SESSION_STATUSES,
   type CultivationSession,
   type CultivationSessionStatus,
 } from '../../sessions/types/session.types'
@@ -26,25 +26,13 @@ export interface TraySessionSummary {
   mushroomName: string
   /** Trạng thái phiên. */
   status: CultivationSessionStatus
-  /** Đã tới mốc thu hoạch dự kiến → khay cần người dùng xử lý. */
+  /** Phiên đã được xác nhận sẵn sàng thu hoạch. */
   harvestDue: boolean
+  session: CultivationSession
 }
 
 /** Map `tray_id` → tóm tắt phiên canh tác đang chạy. */
 export type TraySessionSummaryMap = Map<number, TraySessionSummary>
-
-/** Số ngày từ hôm nay tới `end_date` (≤ 0 = đã quá hạn / tới hạn). */
-function daysUntil(value: string | null): number | null {
-  if (!value) return null
-  const target = new Date(value)
-  if (Number.isNaN(target.getTime())) return null
-
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-
-  const diff = startOfDay(target) - startOfDay(new Date())
-  return Math.round(diff / 86_400_000)
-}
 
 export function useTraySessionSummaries(): TraySessionSummaryMap {
   const canViewSessions = useHasPermission(SESSION_MANAGE)
@@ -59,16 +47,12 @@ export function useTraySessionSummaries(): TraySessionSummaryMap {
     const items: CultivationSession[] = (data ?? []).map(toCultivationSession).sort((a, b) => b.session_id - a.session_id)
 
     for (const session of items) {
-      if (!ACTIVE_SESSION_STATUSES.has(session.status)) continue
+      if (CLOSED_SESSION_STATUSES.has(session.status)) continue
 
       for (const tray of session.trays) {
         if (tray.tray_id == null || tray.status === 'RELEASED') continue
         // Một khay chỉ có 1 phiên đang chạy — giữ phiên đầu tiên.
         if (map.has(tray.tray_id)) continue
-
-        const remaining = daysUntil(
-          session.expected_harvest_date ?? session.end_date ?? null,
-        )
 
         map.set(tray.tray_id, {
           sessionId: session.session_id,
@@ -76,10 +60,11 @@ export function useTraySessionSummaries(): TraySessionSummaryMap {
           customerName: session.customer_name ?? '—',
           startDate: session.start_date ?? null,
           expectedHarvestDate:
-            session.expected_harvest_date ?? session.end_date ?? null,
+            session.end_date ?? null,
           mushroomName: session.mushroom_name ?? '—',
           status: session.status,
-          harvestDue: remaining != null && remaining <= 0,
+          harvestDue: session.harvest_ready === true || session.harvest_status === 'HARVEST_READY' || session.status === 'HARVEST_READY' || session.status === 'HARVESTING',
+          session,
         })
       }
     }

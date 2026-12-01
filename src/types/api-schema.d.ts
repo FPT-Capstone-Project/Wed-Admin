@@ -392,6 +392,79 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/users/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a user account role */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateUserRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description User role updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: components["schemas"]["UserAccountDetail"];
+                        };
+                    };
+                };
+                /** @description Invalid user ID or role ID, or role does not exist */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role is required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/shipments": {
         parameters: {
             query?: never;
@@ -9451,7 +9524,10 @@ export interface paths {
                 };
             };
         };
-        /** Create or update an active camera's capture configuration */
+        /**
+         * Create or update an active camera's capture configuration
+         * @description The backend worker checks enabled schedules every minute using each configuration's timezone. At a matching time it captures and uploads an image, then creates AUTO inspections for eligible trays. Scheduled inspections use AUTO_CAPTURE_INSPECTED_BY_USER_ID as inspected_by.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -13329,6 +13405,10 @@ export interface components {
              * @enum {string}
              */
             status: "ACTIVE" | "INACTIVE" | "BLOCKED";
+        };
+        UpdateUserRoleRequest: {
+            /** @example 2 */
+            roleId: number;
         };
         MushroomType: {
             /** @example 1 */

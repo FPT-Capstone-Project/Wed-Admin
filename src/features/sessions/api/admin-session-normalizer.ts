@@ -32,7 +32,7 @@ export function normalizeAdminSession(
     tray_quantity: pickNumber(obj, 'tray_quantity', 'trayQuantity', 'tray_count'),
     spawn_quantity: pickNumber(obj, 'spawn_quantity', 'spawnQuantity'),
     start_at: pickString(obj, 'start_at', 'start_date', 'startDate'),
-    end_at: pickString(obj, 'end_at', 'end_date', 'endDate'),
+    end_at: pickString(obj, 'end_at', 'end_date', 'endDate', 'endAt', 'expectedEndDate', 'rentalEndDate'),
     duration_days: pickNumber(obj, 'duration_days', 'durationDays'),
     created_at: pickString(obj, 'created_at', 'createdAt'),
     updated_at: pickString(obj, 'updated_at', 'updatedAt'),

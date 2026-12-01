@@ -24,6 +24,7 @@ import { formatDate } from '../../../shared/utils/date'
 import '../../../styles/reports-users-industrial.css'
 import type { UserWithRole } from '../../../types/user.types'
 import { SendResetOtpModal } from './SendResetOtpModal'
+import { ChangeUserRole } from '../../../features/users/components/ChangeUserRole'
 
 interface UserDetailDrawerProps {
   userId: number | null
@@ -186,6 +187,7 @@ export function UserDetailDrawer({
               ]}
             />
 
+            {detail && <ChangeUserRole key={detail.user_id} user={detail} />}
             <Button
               icon={<CloseCircleOutlined />}
               onClick={() => setIsResetOtpOpen(true)}

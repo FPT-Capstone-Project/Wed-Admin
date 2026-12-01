@@ -97,22 +97,6 @@ const TRAY_VISUAL: Record<TrayStatus, TrayVisualConfig> = {
   },
 }
 
-/** Calendar time to harvest, independent of the recorded Farm OP growth percentage. */
-function harvestTiming(start: string | Date | null | undefined, end: string | Date | null | undefined) {
-  const finish = end ? new Date(end).getTime() : NaN
-  if (!Number.isFinite(finish) || new Date(finish).getUTCFullYear() <= 1970) return null
-  const begin = start ? new Date(start).getTime() : NaN
-  const vietnamDay = (time: number) => Math.floor((time + 7 * 3600000) / 86400000)
-  const today = vietnamDay(Date.now())
-  const days = vietnamDay(finish) - today
-  const totalDays = Number.isFinite(begin) && new Date(begin).getUTCFullYear() > 1970
-    ? vietnamDay(finish) - vietnamDay(begin) : null
-  const elapsedDays = totalDays != null && totalDays > 0 ? Math.max(0, today - vietnamDay(begin)) : null
-  const percent = elapsedDays != null && totalDays != null
-    ? Math.min(100, elapsedDays / totalDays * 100) : null
-  return { days, percent, totalDays, elapsedDays }
-}
-
 function MushroomThumbnail({ src, name, empty = false }: { src?: string | null; name: string; empty?: boolean }) {
   const [failed, setFailed] = useState<string | null>(null)
   const url = src?.trim()
@@ -121,23 +105,6 @@ function MushroomThumbnail({ src, name, empty = false }: { src?: string | null; 
     : <span className="mcms-tray-thumbnail mcms-tray-thumbnail-placeholder" role="img" aria-label={name}>{empty
       ? <svg aria-hidden="true" width={22} height={22} viewBox="0 0 24 24"><path d="M3 13a9 9 0 0 1 18 0H3Zm6 0v7h6v-7" fill="none" stroke="currentColor" strokeWidth={1.5} /></svg>
       : Array.from(name.trim())[0] || '?'}</span>
-}
-
-/** Định dạng ngày thu hoạch dự kiến — "25/10". */
-const SHORT_DATE_FMT = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit',
-  month: '2-digit',
-  timeZone: 'Asia/Ho_Chi_Minh',
-})
-const FULL_DATE_FMT = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
-})
-
-function formatShortDate(value: string | Date | null | undefined, full = false): string | null {
-  if (!value) return null
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime()) || date.getUTCFullYear() <= 1970) return null
-  return (full ? FULL_DATE_FMT : SHORT_DATE_FMT).format(date)
 }
 
 // ── Climate chip (nhiệt độ / độ ẩm) ───────────────────────────────────────
@@ -198,31 +165,11 @@ function ClimateChip({ icon, reading, unit, ariaLabel }: ClimateChipProps) {
   )
 }
 
-// ── Nhãn tầng theo chiều không gian vật lý ──────────────────────────────────
-/**
- * Tầng trên hiển thị trước (trên) → "Tầng 2 (Tầng trên)".
- * Tầng dưới hiển thị sau (dưới)   → "Tầng 1 (Tầng dưới)".
- *
- * Giàn chỉ có 1 tầng → không gắn nhãn vị trí (tránh nhập nhằng).
- */
-function shelfDisplayLabel(
-  grid: TrayGrid,
-  options: { isTopShelf: boolean; isSingleShelf: boolean },
-): string {
+// Nhãn ngắn dùng chung cho tiêu đề tầng và tooltip khay.
+function shelfDisplayLabel(grid: TrayGrid): string {
   const label = grid.label.trim()
   const floorNumber = grid.floorNumber
-  /** Label đã chứa số tầng (vd "Tầng 2", "Phòng A - Tầng 2") → không nối thêm. */
-  const hasFloorNumber = /\bTầng\s*\d+\b/i.test(label)
-
-  let base = label
-  if (!label) {
-    base = floorNumber != null ? `Tầng ${floorNumber}` : `Tầng ID ${grid.floorId}`
-  } else if (floorNumber != null && !hasFloorNumber) {
-    base = `${label} (Tầng ${floorNumber})`
-  }
-
-  if (options.isSingleShelf) return base
-  return options.isTopShelf ? `${base} (Tầng trên)` : `${base} (Tầng dưới)`
+  return `Tầng ${floorNumber ?? label.match(/Tầng\s*(\d+)/i)?.[1] ?? grid.floorId}`
 }
 
 // ── Tray Card ────────────────────────────────────────────────────────────────
@@ -238,7 +185,7 @@ interface TrayCardProps {
 
 function TrayCard({ tray, isSelected, onClick, summary, floorLabel, imageUrl }: TrayCardProps) {
   /**
-   * Khay "đã tới hạn thu hoạch" nhận nhãn + màu "Chờ thu hoạch" dù BE vẫn
+   * Khay được xác nhận sẵn sàng thu hoạch nhận nhãn + màu "Chờ thu hoạch" dù BE vẫn
    * trả status `OCCUPIED` — người dùng phải thấy được việc cần xử lý.
    */
   const effectiveStatus: TrayStatus =
@@ -246,23 +193,15 @@ function TrayCard({ tray, isSelected, onClick, summary, floorLabel, imageUrl }: 
 
   const isIdle = tray.status === 'empty' || tray.status === 'maintenance'
   const vis = TRAY_VISUAL[effectiveStatus]
-  const timing = harvestTiming(summary?.startDate ?? tray.rental?.startDate, summary?.expectedHarvestDate ?? tray.rental?.expectedHarvestDate)
-  const progressPercent = summary?.progressPercent ?? timing?.percent ?? null
-  const progressLabel = summary?.progressPercent != null
-    ? `Tiến độ Farm OP: ${formatSessionProgress(summary.progressPercent)}`
-    : `Đã nuôi ${timing?.elapsedDays}/${timing?.totalDays} ngày`
+  const progressPercent = summary?.progressPercent ?? null
+  const progressLabel = `Tiến độ Farm OP: ${formatSessionProgress(progressPercent)}`
   const trayCode = formatTrayCode(tray.code)
   const customerName = summary?.customerName ?? tray.rental?.tenantName ?? 'Chưa có khách'
-  const harvestDate = formatShortDate(summary?.expectedHarvestDate ?? tray.rental?.expectedHarvestDate)
-  const startDate = formatShortDate(summary?.startDate ?? tray.rental?.startDate)
   const mushroomName = summary?.mushroomName ?? tray.rental?.mushroomType ?? 'Chưa rõ loại nấm'
   const detail = [
     floorLabel ?? trayFloorLabel(tray), tray.code, TRAY_STATUS_CONFIG[effectiveStatus].label,
     ...(isIdle ? [] : [mushroomName, customerName]),
     summary ? `Đơn canh tác` : null,
-    startDate ? `Bắt đầu ${formatShortDate(summary?.startDate ?? tray.rental?.startDate, true)}` : null,
-    harvestDate ? `Dự kiến thu hoạch ${formatShortDate(summary?.expectedHarvestDate ?? tray.rental?.expectedHarvestDate, true)}` : null,
-    timing?.percent != null ? `Đã nuôi ${timing.elapsedDays}/${timing.totalDays} ngày` : null,
     summary ? `Tiến độ Farm OP: ${formatSessionProgress(summary.progressPercent)}` : null,
   ].filter(Boolean).join(' · ')
 
@@ -288,11 +227,7 @@ function TrayCard({ tray, isSelected, onClick, summary, floorLabel, imageUrl }: 
       </span>
       <span className="mcms-tray-status" data-status={effectiveStatus} aria-hidden={isIdle} style={{ color: vis.textColor, background: `color-mix(in srgb, ${vis.progressColor} 10%, ${tokens.color.surface})`, visibility: isIdle ? 'hidden' : 'visible' }}>{TRAY_STATUS_CONFIG[effectiveStatus].shortLabel}</span>
       <span className="mcms-tray-harvest-row" aria-hidden={isIdle} style={{ visibility: isIdle ? 'hidden' : 'visible' }}>
-        <span className="mcms-tray-date" style={{ visibility: harvestDate || startDate ? undefined : 'hidden' }}>{harvestDate
-          ? timing && timing.days <= 0
-            ? `Đến hạn ${harvestDate}`
-            : `Hạn ${harvestDate}${timing ? ` · còn ${timing.days.toLocaleString('vi-VN')} ngày` : ''}`
-          : startDate ? `Từ ${startDate}` : '\u00a0'}</span>
+        {!isIdle && <span className="mcms-tray-date">{formatSessionProgress(progressPercent)}</span>}
       {progressPercent != null ? <Tooltip title={progressLabel} trigger={['hover', 'focus']}>
       <span className="mcms-tray-progress-track" role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
         <span className="mcms-tray-progress-fill" style={{ transform: `scaleX(${progressPercent / 100})`, background: vis.progressColor }} />
@@ -450,7 +385,7 @@ export function RackView({
         const thresholds = thresholdsByTier?.get(tier.tierId) ?? null
 
         // Ưu tiên hiển thị: khay cần xử lý → đang thuê → trống (gộp lại).
-        // Khay "đã tới hạn thu hoạch" (suy ra từ vụ thuê) được ưu tiên như
+        // Khay được xác nhận sẵn sàng thu hoạch (suy ra từ vụ thuê) được ưu tiên như
         // "chờ thu hoạch" dù BE vẫn trả status `OCCUPIED`.
         const priorityOf = (tray: Tray) => {
           if (tray.status === 'maintenance') return 0
@@ -549,14 +484,10 @@ export function RackView({
             {/* ── Giàn kệ công nghiệp: các tầng xếp chồng ── */}
             {orderedGrids.length > 0 && (
               <div className={`mcms-rack-shell${orderedGrids.length === 1 ? ' mcms-rack-shell-single' : ''}`}>
-                {orderedGrids.map((grid, gridIndex) => {
+                {orderedGrids.map((grid) => {
                   const cells = new Map(grid.cells.map(cell => [`${cell.row}:${cell.column}`, cell.tray]))
                   const conflicts = new Set(grid.conflicts.map(cell => `${cell.row}:${cell.column}`))
-                  const isTopShelf = gridIndex === 0
-                  const shelfLabel = shelfDisplayLabel(grid, {
-                    isTopShelf,
-                    isSingleShelf: orderedGrids.length === 1,
-                  })
+                  const shelfLabel = shelfDisplayLabel(grid)
                   const occupied = grid.cells.filter(cell => cell.tray.status !== 'empty').length
                   const total = grid.cells.length
                   return (

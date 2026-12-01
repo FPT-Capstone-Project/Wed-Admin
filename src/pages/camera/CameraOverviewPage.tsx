@@ -6,7 +6,8 @@ import {
   PlayCircleOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
-import { Flex, Skeleton, Space, Typography } from 'antd'
+import { Flex, Skeleton, Space, Typography, Tabs } from 'antd'
+import { AutomaticCaptures } from '../../features/cameras/components/AutomaticCaptures'
 import type { TableColumnsType } from 'antd'
 import { CameraStreamModal } from '../../app/router/lazy-modals'
 import { useCameras } from '../../features/cameras/hooks/useCameras'
@@ -29,6 +30,14 @@ import { presentStatus, statusLabel } from '../../shared/i18n/status/registry'
 
 
 export function CameraOverviewPage() {
+  const [tab, setTab] = useState('live')
+  return <><Tabs activeKey={tab} onChange={setTab} items={[{ key: 'live', label: 'Giám sát trực tiếp' }, { key: 'automatic', label: 'Chụp ảnh tự động' }]} />
+    {tab === 'live' && <LiveCameraOverview />}
+    {tab === 'automatic' && <AutomaticCaptures />}
+  </>
+}
+
+function LiveCameraOverview() {
   const [statusFilter, setStatusFilter] = useState<CameraStatus | undefined>()
   const [streamingCamera, setStreamingCamera] = useState<Camera | null>(null)
 

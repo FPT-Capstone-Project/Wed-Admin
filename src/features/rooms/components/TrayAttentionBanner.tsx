@@ -39,18 +39,6 @@ interface TrayAttentionBannerProps {
 }
 
 /** Định dạng ngày ngắn — "25/10". */
-const SHORT_DATE_FMT = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit',
-  month: '2-digit',
-})
-
-function formatShortDate(value: string | null | undefined): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return SHORT_DATE_FMT.format(date)
-}
-
 export function TrayAttentionBanner({
   trays,
   onSelectTray,
@@ -84,7 +72,7 @@ export function TrayAttentionBanner({
   }
 
   const maintenanceCount = trays.filter((t) => t.kind === 'maintenance').length
-  const harvestCount = trays.length - maintenanceCount
+  const harvestCount = trays.filter(t => t.kind === 'harvesting').length
 
   return (
     <div
@@ -145,13 +133,11 @@ export function TrayAttentionBanner({
         {/* Danh sách mã khay — bấm để mở đúng khay cần xử lý. */}
         <Flex gap={6} wrap align="center">
           {trays.map((tray) => {
-            const dueDate = formatShortDate(tray.expectedHarvestDate)
             const context = [
               tray.kind === 'maintenance'
                 ? 'Khay đang vệ sinh'
                 : 'Khay chờ thu hoạch',
               tray.customerName ? `Khách: ${tray.customerName}` : null,
-              dueDate ? `Thu hoạch dự kiến: ${dueDate}` : null,
             ]
               .filter(Boolean)
               .join(' · ')
