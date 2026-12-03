@@ -180,7 +180,6 @@ export function HarvestRequestManagementPage() {
               title="Chờ xử lý"
               value={summary.pending}
               tone="warning"
-              highlightValue={summary.pending > 0}
               description="Khách chưa chốt hình thức nhận"
             />
             <StatCard

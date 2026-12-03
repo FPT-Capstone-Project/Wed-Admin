@@ -20,29 +20,11 @@ export interface StatCardProps {
   extra?: ReactNode
   /** Chú thích khi hover vào giá trị. */
   hint?: string
-  /** Đổi màu chữ giá trị theo trạng thái (dùng cho số liệu cảnh báo). */
-  highlightValue?: boolean
   className?: string
   style?: CSSProperties
 }
 
-/**
- * Thẻ thống kê chuẩn — phân cấp thị giác theo chuẩn Enterprise IoT.
- *
- * Vấn đề giải quyết: "giao diện thiếu trọng tâm, mọi thứ cùng độ nổi bật".
- * Thẻ này tạo phân cấp rõ:
- *   - **Số liệu = thành phần nổi bật nhất** (28px, đậm, tabular).
- *   - **Nhãn = chữ xám nhỏ** (12px, secondary) → không cạnh tranh với số.
- *   - **Icon = góc trên bên phải, xám muted** → trang trí, không phô.
- *   - **Trạng thái = điểm tròn 6px** cạnh nhãn + màu chữ số liệu.
- *
- * ⚠ **KHÔNG** viền trái 3px màu (chuẩn B2B Industrial IoT: không viền
- *   màu đậm ở cạnh card) và **KHÔNG** tô màu icon theo tone — icon luôn
- *   xám muted để thẻ giữ tính trung tính, chỉ số liệu mới là trọng tâm.
- *
- * Màu số liệu dùng palette đã verify WCAG AA (không dùng màu raw như
- * `#52c41a` — chỉ đạt 2.27:1 trên nền trắng).
- */
+/** KPI values stay neutral; tone is reserved for the label dot. */
 export function StatCard({
   loading = false,
   title,
@@ -52,11 +34,16 @@ export function StatCard({
   description,
   extra,
   hint,
-  highlightValue = false,
   className,
   style,
 }: StatCardProps) {
-  const palette = tone ? tones[tone] : null
+  const palette = tones[tone ?? 'muted']
+  // Keep existing formatted digits intact; only separate a trailing display unit.
+  const parts = suffix == null && typeof value === 'string'
+    ? value.match(/^(.+?)(\s*(?:₫|đ|%|kg|khay|lượt|Tr đ|VND|USD))$/u)
+    : null
+  const displayValue = parts ? parts[1] : value
+  const displaySuffix = suffix ?? parts?.[2].trim()
 
   return (
     <Card
@@ -74,7 +61,7 @@ export function StatCard({
       styles={{ body: { padding: 'var(--mcms-space-4)' } }}
     >
       <Flex justify="space-between" align="flex-start" gap="var(--mcms-space-2)">
-        <Flex vertical gap="var(--mcms-badge-gap)" style={{ minWidth: 0 }}>
+        <Flex vertical gap="var(--mcms-badge-gap)" style={{ minWidth: 0, width: '100%' }}>
           <Flex align="center" gap="var(--mcms-badge-gap)">
             {palette && (
               <span
@@ -94,24 +81,23 @@ export function StatCard({
             </Typography.Text>
           </Flex>
 
-          <Flex align="baseline" gap="var(--mcms-space-1)" style={{ minWidth: 0 }}>
+          <Flex wrap align="baseline" gap="var(--mcms-space-1)" style={{ minWidth: 0 }}>
             <Typography.Text
               strong
               className="mcms-stat-card-value"
               style={{
                 fontWeight: 700,
                 lineHeight: 1.2,
-                color:
-                  highlightValue && palette ? palette.text : 'var(--mcms-text)',
+                color: 'var(--mcms-text)',
                 fontVariantNumeric: 'tabular-nums',
-                fontFamily: 'var(--mcms-font-mono)',
+                fontFamily: 'var(--mcms-font-family)',
               }}
             >
-              {value}
+              {displayValue}
             </Typography.Text>
-            {suffix && (
+            {displaySuffix && (
               <Typography.Text type="secondary" style={{ fontSize: 13, flexShrink: 0 }}>
-                {suffix}
+                {displaySuffix}
               </Typography.Text>
             )}
           </Flex>

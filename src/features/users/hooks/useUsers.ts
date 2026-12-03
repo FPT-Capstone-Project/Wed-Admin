@@ -9,6 +9,7 @@ import { userApi } from '../api/user.api'
 import type {
   CreateManagedUserRequest,
   UpdateUserStatusRequest,
+  UpdateUserRolePayload,
   UserAccountDetail,
   UserListQuery,
   UserWithRole,
@@ -25,7 +26,7 @@ export const userKeys = {
 
 export function useUpdateUserRole() {
   return useUserMutation(
-    ({ userId, payload }: { userId: number; payload: import('../../../types/api-schema').components['schemas']['UpdateUserRoleRequest'] }) => userApi.updateRole(userId, payload),
+    ({ userId, payload }: { userId: number; payload: UpdateUserRolePayload }) => userApi.updateUserRole(userId, payload),
     'Không thể đổi vai trò tài khoản',
   )
 }

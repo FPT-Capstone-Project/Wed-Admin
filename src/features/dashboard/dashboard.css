@@ -3,6 +3,11 @@
   margin-top: var(--mcms-space-6);
 }
 
+.dashboard-page .dashboard-environment-reading .mcms-stat-card-value {
+  font-size: clamp(30px, 2.5vw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+
 .dashboard-page .section-heading-row {
   margin-bottom: 12px;
 }
@@ -29,6 +34,37 @@
   min-width: 0;
 }
 
+.dashboard-page .dashboard-kpi-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mcms-space-6);
+  margin-bottom: var(--mcms-space-6);
+}
+
+.dashboard-page .dashboard-kpi-groups > .ant-col,
+.dashboard-page .dashboard-kpi-cards > .ant-col {
+  width: auto;
+  max-width: none;
+}
+
+.dashboard-page .dashboard-kpi-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mcms-space-3);
+}
+
+@media (min-width: 576px) {
+  .dashboard-page .dashboard-kpi-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .dashboard-page .dashboard-kpi-groups {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr);
+  }
+}
+
 .dashboard-page .dashboard-kpi-group > .ant-typography {
   flex: none;
 }
@@ -37,6 +73,11 @@
 .dashboard-page .dashboard-kpi-group > .mcms-stat-card,
 .dashboard-page .dashboard-kpi-group > .dashboard-kpi-cards {
   flex: 1 0 auto;
+}
+
+/* The group title occupies its own height; cards stretch in the remaining area. */
+.dashboard-page .dashboard-kpi-groups .mcms-stat-card {
+  height: auto;
 }
 
 .dashboard-page .dashboard-kpi-cards > .ant-col,

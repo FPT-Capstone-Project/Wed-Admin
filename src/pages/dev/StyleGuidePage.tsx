@@ -318,7 +318,6 @@ function StyleGuideContent() {
               suffix="℃"
               tone="warning"
               description="Tầng 2 đang vượt ngưỡng"
-              highlightValue
               hint="Ngưỡng đề xuất cho nấm Bào Ngư: 22–26℃"
             />
           </Col>
@@ -330,7 +329,6 @@ function StyleGuideContent() {
               tone="danger"
               icon={<ApiOutlined />}
               description="Kiểm tra kết nối RS485"
-              highlightValue
             />
           </Col>
           <Col xs={24} sm={12} lg={8}>

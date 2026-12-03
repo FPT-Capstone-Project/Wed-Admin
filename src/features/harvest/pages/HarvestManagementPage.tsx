@@ -65,9 +65,9 @@ export function HarvestManagementPage() {
     {mushrooms.isError && <QueryFeedback query={mushrooms} />}
     <QueryFeedback query={query} />
     {!query.isError && <><StatGrid columns={3} style={{ marginBottom: 16 }}>
-      <StatCard loading={query.isLoading} title="Tổng sản lượng thu hoạch (kg)" value={formatDecimal(metrics?.totalWeightKg, 2)} />
-      <StatCard loading={query.isLoading} title="Tỷ lệ thương phẩm A/B (%)" value={formatDecimal(metrics?.gradeABPercent, 2)} />
-      <StatCard loading={query.isLoading} title="Đợt thu hoạch đang chờ giao" value={metrics?.pendingHandover ?? '—'} />
+      <StatCard loading={query.isLoading} title="Tổng sản lượng thu hoạch" suffix="kg" description="Sản lượng theo bộ lọc đang chọn" value={formatDecimal(metrics?.totalWeightKg, 2)} />
+      <StatCard loading={query.isLoading} title="Tỷ lệ thương phẩm A/B" suffix="%" description="Tỷ lệ chất lượng theo bộ lọc đang chọn" value={formatDecimal(metrics?.gradeABPercent, 2)} />
+      <StatCard loading={query.isLoading} title="Đợt thu hoạch đang chờ giao" suffix="đợt" description="Chờ bàn giao sau thu hoạch" value={metrics?.pendingHandover ?? '—'} />
     </StatGrid>
     <DataTable<Harvest> size="small" rowKey="harvest_id" dataSource={rows} loading={query.isLoading} isFetching={query.isFetching} scrollX={1000} tableLayout="fixed" pagination={{ hideOnSinglePage: false, pageSize: 20, showSizeChanger: true }} emptyTitle="Chưa có đợt thu hoạch phù hợp" emptyDescription="Thử thay đổi bộ lọc để xem các đợt thu hoạch khác." expandable={{ expandedRowRender: h => <Descriptions size="small" column={{ xs: 1, md: 2 }} items={[
         { key: 'session', label: 'Trạng thái đơn canh tác', children: <StatusBadge {...presentStatus(SESSION_STATUS_DICTIONARY, h.cultivation_status)} title="Trạng thái đơn canh tác" /> },

@@ -97,7 +97,7 @@ export function VarietyPerformanceTable({
       sorter: (a, b) =>
         safeNumber(a.currentRevenue) - safeNumber(b.currentRevenue),
       render: (value: number) => (
-        <Typography.Text strong style={{ color: 'var(--mcms-tone-ok-text)' }}>
+        <Typography.Text strong style={{ color: 'var(--mcms-text)', fontVariantNumeric: 'tabular-nums' }}>
           {revenueIncomplete ? <Tooltip title="Chưa đủ dữ liệu đơn đã thanh toán"><span>—</span></Tooltip> : formatCurrency(value)}
         </Typography.Text>
       ),

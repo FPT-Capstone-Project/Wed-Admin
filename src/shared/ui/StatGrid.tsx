@@ -29,8 +29,7 @@ export interface StatGridProps {
  * ⚠ Breakpoint (theo CSS px — đã tính cả Windows Scale 125%–150%):
  *   - `< 640px`  → 1 cột (mobile).
  *   - `≥ 640px` → 2 cột (tablet / laptop nhỏ).
- *   - `≥ 1280px`→ 3 cột (desktop).
- *   - `≥ 1536px`→ 4 cột (desktop rộng).
+ *   - `≥ 1024px`→ số cột khai báo qua `columns` (desktop).
  *
  *   ⇒ Trên laptop 1280–1536px, 4 thẻ KPI nằm gọn trong 1 hàng mà vẫn
  *   đủ chỗ cho số tiền dài.

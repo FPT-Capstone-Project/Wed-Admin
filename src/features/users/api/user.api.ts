@@ -4,6 +4,8 @@ import { ensureArray, ensureObject } from '../../../shared/api/response-normaliz
 import type {
   CreateManagedUserRequest,
   UpdateUserStatusRequest,
+  UpdateUserRolePayload,
+  UpdateUserRoleResponse,
   UserAccountDetail,
   UserListQuery,
   UserWithRole,
@@ -21,10 +23,7 @@ import type {
 const BASE = '/api/users'
 
 export const userApi = {
-  async updateRole(userId: number, payload: import('../../../types/api-schema').components['schemas']['UpdateUserRoleRequest']) {
-    const response = await apiClient.patch<unknown>(`${BASE}/${userId}/role`, payload)
-    return ensureObject<UserWithRole>(response.data)
-  },
+  updateUserRole,
   /**
    * GET /api/users?roleId= — danh sách tài khoản kèm thông tin vai trò.
    *
@@ -81,4 +80,9 @@ export const userApi = {
     )
     return ensureObject<UserWithRole>(response.data)
   },
+}
+
+export async function updateUserRole(userId: number, payload: UpdateUserRolePayload): Promise<UserAccountDetail | null> {
+  const response = await apiClient.patch<UpdateUserRoleResponse>(`${BASE}/${userId}/role`, payload)
+  return ensureObject<UserAccountDetail>(response.data)
 }

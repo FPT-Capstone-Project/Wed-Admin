@@ -92,14 +92,15 @@
  * ⚠ Breakpoint (CSS px — đã tính cả Windows Scale 125%–150%):
  *   - `< 640px`   → 1 cột (mobile).
  *   - `≥ 640px`   → 2 cột (tablet / laptop nhỏ).
- *   - `≥ 1280px`  → 3 cột (desktop — laptop 1280–1536px).
- *   - `≥ 1536px`  → 4 cột (desktop rộng / màn 2K).
+ *   - `≥ 1024px`  → số cột khai báo (2, 3 hoặc 4).
  *
  *   ⇒ Trên laptop 1280–1536px, 4 thẻ KPI nằm gọn mà **không** cần
  *   cuộn ngang, và số tiền dài vẫn còn chỗ.
  */
 .mcms-stat-grid {
   display: grid;
+  width: 100%;
+  align-items: stretch;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: var(--mcms-stat-grid-gap, 16px);
   margin-bottom: var(--mcms-space-5);
@@ -111,13 +112,7 @@
   }
 }
 
-@media (min-width: 1280px) {
-  .mcms-stat-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1536px) {
+@media (min-width: 1024px) {
   .mcms-stat-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -148,7 +143,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .mcms-stat-grid[data-columns='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -339,3 +334,12 @@
   background-image: none;
   background-color: var(--mcms-surface-muted);
 }
+
+/* Shared numeric presentation: neutral values, subdued units, equal row heights. */
+.mcms-stat-card { height: 100%; }
+.mcms-stat-card > .ant-card-body { min-height: 132px; }
+.mcms-stat-card-label { min-height: 18px; }
+.mcms-stat-card-value { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mcms-text); }
+.ant-table-cell { font-variant-numeric: tabular-nums; }
+.ant-statistic-content { color: var(--mcms-text); font-weight: 700; }
+.ant-statistic-content-suffix { font-size: 13px; color: var(--mcms-text-muted); font-weight: 400; }

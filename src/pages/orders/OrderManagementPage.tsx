@@ -343,14 +343,12 @@ export function OrderManagementPage() {
           title="Chờ xử lý"
           value={summary.pending}
           tone="warning"
-          highlightValue
           description="Đơn chờ thanh toán / chờ gán khay"
         />
         <StatCard
           title="Đang canh tác"
           value={summary.processing}
           tone="ok"
-          highlightValue
           description="Đơn đang trong quá trình canh tác"
         />
         <StatCard

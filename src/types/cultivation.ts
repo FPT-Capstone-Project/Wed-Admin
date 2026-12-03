@@ -39,6 +39,7 @@ export interface CultivationRoomListQuery {
 
 // ─── Tray (BE schema) ────────────────────────────────────────────────────
 export interface CultivationTray {
+  qr_token?: string | null
   last_cleaned_at?: string | null
   tray_id: number
   room_id: number

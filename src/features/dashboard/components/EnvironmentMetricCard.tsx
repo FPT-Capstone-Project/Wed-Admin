@@ -8,7 +8,6 @@
  * vận hành độc lập với loại chỉ số (nhiệt độ, độ ẩm, CO₂, ánh sáng).
  */
 import { Tooltip } from 'antd'
-import { formatMeasurementDetails } from '../../../shared/utils/measurement-format'
 import { StatCard, StatusBadge } from '../../../shared/ui'
 import type { SemanticTone } from '../../../app/theme/tokens'
 import { formatDecimal } from '../../../shared/utils/number-format'
@@ -23,10 +22,9 @@ interface EnvironmentMetricCardProps {
   /** Operational health is independent of the telemetry category. */
   statusTone?: SemanticTone
   /** Nhãn trạng thái ngắn — "Ổn định", "Tối ưu", "An toàn". */
-  status: string
+  status?: string
   /** Ngưỡng mục tiêu hiển thị dưới giá trị. */
-  target: string
-  details?: string[]
+  target?: string
   precision?: number
 }
 
@@ -34,26 +32,25 @@ export function EnvironmentMetricCard({
   title,
   value,
   unit,
+  tone,
   statusTone = 'neutral',
   status,
   target,
-  details = [],
 }: EnvironmentMetricCardProps) {
   const formattedValue = formatDecimal(value)
   const explanation = [title, `${formattedValue}${value == null ? '' : unit}`, status,
-    target, ...details.map(formatMeasurementDetails)].join('. ')
+    target].filter(Boolean).join('. ')
 
   return (
     <Tooltip title={explanation} trigger={['hover', 'focus']}>
-    <div className="dashboard-environment-metric" tabIndex={0} aria-label={explanation} style={{ height: '100%' }}>
+    <div className={`dashboard-environment-metric${status ? '' : ' dashboard-environment-reading'}`} tabIndex={0} aria-label={explanation} style={{ height: '100%' }}>
     <StatCard
       title={title}
-      value={<>{formattedValue}{details.some(detail => detail.includes('>')) && <small aria-hidden="true"> ▲</small>}{details.some(detail => detail.includes('<')) && <small aria-hidden="true"> ▼</small>}</>}
+      value={formattedValue}
       suffix={unit}
-      tone={statusTone}
-      highlightValue
+      tone={status ? statusTone : tone === 'coral' ? 'warning' : 'info'}
       description={
-          <StatusBadge tone={statusTone} label={status} />
+          status ? <StatusBadge tone={statusTone} label={status} /> : target
       }
     />
     </div>

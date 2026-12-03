@@ -4072,7 +4072,7 @@ textarea {
 }
 
 .rental-total-row dd {
-  color: var(--mcms-primary-dark);
+  color: var(--mcms-text);
   font-size: 20px;
 }
 
@@ -4527,12 +4527,12 @@ textarea {
 }
 
 .invoice-settlement-row--highlight strong {
-  color: var(--mcms-primary-dark);
+  color: var(--mcms-text);
   font-size: 15px;
 }
 
 .invoice-harvest-weight {
-  color: var(--mcms-primary-dark) !important;
+  color: var(--mcms-text);
   font-size: 20px !important;
   font-variant-numeric: tabular-nums;
 }
@@ -4703,7 +4703,7 @@ textarea {
 }
 
 .harvest-weight-value {
-  color: var(--mcms-primary-dark);
+  color: var(--mcms-text);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
@@ -4867,7 +4867,7 @@ textarea {
 }
 
 .invoice-total-charge > span:last-child {
-  color: var(--mcms-primary-dark) !important;
+  color: var(--mcms-text);
   font-size: 20px;
 }
 

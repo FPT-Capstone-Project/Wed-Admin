@@ -679,8 +679,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update shipment details without changing its status
-         * @description Admins and Farm Operators may update carrier, tracking code, shipping fee, and handoff time. Delivery time may be changed after delivery.
+         * Save shipping details and dispatch a pending cultivation delivery
+         * @description Admins and Farm Operators dispatch a cultivation DELIVERY shipment by submitting its details while PENDING. The backend sets SHIPPED and records the handoff time. For other orders, this endpoint updates details without changing status.
          */
         patch: {
             parameters: {
@@ -694,6 +694,10 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        carrier: string;
+                        trackingCode?: string;
+                        shippingFee: number;
+                    } | {
                         carrier: string | null;
                         trackingCode: string | null;
                         shippingFee: number;
@@ -705,7 +709,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Shipment details updated without changing status */
+                /** @description Shipment details saved with SHIPPED status for cultivation delivery */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -740,7 +744,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Delivery time cannot be changed before delivery */
+                /** @description Shipment is ineligible for dispatch or the timestamp update conflicts with its status */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -766,7 +770,7 @@ export interface paths {
         head?: never;
         /**
          * Update a shipment status for Admin and Farm Operators
-         * @description Harvest shipments wait in PENDING for customer confirmation. SHIPPED and IN_TRANSIT are available for non-harvest shipments.
+         * @description Cultivation deliveries become SHIPPED through the details endpoint and DELIVERED through customer confirmation. Staff can use this endpoint for supported cancellation or return transitions.
          */
         patch: {
             parameters: {
@@ -821,6 +825,13 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Status transition is unavailable for this cultivation shipment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         trace?: never;
@@ -840,7 +851,7 @@ export interface paths {
         head?: never;
         /**
          * Confirm receipt of an owned shipment and complete harvest handover
-         * @description Confirms a PENDING harvest shipment. Repeating an already completed confirmation returns the existing receipt.
+         * @description Confirms a SHIPPED cultivation DELIVERY. The transaction records delivery, completes the harvest request and session, releases assigned trays for sanitation, and applies the existing order completion rules. A repeated confirmation returns 409.
          */
         patch: {
             parameters: {
@@ -3844,7 +3855,7 @@ export interface paths {
         put?: never;
         /**
          * Complete an in-progress harvest after yield is recorded
-         * @description Completes only the harvest. The session stays HARVESTING until handover is confirmed through the harvest request complete API.
+         * @description PICKUP completes the handover and session immediately. DELIVERY creates one PENDING shipment and keeps the session HARVESTING until the customer confirms receipt of the shipped order.
          */
         post: {
             parameters: {
@@ -3857,7 +3868,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Harvest completed; customer handover is still required */
+                /** @description Harvest completed and the receiving method applied */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3985,7 +3996,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    status?: "PENDING" | "SPAWN_RESTING" | "MYCELIAL_DEVELOPMENT" | "READY_FOR_CULTIVATION" | "CULTIVATING" | "HARVEST_READY" | "HARVESTING" | "COMPLETED" | "CANCELLED";
+                    status?: "PENDING" | "SPAWN_RESTING" | "MYCELIAL_DEVELOPMENT" | "THERMAL_SHOCK" | "READY_FOR_CULTIVATION" | "CULTIVATING" | "HARVEST_READY" | "HARVESTING" | "COMPLETED" | "CANCELLED";
                 };
                 header?: never;
                 path?: never;
@@ -4293,7 +4304,7 @@ export interface paths {
         head?: never;
         /**
          * Start the combined resting/incubation phase or mark spawn ready for cultivation
-         * @description Resting and mycelial development happen together. From PENDING choose SPAWN_RESTING or MYCELIAL_DEVELOPMENT (existing equivalent phase values). Either can move directly to READY_FOR_CULTIVATION after the latest spawn inspection is NORMAL and covers all spawn units. Payment and stock issuance are required. No sequential resting-to-incubation transition is needed.
+         * @description Resting and mycelial development happen together. From PENDING choose SPAWN_RESTING or MYCELIAL_DEVELOPMENT (existing equivalent phase values). Either moves to THERMAL_SHOCK before READY_FOR_CULTIVATION after the latest spawn inspection is NORMAL and covers all spawn units. Payment and stock issuance are required. No sequential resting-to-incubation transition is needed.
          */
         patch: {
             parameters: {
@@ -4308,7 +4319,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        stage: "SPAWN_RESTING" | "MYCELIAL_DEVELOPMENT" | "READY_FOR_CULTIVATION";
+                        stage: "SPAWN_RESTING" | "MYCELIAL_DEVELOPMENT" | "THERMAL_SHOCK" | "READY_FOR_CULTIVATION";
                     };
                 };
             };
@@ -6019,6 +6030,80 @@ export interface paths {
                 };
                 /** @description Staff role required */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-trays/{id}/qr/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate a new QR token for one tray
+         * @description Admin and Farm Operator only. Replaces the tray's current token, so QR codes containing the old token stop working.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description New QR token */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid tray ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Staff role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tray not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Could not generate a unique QR token */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8224,7 +8309,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Customer submits a delivered harvest complaint */
+        /**
+         * Customer submits a complaint after a harvest handover
+         * @description Available within 48 hours after delivery confirmation or completed pickup; one complaint per order.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -8265,7 +8353,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Ineligible shipment or duplicate complaint */
+                /** @description Ineligible handover or duplicate complaint */
                 409: {
                     headers: {
                         [name: string]: unknown;

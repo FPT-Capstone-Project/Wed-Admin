@@ -1,9 +1,8 @@
 import { formatSessionProgress } from '../../sessions/utils/session-progress.utils'
 import { buildTrayLayout, type FloorLayout, type TrayGrid } from '../utils/tray-layout.utils'
-import { getClimateTone, getClimateDirection } from '../utils/climate-tone.utils'
 import { TrayCodeText } from '../../../shared/ui/TrayCodeText'
 import { trayFloorLabel } from '../../../shared/ui/tray-code.utils'
-import { formatMeasurement, formatMeasurementDetails } from '../../../shared/utils/measurement-format'
+import { formatMeasurement } from '../../../shared/utils/measurement-format'
 import '../rooms-industrial.css'
 import { CloudOutlined, FireOutlined } from '@ant-design/icons'
 import { Flex, Tooltip, Typography } from 'antd'
@@ -13,8 +12,6 @@ import { tokens } from '../../../app/theme/tokens'
 import { formatRoomLabel, formatTrayCode } from '../../../shared/i18n/terms'
 import { TRAY_STATUS_CONFIG } from './tray-status.config'
 import {
-  evaluateHumidity,
-  evaluateTemperature,
   type ClimateReading,
   type ClimateThresholds,
 } from '../utils/tray-climate.utils'
@@ -110,32 +107,15 @@ function MushroomThumbnail({ src, name, empty = false }: { src?: string | null; 
 // ── Climate chip (nhiệt độ / độ ẩm) ───────────────────────────────────────
 interface ClimateChipProps {
   icon: React.ReactNode
-  reading: ClimateReading
+  reading: Pick<ClimateReading, 'value'>
   unit: string
   ariaLabel: string
 }
 
 function ClimateChip({ icon, reading, unit, ariaLabel }: ClimateChipProps) {
-  const direction = getClimateDirection(reading)
-  const tone = getClimateTone(unit === '°C' ? 'temperature' : 'humidity', direction)
-  const palette = tokens.tone[tone]
-  const thresholdExplanation = direction === 'low' && reading.min != null
-    ? `Dưới ngưỡng tối thiểu ${formatMeasurement(reading.min)} ${unit}`
-    : direction === 'high' && reading.max != null
-      ? `Trên ngưỡng tối đa ${formatMeasurement(reading.max)} ${unit}`
-      : tone === 'danger' ? 'Ngoài khoảng khuyến nghị' : null
-
-  const tooltip = [
-    thresholdExplanation,
-    reading.statusLabel,
-    reading.targetLabel ? `Mục tiêu ${reading.targetLabel}` : null,
-  ]
-    .filter(Boolean)
-    .map(text => formatMeasurementDetails(text!))
-    .join(' · ')
-
-  const valueText =
-    tone !== 'muted' ? `${formatMeasurement(reading.value)} ${unit}` : '—'
+  const palette = tokens.tone.neutral
+  const tooltip = ariaLabel
+  const valueText = reading.value == null ? '—' : `${formatMeasurement(reading.value)} ${unit}`
 
   return (
     <Tooltip title={`${ariaLabel}: ${valueText}, ${tooltip}`} trigger={['hover', 'focus']}>
@@ -159,7 +139,6 @@ function ClimateChip({ icon, reading, unit, ariaLabel }: ClimateChipProps) {
       >
         <span aria-hidden="true">{icon}</span>
         {valueText}
-        {direction === 'high' || direction === 'low' ? <span aria-hidden="true">{direction === 'high' ? '▲' : '▼'}</span> : null}
       </span>
     </Tooltip>
   )
@@ -337,7 +316,6 @@ export function RackView({
   floorLayouts = [],
   selectedTrayId,
   onSelectTray,
-  thresholdsByTier,
   sessionSummaries,
   liveReadings,
 }: RackViewProps) {
@@ -382,7 +360,6 @@ export function RackView({
       </Typography.Title>
       <TrayStatusLegend />
       {orderedTiers.map((tier) => {
-        const thresholds = thresholdsByTier?.get(tier.tierId) ?? null
 
         // Ưu tiên hiển thị: khay cần xử lý → đang thuê → trống (gộp lại).
         // Khay được xác nhận sẵn sàng thu hoạch (suy ra từ vụ thuê) được ưu tiên như
@@ -408,14 +385,8 @@ export function RackView({
         const isEmptyExpanded = expandedEmptyTiers.has(tier.tierId)
         const layout = buildTrayLayout(tier.trays, floorLayouts.filter(floor => floor.room_id === tier.tierId))
 
-        const temperature = evaluateTemperature(
-          liveReadings?.get(tier.tierId)?.temperature ?? null,
-          thresholds,
-        )
-        const humidity = evaluateHumidity(
-          liveReadings?.get(tier.tierId)?.humidity ?? null,
-          thresholds,
-        )
+        const temperature = { value: liveReadings?.get(tier.tierId)?.temperature ?? null }
+        const humidity = { value: liveReadings?.get(tier.tierId)?.humidity ?? null }
 
         // ⚠ Chiều không gian vật lý: Tầng 2 nằm TRÊN, Tầng 1 nằm DƯỚI.
         // `buildTrayLayout` trả grid theo `floor_number` tăng dần ⇒ đảo ngược

@@ -309,21 +309,18 @@ export function AlertsPanel({
           title="Nghiêm trọng"
           value={counts?.critical ?? 0}
           tone="danger"
-          highlightValue
           description="Cần can thiệp thiết bị ngay"
         />
         <StatCard
           title="Cảnh báo"
           value={counts?.warning ?? 0}
           tone="warning"
-          highlightValue
           description="Cần theo dõi sát"
         />
         <StatCard
           title="Chưa đọc"
           value={counts?.unread ?? 0}
           tone="danger"
-          highlightValue
           description="Cảnh báo chưa được mở xem"
         />
       </StatGrid>
