@@ -147,6 +147,46 @@ test('released tray assignments never appear as current assigned trays', () => {
   })
   assert.equal(result.batches[0].trays.length, 0)
 })
+
+test('cultivation photo timeline merges both sources, excludes blank URLs and retains completed history', () => {
+  const result = buildCultivationBatches({
+    sessions: [normalizeSession({ session_id: 20, status: 'COMPLETED' })],
+    farmSessions: [],
+    inspectionsBySessionId: new Map([[20, [{
+      inspection_id: 1, stage: 'RESTING', checked_at: '2026-01-01T00:00:00Z',
+      images: [{ url: ' spawn.jpg ' }, { secure_url: ' ', url: '' }],
+    }]]]),
+    dailyInspectionsBySessionId: new Map([[20, [{
+      inspection_id: 1, tray_code: 'TRAY-01', assignment_status: 'RELEASED',
+      growth_stage: 'PINNING', inspection_date: '2026-01-02T00:00:00Z',
+      images: [
+        { image_url: 'late.jpg', uploaded_at: '2026-01-03T00:00:00Z' },
+        { image_url: null },
+        { image_url: 'early.jpg', uploaded_at: 'invalid' },
+      ],
+    }]]]),
+  })
+  const batch = result.batches[0]
+  assert.deepEqual(batch.photos.map(photo => photo.url), ['spawn.jpg', 'early.jpg', 'late.jpg'])
+  assert.equal(batch.photos[1].timestamp, '2026-01-02T00:00:00Z')
+  assert.equal(batch.photos[1].growthStage, 'PINNING')
+  assert.match(batch.photos[1].caption, /TRAY-01/)
+  assert.equal(new Set(batch.photos.map(photo => photo.id)).size, 3)
+  assert.equal(result.stats.totalPhotos, batch.photos.length)
+  assert.equal(batch.photoCount, 3)
+})
+
+test('cultivation photos support either source alone and empty histories', () => {
+  for (const source of ['spawn', 'daily', 'empty']) {
+    const result = buildCultivationBatches({
+      sessions: [normalizeSession({ session_id: 20 })], farmSessions: [],
+      inspectionsBySessionId: new Map(source === 'spawn' ? [[20, [{ inspection_id: 1, images: [{ url: 'spawn.jpg' }] }]]] : []),
+      dailyInspectionsBySessionId: new Map(source === 'daily' ? [[20, [{ inspection_id: 1, images: [{ image_url: 'daily.jpg' }] }]]] : []),
+    })
+    assert.equal(result.stats.totalPhotos, source === 'empty' ? 0 : 1)
+    assert.equal(result.batches[0].photos.length, result.stats.totalPhotos)
+  }
+})
 test('order audit recognizes the normalized FRUITING phase', () => {
   assert.equal(SESSION_PROGRESS_STAGE_DICTIONARY.FRUITING.label, 'Đang trồng')
 })

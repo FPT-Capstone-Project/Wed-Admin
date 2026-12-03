@@ -64,12 +64,50 @@ test('missing inspections preserve other sessions; primary list errors still pro
       return { complete: true, items: [{ session_id: 22 }, { session_id: 33 }] }
     } },
     '../../sessions/api/admin-session-mapper': { toCultivationSession: row => row },
+    '../../sessions/api/session-inspection.api': { fetchSessionDailyInspections: async id => {
+      if (id === 33) throw missing
+      return { inspections: [{ inspection_id: 2 }], pagination: { total: 1 } }
+    } },
     '../utils/cultivation-batches.utils': { buildCultivationBatches: input => input },
   })
   const result = await fetchCultivationBatches()
   assert.equal(result.sessions.length, 2)
   assert.equal(result.inspectionsBySessionId.get(22).length, 1)
   assert.equal(result.inspectionsBySessionId.has(33), false)
+  assert.equal(result.dailyInspectionsBySessionId.get(22).length, 1)
+  assert.equal(result.dailyInspectionsBySessionId.has(33), false)
   failure = serverError
   await assert.rejects(fetchCultivationBatches(), error => error === serverError)
+})
+
+test('daily inspection reader loads every page and normalizes image metadata', async () => {
+  const requested = []
+  const { fetchSessionDailyInspections } = load('../src/features/sessions/api/session-inspection.api.ts', {
+    '../../../shared/api/client': { apiClient: { get: async (url, { params }) => {
+      requested.push(params.page)
+      return { data: { data: {
+        inspections: [{ inspectionId: params.page, trayCode: 'T1', growthStage: 'PINNING',
+          images: [{ imageUrl: `${params.page}.jpg`, uploadedAt: '2026-01-01T00:00:00Z' }] }],
+        pagination: { page: params.page, pageSize: 1, total: 3, totalPages: 3 },
+      } } }
+    } } },
+  })
+  const result = await fetchSessionDailyInspections(22, { pageSize: 1 })
+  assert.deepEqual(requested.sort(), [1, 2, 3])
+  assert.equal(result.inspections.length, 3)
+  assert.equal(result.inspections[2].images[0].image_url, '3.jpg')
+  assert.equal(result.inspections[2].images[0].uploaded_at, '2026-01-01T00:00:00Z')
+  assert.equal(result.inspections[2].growth_stage, 'PINNING')
+})
+
+test('cultivation refuses a silently truncated daily history', async () => {
+  const { fetchCultivationBatches } = load('../src/features/cultivation/api/cultivation.api.ts', {
+    '../../../shared/api/safe-fetch': optional,
+    '../../farm/api/farm.api': { farmApi: { getSpawnInspections: async () => null } },
+    '../../sessions/api/admin-session.api': { fetchAllAdminCultivationSessionsDetailed: async () => ({ complete: true, items: [{ session_id: 22 }] }) },
+    '../../sessions/api/admin-session-mapper': { toCultivationSession: row => row },
+    '../../sessions/api/session-inspection.api': { fetchSessionDailyInspections: async () => ({ inspections: [], pagination: { total: 2001 } }) },
+    '../utils/cultivation-batches.utils': { buildCultivationBatches: input => input },
+  })
+  await assert.rejects(fetchCultivationBatches(), /chưa được tải đủ/)
 })

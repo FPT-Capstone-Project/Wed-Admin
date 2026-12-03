@@ -1,9 +1,12 @@
+import type { DailyInspection } from '../../sessions/types/session-inspection.types'
+import { SESSION_PROGRESS_STAGE_DICTIONARY } from '../../../shared/i18n/status/session'
 import { resolveSessionProgress } from '../../sessions/utils/session-progress.utils'
 import type { CultivationSession, SessionTray } from '../../sessions/types/session.types'
 import type { FarmSession, SpawnInspection } from '../../farm/types/farm.types'
 import {
   GROWTH_STAGE_META,
   type CultivationBatch,
+  type CultivationPhoto,
   type GrowthStage,
   type SpawnHealthStatus,
 } from '../types/cultivation.types'
@@ -14,6 +17,7 @@ export interface BuildBatchesInput {
   farmSessions: FarmSession[]
   /** Lịch sử kiểm tra phôi, key theo `session_id`. */
   inspectionsBySessionId: Map<number, SpawnInspection[]>
+  dailyInspectionsBySessionId?: Map<number, DailyInspection[]>
 }
 
 export interface BuiltBatches {
@@ -59,7 +63,7 @@ export function buildCultivationBatches(
       session.status,
     )
 
-    const photos = inspections.flatMap((inspection) => inspection.images ?? [])
+    const photos = buildCultivationPhotos(inspections, input.dailyInspectionsBySessionId?.get(session.session_id) ?? [])
 
     return {
       id: session.session_id,
@@ -85,6 +89,7 @@ export function buildCultivationBatches(
       inspections,
       inspectionCount: inspections.length,
       healthStatus: resolveHealthStatus(inspections),
+      photos,
       photoCount: photos.length,
     }
   })
@@ -163,4 +168,52 @@ function resolveHealthStatus(
   if (abnormal > 0) return 'ABNORMAL'
   if (warning > 0) return 'WARNING'
   return 'NORMAL'
+}
+
+/** One shared timeline for counts, card previews and the gallery. Unknown dates go last. */
+export function buildCultivationPhotos(
+  spawnInspections: SpawnInspection[],
+  dailyInspections: DailyInspection[],
+): CultivationPhoto[] {
+  const photos: CultivationPhoto[] = []
+  const timestamp = (...values: Array<string | null | undefined>): string | null =>
+    values.find(value => value && Number.isFinite(Date.parse(value))) ?? null
+  const append = (photo: CultivationPhoto) => {
+    if (!photo.url.trim()) return
+    const stageLabel = photo.growthStage
+      ? SESSION_PROGRESS_STAGE_DICTIONARY[photo.growthStage]?.label
+      : null
+    photos.push({
+      ...photo,
+      url: photo.url.trim(),
+      caption: [photo.caption, stageLabel, photo.trayCode].filter(Boolean).join(' ? '),
+    })
+  }
+  for (const inspection of spawnInspections) {
+    (inspection.images ?? []).forEach((image, index) => append({
+      id: `spawn-${inspection.inspection_id}-${image.image_id ?? index}`,
+      source: 'spawn',
+      url: image.secure_url?.trim() || image.url?.trim() || '',
+      timestamp: timestamp(image.created_at, inspection.checked_at, inspection.created_at),
+      caption: image.caption?.trim() || 'Kiểm tra phôi',
+      growthStage: inspection.stage ?? null,
+      trayCode: null,
+    }))
+  }
+  for (const inspection of dailyInspections) {
+    (inspection.images ?? []).forEach((image, index) => append({
+      id: `daily-${inspection.inspection_id}-${image.image_id ?? index}`,
+      source: 'daily',
+      url: image.image_url ?? '',
+      timestamp: timestamp(image.uploaded_at, inspection.inspection_date),
+      caption: image.caption?.trim() || 'Kiểm tra khay',
+      growthStage: inspection.growth_stage,
+      trayCode: inspection.tray_code,
+    }))
+  }
+  return photos.sort((left, right) => {
+    const leftTime = left.timestamp ? Date.parse(left.timestamp) : Infinity
+    const rightTime = right.timestamp ? Date.parse(right.timestamp) : Infinity
+    return (leftTime - rightTime) || left.id.localeCompare(right.id)
+  })
 }

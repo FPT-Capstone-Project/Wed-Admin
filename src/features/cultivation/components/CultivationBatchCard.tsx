@@ -67,13 +67,9 @@ export function CultivationBatchCard({
     ? MUSHROOM_GROWTH_PHASE_DICTIONARY[growthPhase].label
     : 'Chưa cập nhật'
 
-  // Ảnh thực tế từ Cloudinary — lấy từ lần kiểm tra phôi gần nhất.
-  const photos = batch.inspections
-    .flatMap((inspection) => inspection.images ?? [])
-    .map((image) => image.secure_url ?? image.url ?? '')
-    .filter((url) => url.length > 0)
-
-  const latestPhoto = photos[0] ?? ''
+  // Timeline cũ đến mới; ảnh chính là ảnh mới nhất của cả hai nguồn.
+  const photos = batch.photos
+  const latestPhoto = photos.at(-1)?.url ?? ''
 
   const isAbnormal = batch.healthStatus === 'ABNORMAL'
   const isCompleted = batch.currentStage === 'COMPLETED'
@@ -250,14 +246,14 @@ export function CultivationBatchCard({
                 Ảnh kiểm tra phôi
               </Typography.Text>
               <Flex gap={8} wrap style={{ marginTop: 8 }}>
-                {photos.slice(0, 8).map((url, index) => (
+                {photos.slice(0, 8).map((photo, index) => (
                   <Tooltip
-                    key={`${url}-${index}`}
-                    title={`Ảnh kiểm tra phôi #${index + 1}`}
+                    key={photo.id}
+                    title={photo.caption}
                   >
                     <span className="day-strip-cell is-taken" style={{ width: 48 }}>
                       <GrowthSnapshotThumbnail
-                        src={url}
+                        src={photo.url}
                         alt={`Ảnh kiểm tra phôi #${index + 1}`}
                       />
                     </span>

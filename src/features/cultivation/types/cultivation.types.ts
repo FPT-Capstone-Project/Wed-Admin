@@ -51,6 +51,16 @@ export const GROWTH_STAGE_META: Record<
 export type SpawnHealthStatus = 'NORMAL' | 'WARNING' | 'ABNORMAL' | 'UNKNOWN'
 
 /** Một mẻ nấm, dựng từ API thật. */
+export interface CultivationPhoto {
+  id: string
+  source: 'spawn' | 'daily'
+  url: string
+  timestamp: string | null
+  caption: string
+  growthStage: string | null
+  trayCode: string | null
+}
+
 export interface CultivationBatch {
   /** `session_id` của phiên canh tác. */
   id: number
@@ -97,6 +107,7 @@ export interface CultivationBatch {
   /** Kết luận sức khỏe của lần kiểm tra gần nhất. */
   healthStatus: SpawnHealthStatus
   /** Tổng ảnh thực tế từ Cloudinary (đã gom từ mọi lần kiểm tra). */
+  photos: CultivationPhoto[]
   photoCount: number
 }
 

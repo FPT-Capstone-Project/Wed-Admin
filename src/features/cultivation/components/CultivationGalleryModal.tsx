@@ -1,7 +1,7 @@
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Button,Empty,Modal,Typography } from 'antd'
 import dayjs from 'dayjs'
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect,useState } from 'react'
 import { MetadataBadge } from '../../../shared/ui'
 import type { CultivationBatch } from '../types/cultivation.types'
 import { GrowthSnapshotThumbnail } from './GrowthSnapshotThumbnail'
@@ -12,16 +12,10 @@ interface CultivationGalleryModalProps {
   onCancel: () => void
 }
 
-interface GalleryPhoto {
-  url: string
-  timestamp: string | null
-  caption: string
-}
-
 /**
  * Thư viện ảnh kiểm tra phôi — **read-only**.
  *
- * ⚠ Ảnh lấy từ Cloudinary qua `GET /api/farm/sessions/{id}/spawn-inspections`.
+ * Ảnh từ lịch sử kiểm tra phôi và kiểm tra khay, dùng chung timeline với KPI.
  *   Không có nút upload / xoá / ghi chú.
  */
 export function CultivationGalleryModal({
@@ -29,22 +23,7 @@ export function CultivationGalleryModal({
   open,
   onCancel,
 }: CultivationGalleryModalProps) {
-  const photos = useMemo<GalleryPhoto[]>(() => {
-    if (!batch) return []
-
-    return batch.inspections.flatMap((inspection) =>
-      (inspection.images ?? [])
-        .map((image) => image.secure_url ?? image.url ?? '')
-        .filter((url) => url.length > 0)
-        .map((url) => ({
-          url,
-          timestamp: inspection.checked_at ?? inspection.created_at ?? null,
-          caption:
-            inspection.condition ??
-            `Kiểm tra #${inspection.inspection_id}`,
-        })),
-    )
-  }, [batch])
+  const photos = batch?.photos ?? []
 
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -102,7 +81,7 @@ export function CultivationGalleryModal({
             </Typography.Text>
           </div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {photos.length} ảnh từ {batch.inspectionCount} lần kiểm tra phôi
+            {photos.length} ảnh kiểm tra phôi và khay
           </Typography.Text>
         </div>
       )}
@@ -113,6 +92,7 @@ export function CultivationGalleryModal({
         <>
           <div className="batch-daily-viewer">
             <GrowthSnapshotThumbnail
+              key={activePhoto?.id}
               src={activePhoto?.url ?? ''}
               alt={`Ảnh kiểm tra phôi ${activeIndex + 1}`}
               loading="eager"
@@ -156,7 +136,7 @@ export function CultivationGalleryModal({
           >
             {photos.map((photo, index) => (
               <button
-                key={`${photo.url}-${index}`}
+                key={photo.id}
                 type="button"
                 role="listitem"
                 className={`batch-daily-thumb ${index === activeIndex ? 'is-active' : ''}`}
