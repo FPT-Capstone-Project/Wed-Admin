@@ -15,8 +15,7 @@ export const cultivationKeys = {
 }
 
 /**
- * Danh sách mẻ nấm, gộp từ `/api/farm/sessions`,
- * `/api/farm/sessions` và `/api/farm/sessions/{id}/spawn-inspections`.
+ * Danh sách phiên quản trị cùng lịch sử kiểm tra phôi và kiểm tra khay.
  */
 export function useCultivationBatches(
   options?: Partial<UseQueryOptions<BuiltBatches, Error>>,

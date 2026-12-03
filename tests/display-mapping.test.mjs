@@ -89,6 +89,7 @@ test('cultivation aggregator does not swallow failed session requests', async ()
   const { fetchCultivationBatches } = loadApi('../src/features/cultivation/api/cultivation.api.ts', {
     '../../farm/api/farm.api': { farmApi: { list: async () => [] } },
     '../../sessions/api/admin-session.api': { fetchAllAdminCultivationSessionsDetailed: reject404 },
+    '../../sessions/api/session-inspection.api': { fetchSessionDailyInspections: async () => null },
     '../types/cultivation.types': { GROWTH_STAGE_META: {} },
   })
   await assert.rejects(fetchCultivationBatches(), error => error === notFound)
