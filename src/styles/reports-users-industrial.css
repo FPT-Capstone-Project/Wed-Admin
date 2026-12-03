@@ -32,3 +32,26 @@
 .mcms-user-modal .ant-input-affix-wrapper input.ant-input {
   height: auto;
 }
+
+/* Compact account list; flexible name/email share the remaining table width. */
+.mcms-users-table {
+  --mcms-badge-padding-inline: 4px;
+  --mcms-badge-gap: 4px;
+}
+
+.mcms-users-table .ant-table-thead > tr > th,
+.mcms-users-table .ant-table-tbody > tr > td {
+  padding-inline: 12px;
+}
+
+.mcms-users-table .users-table-nowrap,
+.mcms-users-table .users-table-nowrap .ant-tag {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mcms-users-table .users-table-nowrap .mcms-status-badge,
+.mcms-users-table .users-table-nowrap .mcms-metadata-badge {
+  /* StatusBadge sets normal wrapping inline for other, narrower views. */
+  white-space: nowrap !important;
+}

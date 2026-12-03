@@ -59,19 +59,18 @@ export function QuickSummaryStats({
   const harvest = metrics.harvest_quality
 
   return (
-    <Row className="dashboard-kpi-groups" gutter={[Number.parseInt(tokens.space['4'], 10), Number.parseInt(tokens.space['6'], 10)]} aria-label="Thống kê nhanh trang trại">
+    <Row className="dashboard-kpi-groups" aria-label="Thống kê nhanh trang trại">
       <Col className="dashboard-kpi-group" xs={24} xl={6}><Typography.Title level={2} style={{ fontSize: tokens.typography.sizeTitle, marginTop: 0, marginBottom: tokens.space['3'] }}>Doanh thu</Typography.Title>
         <StatCard
           title="Doanh thu"
           value={formatDashboardCurrency(revenue.value, revenue.currency)}
           icon={<DollarOutlined />}
           tone="info"
-          highlightValue
           description="Đã thanh toán · mọi thời điểm"
         />
       </Col>
       <Col className="dashboard-kpi-group" xs={24} xl={12}><Typography.Title level={2} style={{ fontSize: tokens.typography.sizeTitle, marginTop: 0, marginBottom: tokens.space['3'] }}>Khay</Typography.Title>
-        <Row className="dashboard-kpi-cards" gutter={[Number.parseInt(tokens.space['3'], 10), Number.parseInt(tokens.space['3'], 10)]}>
+        <Row className="dashboard-kpi-cards">
           <Col xs={24} sm={8}>
         <StatCard
           title="Khay đã sử dụng"
@@ -79,7 +78,6 @@ export function QuickSummaryStats({
           suffix="lượt"
           icon={<InboxOutlined />}
           tone="info"
-          highlightValue
           description={`${occupancyPct}% công suất (${activeInUseTrays}/${totalTrays} khay)`}
         />
       </Col>
@@ -89,7 +87,6 @@ export function QuickSummaryStats({
           value={formatDashboardPercent(harvest.usable_rate)}
           icon={<CheckCircleOutlined />}
           tone={harvest.usable_rate >= 80 ? 'ok' : 'warning'}
-          highlightValue
           description="Khối lượng thu hoạch đạt chuẩn"
           extra={
             maintenanceTrays > 0 ? (
@@ -108,7 +105,6 @@ export function QuickSummaryStats({
           value={formatDashboardPercent(harvest.waste_rate)}
           icon={<AlertOutlined />}
           tone={harvest.waste_rate > 0 ? 'danger' : 'ok'}
-          highlightValue={harvest.waste_rate > 0}
           description={
             harvest.waste_rate > 0
               ? 'Khối lượng thu hoạch bị loại'
@@ -125,7 +121,6 @@ export function QuickSummaryStats({
           suffix="cảnh báo"
           icon={<AlertOutlined />}
           tone={activeAlerts > 0 ? 'danger' : 'ok'}
-          highlightValue={activeAlerts > 0}
           description={
             activeAlerts > 0 ? 'Cần kiểm tra trong hôm nay' : 'Không có sự cố mới'
           }

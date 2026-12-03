@@ -67,6 +67,15 @@ export interface UpdateUserStatusRequest {
   status: UserStatus
 }
 
+export interface UpdateUserRolePayload {
+  roleId: number
+}
+
+export interface UpdateUserRoleResponse {
+  message: string
+  data: UserAccountDetail
+}
+
 /** Query của GET /api/users — BE chỉ hỗ trợ lọc theo `roleId`. */
 export interface UserListQuery {
   roleId?: number

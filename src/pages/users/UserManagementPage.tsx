@@ -103,7 +103,8 @@ export function UserManagementPage() {
         title: 'Mã',
         dataIndex: 'user_id',
         key: 'user_id',
-        width: 72,
+        width: 64,
+        className: 'users-table-nowrap',
         render: (value: number) => (
           <Typography.Text strong>#{value}</Typography.Text>
         ),
@@ -112,14 +113,14 @@ export function UserManagementPage() {
         title: 'Họ và tên',
         dataIndex: 'full_name',
         key: 'full_name',
-        width: 210,
+        ellipsis: true,
         render: (value: string, user) => {
           const trimmed = value?.trim() ?? ''
           const initial = trimmed ? trimmed.charAt(0).toUpperCase() : 'U'
           return (
-            <Flex align="center" gap={12}>
+            <Flex align="center" gap={8} style={{ minWidth: 0 }}>
               <Avatar
-                size={38}
+                size={32}
                 style={{
                   backgroundColor: 'var(--mcms-surface-muted)',
                   color: 'var(--mcms-text-muted)',
@@ -131,7 +132,7 @@ export function UserManagementPage() {
               >
                 {initial}
               </Avatar>
-              <Flex vertical gap={1} style={{ minWidth: 0 }}>
+              <Flex vertical gap={1} style={{ minWidth: 0, flex: 1 }}>
                 <Typography.Text strong ellipsis={{ tooltip: value }}>
                   {value}
                 </Typography.Text>
@@ -153,14 +154,19 @@ export function UserManagementPage() {
         title: 'Email',
         dataIndex: 'email',
         key: 'email',
-        width: 200,
         ellipsis: true,
+        render: (value: string) => (
+          <Typography.Text ellipsis={{ tooltip: value }} style={{ display: 'block' }}>
+            {value}
+          </Typography.Text>
+        ),
       },
       {
         title: 'Số điện thoại',
         dataIndex: 'phone',
         key: 'phone',
-        width: 130,
+        width: 115,
+        className: 'users-table-nowrap',
         render: (value: string | null) =>
           value ?? <Typography.Text type="secondary">—</Typography.Text>,
       },
@@ -168,7 +174,8 @@ export function UserManagementPage() {
         title: 'Vai trò',
         dataIndex: 'role_id',
         key: 'role_id',
-        width: 130,
+        width: 150,
+        className: 'users-table-nowrap',
         render: (roleId: number, user) => {
           const roleLabel = getRoleLabel(roleId, user.role_name)
           /*
@@ -186,27 +193,36 @@ export function UserManagementPage() {
         title: 'Trạng thái',
         dataIndex: 'status',
         key: 'status',
-        width: 110,
+        width: 122,
+        className: 'users-table-nowrap',
         render: (status: UserStatus) => (
           <StatusBadge {...presentStatus(USER_STATUS_DICTIONARY, status)} />
         ),
       },
-      { title: 'Kết nối', key: 'presence', width: 125, render: (_, user) => <PresenceBadge userId={user.user_id} /> },
+      { title: 'Kết nối', key: 'presence', width: 128, className: 'users-table-nowrap', render: (_, user) => <PresenceBadge userId={user.user_id} /> },
       {
         title: 'Ngày tạo',
         dataIndex: 'created_at',
         key: 'created_at',
-        width: 110,
-        render: (value: string | null | undefined) => formatDate(value),
+        width: 115,
+        className: 'users-table-nowrap',
+        render: (value: string | null | undefined) => (
+          <Flex vertical>
+            <span>{formatDate(value, 'HH:mm')}</span>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {formatDate(value, 'DD/MM/YYYY')}
+            </Typography.Text>
+          </Flex>
+        ),
       },
       {
         // ⚠ Cột hành động CHỈ có nút "Xem" — web admin ở chế độ chỉ xem:
         // không tạo tài khoản, không khoá / mở khoá (việc này thuộc staff).
         title: 'Hành động',
         key: 'actions',
-        width: 70,
-        align: 'right',
-        fixed: 'right',
+        width: 88,
+        align: 'center',
+        className: 'users-table-nowrap',
         render: (_, user) => (
           <ActionButton
             icon={<EyeOutlined />}
@@ -238,7 +254,6 @@ export function UserManagementPage() {
           title="Đang hoạt động"
           value={stats.active}
           tone="ok"
-          highlightValue
           icon={<CheckCircleOutlined />}
           description="Tài khoản đang được phép đăng nhập"
         />
@@ -246,7 +261,6 @@ export function UserManagementPage() {
           title="Đã khoá"
           value={stats.blocked}
           tone="danger"
-          highlightValue
           icon={<LockOutlined />}
           description="Tài khoản bị tạm khoá hoặc đình chỉ"
         />
@@ -321,6 +335,7 @@ export function UserManagementPage() {
         <Empty description="Chưa có tài khoản phù hợp" />
       ) : (
         <DataTable<UserWithRole>
+          className="mcms-users-table"
           rowKey="user_id"
           columns={columns}
           dataSource={filteredUsers}
@@ -335,7 +350,7 @@ export function UserManagementPage() {
             showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
             onChange: setCurrentPage,
           }}
-          scrollX={1032}
+          scrollX={960}
           tableLayout="fixed"
         />
       )}

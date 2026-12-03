@@ -5,8 +5,6 @@ import { Card, Col, Empty, Row, Typography } from 'antd'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartSeries, tones } from '../../../app/theme/tokens'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
-import { evaluateHumidity, evaluateTemperature } from '../../rooms/utils/tray-climate.utils'
-import { getClimateDirection } from '../../rooms/utils/climate-tone.utils'
 import type { EnvironmentChartFloor } from '../utils/environment-history.utils'
 import { resolveEnvironmentDomain } from '../utils/environment-history.utils.ts'
 import { climateAxis } from '../utils/climate-axis.utils'
@@ -60,51 +58,22 @@ export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from
   </Row>
 })
 
-function ClimateHistoryTooltip({ active, payload, floor }: {
+function ClimateHistoryTooltip({ active, payload }: {
   active?: boolean
   payload?: ReadonlyArray<{ payload?: { timestamp: number; temperature: number | null; humidity: number | null } }>
-  floor: EnvironmentChartFloor
 }) {
   const point = payload?.[0]?.payload
   if (!active || !point) return null
   return <ChartTooltipSurface>
     <strong>{timeLabel(point.timestamp)}</strong>
     {(['temperature', 'humidity'] as const).map(metric => {
-      const reading = (metric === 'temperature' ? evaluateTemperature : evaluateHumidity)(point[metric], floor.thresholds)
-      const direction = getClimateDirection(reading)
       const unit = metric === 'temperature' ? '°C' : '%RH'
       const value = point[metric]
-      const target = [reading.min == null ? null : `≥ ${formatMeasurement(reading.min)}${unit}`,
-        reading.max == null ? null : `≤ ${formatMeasurement(reading.max)}${unit}`].filter(Boolean).join(', ') || 'Chưa có ngưỡng'
-      return <div key={metric}>
-        {/*
-          ⚠ Màu chữ giá trị **theo màu đường biểu đồ** (nhiệt độ = đỏ, độ ẩm =
-          xanh dương) ⇒ người dùng nhận diện chỉ số bằng màu giống hệt đường
-          vẽ bên dưới, không phải màu tone trạng thái (xanh lá = "ổn") vốn
-          gây nhầm lẫn với màu đường.
 
-          ⚠ Chỉ dùng tone `muted` khi **thực sự thiếu dữ liệu** — tầng chưa
-          có cấu hình ngưỡng (`direction === 'unknown'`) vẫn có số đo hợp lệ,
-          không được hiển thị "—" (trước đây điều này làm mất dữ liệu thật).
-        */}
+      return <div key={metric}>
         <span style={{ color: value == null ? tones.muted.text : chartSeries[metric] }}>
-          {metric === 'temperature' ? 'Nhiệt độ' : 'Độ ẩm'}: {formatMeasurement(value)}{value != null && unit} {direction === 'high' ? '▲ vượt ngưỡng' : direction === 'low' ? '▼ dưới ngưỡng' : ''}
+          {metric === 'temperature' ? 'Nhiệt độ' : 'Độ ẩm'}: {formatMeasurement(value)}{value != null && unit}
         </span>
-        <div>Mục tiêu: {target}</div>
-        {(direction === 'high' || direction === 'low') && (
-          /*
-            ⚠ Ghi rõ **tên metric** trong câu ("Nhiệt độ cao hơn ngưỡng…").
-              Chỉ dựa vào màu/đơn vị thì **không đủ**:
-              - Cả nhiệt độ lẫn độ ẩm đều có thể vượt ngưỡng **cùng lúc** ⇒
-                tooltip hiện 2 dòng "Cao/Thấp hơn ngưỡng" liên tiếp.
-              - Màu đỏ của nhiệt độ trùng với nghĩa "nguy hiểm" ⇒ dễ đọc nhầm
-                thành cảnh báo chung thay vì chỉ số bị lệch.
-              ⇒ Chỉ số bị lệch luôn được nêu tên ⇒ không cần đoán.
-          */
-          <div style={{ color: value == null ? tones.muted.text : chartSeries[metric] }}>
-            {metric === 'temperature' ? 'Nhiệt độ' : 'Độ ẩm'} {direction === 'high' ? 'cao hơn' : 'thấp hơn'} ngưỡng {formatMeasurement(reading.deviation)}{unit}
-          </div>
-        )}
       </div>
     })}
   </ChartTooltipSurface>
@@ -150,7 +119,7 @@ const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { flo
             <XAxis dataKey="timestamp" type="number" domain={xDomain} tickFormatter={timeLabel} minTickGap={45} tick={chartTickStyle} />
             <YAxis yAxisId="temperature" {...temperatureAxis} width={48} tickFormatter={formatMeasurement} unit="°C" tick={chartTickStyle} />
             <YAxis yAxisId="humidity" {...humidityAxis} orientation="right" width={64} tickFormatter={formatMeasurement} unit="%RH" tick={chartTickStyle} />
-            <Tooltip content={props => <ClimateHistoryTooltip active={props.active} payload={props.payload} floor={floor} />} />
+            <Tooltip content={props => <ClimateHistoryTooltip active={props.active} payload={props.payload} />} />
             <Legend content={() => <ChartLegend items={[
                 { key: 'temperature', label: 'Nhiệt độ (°C)', color: chartSeries.temperature },
                 { key: 'humidity', label: 'Độ ẩm (%RH)', color: chartSeries.humidity, dashed: true },

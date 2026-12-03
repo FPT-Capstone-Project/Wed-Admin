@@ -5,7 +5,6 @@ import {
 import { Flex, Tooltip, Typography } from 'antd'
 import type { ReactNode } from 'react'
 import { StatCard } from '../../../shared/ui'
-import { tones, type SemanticTone } from '../../../app/theme/tokens'
 import { formatReportPercent } from '../report-format'
 
 interface KpiVarianceCardProps {
@@ -39,8 +38,6 @@ export function KpiVarianceCard({
     ? deltaPercent >= 0
     : deltaPercent <= 0
 
-  const tone: SemanticTone = isImprovement ? 'ok' : 'danger'
-  const palette = tones[tone]
   const ArrowIcon = deltaPercent >= 0 ? ArrowUpOutlined : ArrowDownOutlined
   const formattedDelta = formatReportPercent(Math.abs(deltaPercent))
   const directionSign = deltaPercent >= 0 ? '+' : '-'
@@ -62,7 +59,7 @@ export function KpiVarianceCard({
               </Typography.Text>
             </Tooltip>
             {hasPreviousData && (
-              <span style={{ color: palette.text, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ color: 'var(--mcms-text)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 <ArrowIcon aria-hidden="true" /> {directionSign}{formattedDelta}
               </span>
             )}

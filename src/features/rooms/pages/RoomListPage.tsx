@@ -176,7 +176,6 @@ export function RoomListPage() {
           value={summary.occupied}
           suffix="khay"
           tone="ok"
-          highlightValue
           icon={<CheckCircleOutlined />}
           description="Đang có đơn canh tác chạy"
         />

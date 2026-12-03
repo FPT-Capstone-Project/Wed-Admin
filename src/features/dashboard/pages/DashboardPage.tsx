@@ -220,28 +220,22 @@ export function DashboardPage() {
           <Col xs={24} sm={12} xl={8}>
             {environmentQuery.isPending && !environmentQuery.data ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Nhiệt độ trung bình"
+              target={latestEnvironment[0]?.temperatureRange ?? 'Trung bình toàn trang trại'}
               value={temperatureSummary.value}
               unit="°C"
               precision={1}
               tone="coral"
-              statusTone={temperatureSummary.tone}
-              status={temperatureSummary.label}
-              details={temperatureSummary.details}
-              target={temperatureSummary.coverageNote}
             />}
           </Col>
 
           <Col xs={24} sm={12} xl={8}>
             {environmentQuery.isPending && !environmentQuery.data ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Độ ẩm trung bình"
+              target={latestEnvironment[0]?.humidityRange ?? 'Trung bình toàn trang trại'}
               value={humiditySummary.value}
               unit="%"
               precision={1}
               tone="teal"
-              statusTone={humiditySummary.tone}
-              status={humiditySummary.label}
-              details={humiditySummary.details}
-              target={humiditySummary.coverageNote}
             />}
           </Col>
 

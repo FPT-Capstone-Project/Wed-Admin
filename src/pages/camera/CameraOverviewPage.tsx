@@ -182,7 +182,6 @@ function LiveCameraOverview() {
           title="Hoạt động"
           value={statusCounts.ACTIVE}
           tone="ok"
-          highlightValue
           description="Camera đang phát luồng bình thường"
         />
         <StatCard
@@ -195,7 +194,6 @@ function LiveCameraOverview() {
           title="Mất kết nối"
           value={statusCounts.OFFLINE}
           tone="danger"
-          highlightValue
           description="Camera không phản hồi từ Imou cloud"
         />
       </Flex>

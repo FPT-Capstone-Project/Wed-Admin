@@ -25,7 +25,6 @@ Typography,
 import type { ColumnsType } from 'antd/es/table'
 import { Suspense,useMemo,useState } from 'react'
 import { AutoControlDetailModal,CameraStreamModal } from '../../../app/router/lazy-modals'
-import { tones } from '../../../app/theme/tokens'
 import { useFloorCameraMap } from '../../../features/cameras/hooks/useFloorCameras'
 import {
 TELEMETRY_POLL_INTERVAL_MS,
@@ -35,9 +34,6 @@ useMasterList,
 useMasterSensors,
 useResolvedFloorEnvironment,
 } from '../../../features/devices/hooks/useIoT'
-import { getClimateDirection,getClimateTone } from '../../../features/rooms/utils/climate-tone.utils'
-import { climateThresholdsFromConfig } from '../../../features/rooms/utils/farm-climate.utils'
-import { evaluateHumidity,evaluateTemperature,type ClimateReading } from '../../../features/rooms/utils/tray-climate.utils'
 import {
 FLOOR_STATUS_DICTIONARY,
 MASTER_STATUS_DICTIONARY,
@@ -270,11 +266,6 @@ export function DeviceControlPanel() {
     },
   )
 
-  function sensorThresholds(sensor: IotSensor) {
-    const matches = selectedFloors.filter(floor => floor.node_address === sensor.nodeId)
-    return climateThresholdsFromConfig(matches.length === 1
-      ? configByFloorId.get(matches[0].floor_id) : null)
-  }
 
   // ── Tables ──────────────────────────────────────────────────────────
   /**
@@ -295,11 +286,11 @@ export function DeviceControlPanel() {
     },
     {
       title: 'Nhiệt độ (°C)', key: 'temp', width: 190,
-      render: (_, row) => <ClimateMeasurement reading={evaluateTemperature(row.temperature, sensorThresholds(row))} unit="°C" />,
+      render: (_, row) => <ClimateMeasurement value={row.temperature} unit="°C" />,
     },
     {
       title: 'Độ ẩm (%)', key: 'hum', width: 190,
-      render: (_, row) => <ClimateMeasurement reading={evaluateHumidity(row.humidity, sensorThresholds(row))} unit="%RH" />,
+      render: (_, row) => <ClimateMeasurement value={row.humidity} unit="%RH" />,
     },
     {
       title: 'Tình trạng cảm biến', dataIndex: 'ok', key: 'ok', width: 160,
@@ -616,7 +607,6 @@ export function DeviceControlPanel() {
           suffix={`/ ${masters.length}`}
           icon={<WifiOutlined />}
           tone={onlineTone}
-          highlightValue
           description={onlineCount === 0 ? 'Không có bộ điều khiển trực tuyến' : onlineCount === masters.length ? 'Tất cả bộ điều khiển đang trực tuyến' : 'Một số bộ điều khiển đang ngoại tuyến'}
           style={{ flex: '1 1 200px' }}
         />
@@ -765,12 +755,12 @@ export function DeviceControlPanel() {
                 {
                   key: 'avgTemperature',
                   label: 'Nhiệt độ trung bình',
-                  children: <ClimateMeasurement reading={evaluateTemperature(floorEnv.data.avgTemperature, climateThresholdsFromConfig(configByFloorId.get(selectedFloor.floor_id)))} unit="°C" />,
+                  children: <ClimateMeasurement value={floorEnv.data.avgTemperature} unit="°C" />,
                 },
                 {
                   key: 'avgHumidity',
                   label: 'Độ ẩm trung bình',
-                  children: <ClimateMeasurement reading={evaluateHumidity(floorEnv.data.avgHumidity, climateThresholdsFromConfig(configByFloorId.get(selectedFloor.floor_id)))} unit="%RH" />,
+                  children: <ClimateMeasurement value={floorEnv.data.avgHumidity} unit="%RH" />,
                 },
                 {
                   key: 'validSensors',
@@ -816,8 +806,8 @@ export function DeviceControlPanel() {
                         </Typography.Text>
                       </Flex>
                       <Flex gap={12} wrap>
-                        <ClimateMeasurement reading={evaluateTemperature(sensor.temperature, climateThresholdsFromConfig(configByFloorId.get(selectedFloor.floor_id)))} unit="°C" />
-                        <ClimateMeasurement reading={evaluateHumidity(sensor.humidity, climateThresholdsFromConfig(configByFloorId.get(selectedFloor.floor_id)))} unit="%RH" />
+                        <ClimateMeasurement value={sensor.temperature} unit="°C" />
+                        <ClimateMeasurement value={sensor.humidity} unit="%RH" />
                       </Flex>
                     </Flex>
                   </Card>
@@ -863,13 +853,13 @@ export function DeviceControlPanel() {
                 key: 'temperature',
       className: 'mcms-iot-mono',
                 label: 'Nhiệt độ',
-                children: <ClimateMeasurement reading={evaluateTemperature(selectedSensor.temperature, sensorThresholds(selectedSensor))} unit="°C" />,
+                children: <ClimateMeasurement value={selectedSensor.temperature} unit="°C" />,
               },
               {
                 key: 'humidity',
       className: 'mcms-iot-mono',
                 label: 'Độ ẩm',
-                children: <ClimateMeasurement reading={evaluateHumidity(selectedSensor.humidity, sensorThresholds(selectedSensor))} unit="%RH" />,
+                children: <ClimateMeasurement value={selectedSensor.humidity} unit="%RH" />,
               },
               {
                 key: 'ok',
@@ -951,23 +941,9 @@ export function DeviceControlPanel() {
   )
 }
 
-function ClimateMeasurement({ reading, unit }: { reading: ClimateReading; unit: string }) {
-  const tone = getClimateTone(unit === '°C' ? 'temperature' : 'humidity', getClimateDirection(reading))
-  const outside = reading.level === 'warning' || reading.level === 'danger'
-  const below = reading.value != null && reading.min != null && reading.value < reading.min
-  const target = reading.min != null && reading.max != null
-    ? `${formatMeasurement(reading.min)}–${formatMeasurement(reading.max)}${unit}`
-    : reading.min != null ? `≥ ${formatMeasurement(reading.min)}${unit}`
-      : reading.max != null ? `≤ ${formatMeasurement(reading.max)}${unit}` : 'chưa có mục tiêu'
-  const label = reading.value == null ? 'Chưa có dữ liệu'
-    : `${formatMeasurement(reading.value)}${unit}, ${outside
-      ? `${below ? 'thấp' : 'cao'} hơn ngưỡng ${formatMeasurement(reading.deviation)}${unit}`
-      : reading.level === 'ok' ? 'trong ngưỡng' : 'chưa đủ thông tin'}, mục tiêu ${target}`
-  return <Tooltip title={label} trigger={['hover', 'focus']}>
-    <span tabIndex={0} aria-label={label} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, color: tones[tone].text }}>
-      <strong style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{formatMeasurement(tone === 'muted' ? null : reading.value)}</strong>
-      {tone !== 'muted' && <small>{unit}</small>}
-      {outside && <span aria-hidden="true" style={{ fontSize: 11 }}>{below ? '▼' : '▲'}</span>}
-    </span>
-  </Tooltip>
+function ClimateMeasurement({ value, unit }: { value: number | null; unit: string }) {
+  return <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, color: 'var(--mcms-text)' }}>
+    <span style={{ fontSize: 16, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{formatMeasurement(value)}</span>
+    {value != null && Number.isFinite(value) && <small style={{ fontSize: 12, fontWeight: 400, color: 'var(--mcms-text-muted)' }}>{unit}</small>}
+  </span>
 }

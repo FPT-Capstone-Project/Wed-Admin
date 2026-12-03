@@ -288,7 +288,6 @@ export function NotificationsPanel({
           title="Chưa đọc"
           value={unreadCount}
           tone="danger"
-          highlightValue
           description="Thông báo nghiệp vụ chưa đọc"
         />
       </StatGrid>

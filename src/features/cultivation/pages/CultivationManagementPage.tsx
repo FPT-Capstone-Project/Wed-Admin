@@ -10,7 +10,7 @@ Skeleton,
 } from 'antd'
 import { Suspense,useMemo,useState } from 'react'
 import { CultivationGalleryModal } from '../../../app/router/lazy-modals'
-import { StatCard } from '../../../shared/ui'
+import { StatCard, StatGrid } from '../../../shared/ui'
 import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { CultivationBatchCard } from '../components/CultivationBatchCard'
@@ -124,7 +124,7 @@ export function CultivationManagementPage() {
     <div>
       <PageHeader title="Sinh trưởng & thu hoạch" description="Tiến độ mẻ nấm, giai đoạn sinh trưởng và lịch sử kiểm tra phôi." />
 
-      <Flex gap={12} wrap style={{ marginBottom: 20 }}>
+      <StatGrid columns={4} gap={12} style={{ marginBottom: 20 }}>
         <StatCard
           title="Tổng mẻ canh tác"
           value={stats?.total ?? 0}
@@ -147,10 +147,9 @@ export function CultivationManagementPage() {
           title="Phôi bất thường"
           value={stats?.abnormalCount ?? 0}
           tone={stats?.abnormalCount ? 'danger' : 'ok'}
-          highlightValue={Boolean(stats?.abnormalCount)}
           description="Cần cách ly và xử lý"
         />
-      </Flex>
+      </StatGrid>
 
       <Flex gap={12} wrap style={{ marginBottom: 20 }}>
         <Input

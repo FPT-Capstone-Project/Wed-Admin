@@ -6,13 +6,29 @@ import type {
 } from '../../../types/cultivation'
 
 /**
- * Cultivation Trays API — **100% READ-ONLY**.
- *
- * ⚠ TUYỆT ĐỐI KHÔNG thêm hàm POST/PUT/DELETE ở đây: Admin web chỉ quan
- *   sát khay, mọi thao tác thêm / sửa / xoá hạ tầng do **nhân viên (staff)**
- *   thực hiện trên mobile app.
+ * Admin đọc thông tin khay và quản lý mã QR định danh.
+ * Thao tác thêm / sửa / xoá hạ tầng vẫn được thực hiện trên mobile app.
  */
 export const cultivationTrayApi = {
+  async regenerateTrayQr(id: number): Promise<void> {
+    await apiClient.post(`/api/cultivation-trays/${id}/qr/regenerate`, undefined, { skipGlobalErrorToast: true })
+  },
+
+  async getTrayQrImage(id: number, signal?: AbortSignal): Promise<Blob> {
+    const response = await apiClient.get<Blob>(`/api/cultivation-trays/${id}/qr`, {
+      responseType: 'blob', signal, skipGlobalErrorToast: true,
+      headers: { Accept: 'image/png', 'Cache-Control': 'no-cache' },
+    })
+    if (!(response.data instanceof Blob) || !response.data.type.startsWith('image/')) {
+      throw new Error('Ảnh QR trả về không hợp lệ.')
+    }
+    return response.data
+  },
+
+  async backfillTrayQr(): Promise<void> {
+    await apiClient.post('/api/cultivation-trays/qr/backfill', undefined, { skipGlobalErrorToast: true })
+  },
+
   async list(query: CultivationTrayListQuery = {}): Promise<CultivationTray[]> {
     const response = await apiClient.get<unknown>(
       '/api/cultivation-trays',

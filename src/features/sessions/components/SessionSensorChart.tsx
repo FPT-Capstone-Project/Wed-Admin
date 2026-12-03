@@ -8,11 +8,8 @@ import { chartTickStyle } from '../../../shared/ui/charts/chart-styles'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
 import { chartSeries, tones } from '../../../app/theme/tokens'
 import {
-  evaluateHumidity,
-  evaluateTemperature,
   type ClimateThresholds,
 } from '../../rooms/utils/tray-climate.utils'
-import { getClimateDirection } from '../../rooms/utils/climate-tone.utils'
 import { climateAxis } from '../../dashboard/utils/climate-axis.utils'
 import {
   CartesianGrid,
@@ -489,19 +486,9 @@ function SensorTooltip({ active, payload }: SensorTooltipProps) {
           : `Trung bình ${point.sampleCount} lần đo`}
       </div>
       {(['temperature', 'humidity'] as const).map((metric) => {
-        const reading = (metric === 'temperature'
-          ? evaluateTemperature
-          : evaluateHumidity)(point[metric], point.thresholds)
-        const direction = getClimateDirection(reading)
         const unit = metric === 'temperature' ? '°C' : '%RH'
         const value = point[metric]
-        const target =
-          [
-            reading.min == null ? null : `≥ ${formatMeasurement(reading.min)}${unit}`,
-            reading.max == null ? null : `≤ ${formatMeasurement(reading.max)}${unit}`,
-          ]
-            .filter(Boolean)
-            .join(', ') || 'Chưa có ngưỡng'
+
 
         return (
           <div key={metric}>
@@ -513,31 +500,7 @@ function SensorTooltip({ active, payload }: SensorTooltipProps) {
               {metric === 'temperature' ? 'Nhiệt độ' : 'Độ ẩm'}:{' '}
               {formatMeasurement(value)}
               {value != null && unit}{' '}
-              {direction === 'high'
-                ? '▲ vượt ngưỡng'
-                : direction === 'low'
-                  ? '▼ dưới ngưỡng'
-                  : ''}
             </span>
-            <div>Mục tiêu: {target}</div>
-            {(direction === 'high' || direction === 'low') && (
-              /*
-                ⚠ Ghi rõ **tên metric** trong câu — chỉ dựa vào màu/đơn vị thì
-                **không đủ** (cả nhiệt độ lẫn độ ẩm có thể vượt ngưỡng cùng
-                lúc, và màu đỏ của nhiệt độ trùng nghĩa "nguy hiểm").
-              */
-              <span
-                style={{
-                  color:
-                    value == null ? tones.muted.text : chartSeries[metric],
-                }}
-              >
-                {metric === 'temperature' ? 'Nhiệt độ' : 'Độ ẩm'}{' '}
-                {direction === 'high' ? 'cao hơn' : 'thấp hơn'} ngưỡng{' '}
-                {formatMeasurement(reading.deviation)}
-                {unit}
-              </span>
-            )}
           </div>
         )
       })}
