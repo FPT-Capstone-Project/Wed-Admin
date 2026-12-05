@@ -468,7 +468,7 @@ export function OrderManagementPage() {
                 },
                 { key: 'phone', label: 'SĐT', children: phone || (detailOrder.customerPhone !== '—' ? detailOrder.customerPhone : null) || 'Chưa ghi nhận' },
                 { key: 'spawnRequested', label: 'Số phôi yêu cầu', children: linked(detailOrder).length ? linked(detailOrder).reduce((sum, item) => sum + (item.spawn_quantity ?? 0), 0) : 'Chưa ghi nhận' },
-                { key: 'spawnIssued', label: 'Số phôi đã cấp', children: spawnIssued ?? detailOrder.spawnIssued ?? 'Chưa ghi nhận' },
+                ...(Number(spawnIssued ?? detailOrder.spawnIssued) > 0 ? [{ key: 'spawnIssued', label: 'Số phôi đã cấp', children: `${spawnIssued ?? detailOrder.spawnIssued} phôi` }] : []),
                 {
                   key: 'createdAt',
                   label: 'Ngày tạo',

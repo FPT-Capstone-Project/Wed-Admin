@@ -1,3 +1,4 @@
+import { resolveSessionProgress } from '../../sessions/utils/session-progress.utils'
 /** Tray summaries use the same complete admin session list and Farm OP mapper as Sessions. */
 import { useMemo } from 'react'
 import { useAllAdminCultivationSessions } from '../../sessions/hooks/useAdminCultivationSessions'
@@ -56,7 +57,7 @@ export function useTraySessionSummaries(): TraySessionSummaryMap {
 
         map.set(tray.tray_id, {
           sessionId: session.session_id,
-          progressPercent: session.progress_percent ?? null,
+          progressPercent: resolveSessionProgress(session.progress_percent, session.status, session.current_stage),
           customerName: session.customer_name ?? '—',
           startDate: session.start_date ?? null,
           expectedHarvestDate:

@@ -3564,7 +3564,6 @@ export interface paths {
                         totalWeightKg: number;
                         usableWeightKg: number;
                         rejectedWeightKg: number;
-                        qualityGrade?: string;
                         notes?: string;
                     };
                 };
@@ -3788,7 +3787,6 @@ export interface paths {
                         /** @example 0.4 */
                         rejectedWeightKg: number;
                         /** @example A */
-                        qualityGrade?: string;
                         notes?: string;
                     };
                 };

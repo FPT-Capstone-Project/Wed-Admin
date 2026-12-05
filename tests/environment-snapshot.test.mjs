@@ -17,11 +17,12 @@ const data = { from: now - 86400000, to: now, bucketMs: 900000, refreshAfterMs: 
 test('restores the last valid drawing and its original update timestamp, including stale snapshots', () => {
   saveEnvironmentSnapshot(data, environmentSessionRevision(), now - 600000)
   assert.deepEqual(readEnvironmentSnapshot(now), { savedAt: now - 600000, data })
-  assert.equal(readEnvironmentSnapshot(now + 6 * 3600000), undefined)
+  assert.deepEqual(readEnvironmentSnapshot(now + 6 * 3600000), { savedAt: now - 600000, data })
+  assert.equal(readEnvironmentSnapshot(now + 24 * 3600000), undefined)
 })
 
 test('rejects corrupt, future, expired and invalid chart snapshots', () => {
-  for (const raw of ['invalid JSON', 'null', JSON.stringify({ savedAt: now + 1, data }), JSON.stringify({ savedAt: now - 6 * 3600000, data }), JSON.stringify({ savedAt: now, data: { ...data, floors: [{}] } })]) {
+  for (const raw of ['invalid JSON', 'null', JSON.stringify({ savedAt: now + 1, data }), JSON.stringify({ savedAt: now - 24 * 3600000, data }), JSON.stringify({ savedAt: now, data: { ...data, floors: [{}] } })]) {
     store.set(ENVIRONMENT_SNAPSHOT_KEY, raw)
     assert.equal(readEnvironmentSnapshot(now), undefined)
   }

@@ -3,7 +3,6 @@ import { formatDecimal } from '../../../shared/utils/number-format'
 import { AuditOutlined } from '@ant-design/icons'
 import {
   HARVEST_METHOD_DICTIONARY,
-  HARVEST_QUALITY_DICTIONARY,
   HARVEST_REQUEST_STATUS_DICTIONARY,
   HARVEST_STATUS_DICTIONARY,
 } from '../../../shared/i18n/status/harvest'
@@ -12,7 +11,7 @@ import {
   resolveSessionHarvestStatus,
   SESSION_STATUS_DICTIONARY,
 } from '../../../shared/i18n/status/session'
-import { presentStatus, selectOptions, statusLabel } from '../../../shared/i18n/status/registry'
+import { presentStatus, selectOptions } from '../../../shared/i18n/status/registry'
 import { calculateHarvestMetrics } from '../api/harvest-metrics'
 import { Suspense, useMemo, useState } from 'react'
 import { Descriptions, DatePicker, Flex, InputNumber, Select, Tooltip, Typography } from 'antd'
@@ -55,7 +54,7 @@ export function HarvestManagementPage() {
   const staffName = (id: number | null | undefined, inlineName?: string | null) =>
     inlineName?.trim() || resolveStaffName(staffNames, id)
 
-  return <div style={{ fontVariantNumeric: 'tabular-nums' }}><PageHeader title="Quản lý Thu hoạch" description="Đối soát sản lượng và bàn giao. KPI theo bộ lọc; tỷ lệ A/B tính từ khối lượng thương phẩm của các đợt có phẩm cấp A/B." />
+  return <div style={{ fontVariantNumeric: 'tabular-nums' }}><PageHeader title="Quản lý Thu hoạch" description="Đối soát sản lượng và bàn giao. Tỷ lệ thương phẩm tính từ khối lượng thương phẩm trên tổng khối lượng thu hoạch theo bộ lọc." />
     <Flex gap={12} wrap style={{ marginBottom: 16 }}>
       <Select aria-label="Trạng thái thu hoạch" allowClear placeholder="Trạng thái" style={{ width: 180 }} options={selectOptions(HARVEST_STATUS_DICTIONARY, HARVEST_STATUS_FILTER_VALUES)} onChange={status => setFilters({ ...filters, status })} />
       <Select aria-label="Loại nấm" allowClear placeholder="Loại nấm" style={{ width: 190 }} loading={mushrooms.isLoading} options={mushrooms.data?.map(m => ({ value: m.mushroom_type_id, label: m.name }))} onChange={mushroomTypeId => setFilters({ ...filters, mushroomTypeId })} />
@@ -66,7 +65,7 @@ export function HarvestManagementPage() {
     <QueryFeedback query={query} />
     {!query.isError && <><StatGrid columns={3} style={{ marginBottom: 16 }}>
       <StatCard loading={query.isLoading} title="Tổng sản lượng thu hoạch" suffix="kg" description="Sản lượng theo bộ lọc đang chọn" value={formatDecimal(metrics?.totalWeightKg, 2)} />
-      <StatCard loading={query.isLoading} title="Tỷ lệ thương phẩm A/B" suffix="%" description="Tỷ lệ chất lượng theo bộ lọc đang chọn" value={formatDecimal(metrics?.gradeABPercent, 2)} />
+      <StatCard loading={query.isLoading} title="Tỷ lệ thương phẩm" suffix="%" description="Tỷ lệ chất lượng theo bộ lọc đang chọn" value={formatDecimal(metrics?.marketablePercent, 2)} />
       <StatCard loading={query.isLoading} title="Đợt thu hoạch đang chờ giao" suffix="đợt" description="Chờ bàn giao sau thu hoạch" value={metrics?.pendingHandover ?? '—'} />
     </StatGrid>
     <DataTable<Harvest> size="small" rowKey="harvest_id" dataSource={rows} loading={query.isLoading} isFetching={query.isFetching} scrollX={1000} tableLayout="fixed" pagination={{ hideOnSinglePage: false, pageSize: 20, showSizeChanger: true }} emptyTitle="Chưa có đợt thu hoạch phù hợp" emptyDescription="Thử thay đổi bộ lọc để xem các đợt thu hoạch khác." expandable={{ expandedRowRender: h => <Descriptions size="small" column={{ xs: 1, md: 2 }} items={[
@@ -74,7 +73,6 @@ export function HarvestManagementPage() {
         { key: 'readiness', label: 'Độ sẵn sàng thu hoạch', children: <StatusBadge {...(resolveSessionHarvestStatus(h.cultivation_status, h.harvest_status) ?? presentStatus(SESSION_HARVEST_STATUS_DICTIONARY, h.harvest_status))} title="Trạng thái sẵn sàng thu hoạch của đơn canh tác" /> },
         { key: 'method', label: 'Hình thức nhận', children: <><StatusBadge {...presentStatus(HARVEST_METHOD_DICTIONARY, h.harvest_method, 'Chưa chọn')} /><Typography.Paragraph>{h.harvest_method === 'PICKUP' ? auditDate(h.scheduled_at) : h.customer_note ?? '—'}</Typography.Paragraph></> },
         ...(h.harvest_method === 'DELIVERY' && h.status === 'COMPLETED' && ['PENDING', 'SCHEDULED', 'CONFIRMED'].includes(h.harvest_request_status ?? '') ? [{ key: 'delivery-pending', label: 'Bàn giao', children: 'Đã thu hoạch, chờ khách xác nhận nhận hàng' }] : []),
-        { key: 'grade', label: 'Phẩm cấp', children: statusLabel(HARVEST_QUALITY_DICTIONARY, h.quality_grade, 'Chưa ghi nhận') },
         { key: 'rejected', label: 'Loại bỏ (kg)', children: auditWeight(h.rejected_weight_kg) },
         { key: 'confirmed', label: 'Người xác nhận', children: h.confirmed_by == null && !h.confirmed_by_name ? '—' : staffName(h.confirmed_by, h.confirmed_by_name) },
         { key: 'harvested', label: 'Người thu hoạch', children: h.harvested_by == null && !h.harvested_by_name ? '—' : staffName(h.harvested_by, h.harvested_by_name) },

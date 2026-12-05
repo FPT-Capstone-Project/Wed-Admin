@@ -11,7 +11,6 @@ import { auditDate, auditWeight } from '../../../shared/ui/audit-format'
 import { cleanText } from '../../../shared/utils/text'
 import {
   HARVEST_METHOD_DICTIONARY,
-  HARVEST_QUALITY_DICTIONARY,
   HARVEST_REQUEST_STATUS_DICTIONARY,
   HARVEST_STATUS_DICTIONARY,
 } from '../../../shared/i18n/status/harvest'
@@ -50,7 +49,6 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
   const sessionStatus = presentStatus(SESSION_STATUS_DICTIONARY, h?.cultivation_status)
   const harvestReadiness = resolveSessionHarvestStatus(h?.cultivation_status, h?.harvest_status)
     ?? presentStatus(SESSION_HARVEST_STATUS_DICTIONARY, h?.harvest_status)
-  const quality = presentStatus(HARVEST_QUALITY_DICTIONARY, h?.quality_grade, 'Chưa ghi nhận')
   const method = presentStatus(HARVEST_METHOD_DICTIONARY, h?.harvest_method, 'Chưa chọn')
   const requestStatus = presentStatus(HARVEST_REQUEST_STATUS_DICTIONARY, h?.harvest_request_status, 'Chưa có yêu cầu')
 
@@ -79,11 +77,6 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
     { key: 'total', label: 'Tổng khối lượng (kg)', children: auditWeight(h.total_weight_kg) },
     { key: 'usable', label: 'Thương phẩm (kg)', children: auditWeight(h.usable_weight_kg) },
     { key: 'rejected', label: 'Loại bỏ (kg)', children: auditWeight(h.rejected_weight_kg) },
-    {
-      key: 'quality',
-      label: 'Phẩm cấp',
-      children: <StatusBadge {...quality} title={quality.description} />,
-    },
     {
       key: 'method',
       label: 'Hình thức nhận',
