@@ -30,7 +30,9 @@ import { summarizeFarmClimate } from '../../rooms/utils/farm-climate.utils'
  */
 import { CalendarOutlined } from '@ant-design/icons'
 import { Alert, Button, Col, Row, Skeleton, Typography } from 'antd'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { readOverviewEnvironmentCache, saveOverviewEnvironmentCache } from '../utils/overview-environment-cache'
+import { environmentSessionRevision } from '../utils/environment-history-snapshot'
 import { PageHeader, StatusBadge } from '../../../shared/ui'
 import { getApiErrorMessage } from '../../../shared/api/error'
 import { useDashboardMetrics } from '../hooks/useDashboardMetrics'
@@ -92,6 +94,10 @@ export function DashboardPage() {
 
   // ── Môi trường theo tầng: một request cho mọi tầng ───────────────────
   const environmentQuery = useEnvironmentHistory({ background: false })
+  const [cachedEnvironment] = useState(readOverviewEnvironmentCache)
+  const [revision] = useState(environmentSessionRevision)
+  const environmentData = environmentQuery.data ?? cachedEnvironment?.history
+  const pending = useRef<ReturnType<typeof readOverviewEnvironmentCache>>(undefined)
 
   // ── Cảnh báo vận hành (dùng chung query key với RecentAlertsTable) ────
   const alertsQuery = useDashboardAlerts()
@@ -116,9 +122,9 @@ export function DashboardPage() {
   const floorIds = useMemo(
     () => [...new Set([
       ...(structureQuery.floors ?? []).map(floor => floor.floor_id),
-      ...(environmentQuery.data?.floors ?? []).map(floor => floor.floorId),
+      ...(environmentData?.floors ?? []).map(floor => floor.floorId),
     ])].filter(id => Number.isSafeInteger(id) && id > 0).sort((a, b) => a - b),
-    [structureQuery.floors, environmentQuery.data],
+    [structureQuery.floors, environmentData],
   )
 
   /**
@@ -131,11 +137,11 @@ export function DashboardPage() {
   const fallbackTemperatureBounds = useFloorTemperatureThresholds(floorIds)
 
   const chartFloors = useMemo(
-    () => toChartFloors(environmentQuery.data, fallbackTemperatureBounds),
-    [environmentQuery.data, fallbackTemperatureBounds],
+    () => toChartFloors(environmentData, fallbackTemperatureBounds),
+    [environmentData, fallbackTemperatureBounds],
   )
   const latestEnvironment = useLiveFloorSummary(chartFloors)
-  const latestReadingAt = Math.max(...latestEnvironment.map(floor => floor.receivedAt ? Date.parse(floor.receivedAt) : 0).filter(Number.isFinite), 0)
+  const liveReadingAt = Math.max(...latestEnvironment.map(floor => floor.receivedAt ? Date.parse(floor.receivedAt) : 0).filter(Number.isFinite), 0)
   const temperatureSummary = useMemo(
     () => summarizeFarmClimate(latestEnvironment, 'temperature'),
     [latestEnvironment],
@@ -148,6 +154,30 @@ export function DashboardPage() {
   /**
    * Giữ tầng thiếu số đo để biểu đồ không che giấu khoảng trống dữ liệu.
    */
+
+  const syncing = !!cachedEnvironment && liveReadingAt === 0
+  const latestReadingAt = liveReadingAt || cachedEnvironment?.lastUpdated || 0
+  const avgTemp = syncing ? cachedEnvironment.avgTemp : temperatureSummary.value
+  const avgHumidity = syncing ? cachedEnvironment.avgHumidity : humiditySummary.value
+  const tempRange = syncing ? cachedEnvironment.tempRange : latestEnvironment[0]?.temperatureRange
+  const humidityRange = syncing ? cachedEnvironment.humidityRange : latestEnvironment[0]?.humidityRange
+
+  useEffect(() => {
+    if (!environmentData || syncing) return
+    pending.current = { cachedAt: Date.now(), lastUpdated: latestReadingAt,
+      avgTemp, avgHumidity, tempRange: tempRange ?? '', humidityRange: humidityRange ?? '', history: environmentData }
+  }, [environmentData, syncing, latestReadingAt, avgTemp, avgHumidity, tempRange, humidityRange])
+
+  useEffect(() => {
+    const flush = () => {
+      if (!pending.current || revision !== environmentSessionRevision()) return
+      saveOverviewEnvironmentCache(pending.current)
+      pending.current = undefined
+    }
+    const timer = window.setInterval(flush, 3000)
+    window.addEventListener('pagehide', flush)
+    return () => { window.clearInterval(timer); window.removeEventListener('pagehide', flush); flush() }
+  }, [revision])
 
   // KPI loads independently so restored environment charts are never hidden by other requests.
   const isInitialLoading =
@@ -197,7 +227,7 @@ export function DashboardPage() {
               {summary.totalTrays} khay
             </Typography.Text>
             {latestReadingAt > 0 && <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Cập nhật lúc {new Date(latestReadingAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}
+              Cập nhật lúc {new Date(latestReadingAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}{syncing && ' • Đang đồng bộ...'}
             </Typography.Text></div>}
           </div>
           <StatusBadge
@@ -218,10 +248,10 @@ export function DashboardPage() {
 
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} xl={8}>
-            {environmentQuery.isPending && !environmentQuery.data ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
+            {environmentQuery.isPending && !environmentData ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Nhiệt độ trung bình"
-              target={latestEnvironment[0]?.temperatureRange ?? 'Trung bình toàn trang trại'}
-              value={temperatureSummary.value}
+              target={tempRange ?? 'Trung bình toàn trang trại'}
+              value={avgTemp}
               unit="°C"
               precision={1}
               tone="coral"
@@ -229,10 +259,10 @@ export function DashboardPage() {
           </Col>
 
           <Col xs={24} sm={12} xl={8}>
-            {environmentQuery.isPending && !environmentQuery.data ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
+            {environmentQuery.isPending && !environmentData ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Độ ẩm trung bình"
-              target={latestEnvironment[0]?.humidityRange ?? 'Trung bình toàn trang trại'}
-              value={humiditySummary.value}
+              target={humidityRange ?? 'Trung bình toàn trang trại'}
+              value={avgHumidity}
               unit="%"
               precision={1}
               tone="teal"
@@ -271,14 +301,14 @@ export function DashboardPage() {
               }
             />
           )}
-          {environmentQuery.isPending && !environmentQuery.data ? (
+          {environmentQuery.isPending && !environmentData ? (
             <Skeleton active paragraph={{ rows: 6 }} />
-          ) : environmentQuery.data ? (
+          ) : environmentData ? (
             <EnvironmentChart
               data={chartFloors}
-              from={environmentQuery.data?.from}
-              to={environmentQuery.data?.to}
-              bucketMs={environmentQuery.data?.bucketMs}
+              from={environmentData?.from}
+              to={environmentData?.to}
+              bucketMs={environmentData?.bucketMs}
             />
           ) : null}
         </div>

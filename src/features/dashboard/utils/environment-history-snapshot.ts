@@ -3,7 +3,7 @@ import type { EnvironmentHistoryData } from '../../../types/environment-history'
 export const ENVIRONMENT_HISTORY_KEY = ['dashboard', 'environment-history'] as const
 export const ENVIRONMENT_REFRESH_MS = 5 * 60 * 1000
 export const ENVIRONMENT_SNAPSHOT_KEY = 'mcms:env-history:latest:v1'
-const MAX_AGE_MS = 6 * 60 * 60 * 1000
+const MAX_AGE_MS = 24 * 60 * 60 * 1000
 let sessionRevision = 0
 export const environmentSessionRevision = () => sessionRevision
 
@@ -34,5 +34,5 @@ export function saveEnvironmentSnapshot(data: EnvironmentHistoryData, revision: 
 }
 export function clearEnvironmentSnapshot(): void {
   sessionRevision += 1 // Prevent an old in-flight response from recreating a signed-out snapshot.
-  try { localStorage.removeItem(ENVIRONMENT_SNAPSHOT_KEY) } catch { /* Storage can be unavailable. */ }
+  try { localStorage.removeItem(ENVIRONMENT_SNAPSHOT_KEY); localStorage.removeItem('mcms_overview_env_cache_v1') } catch { /* Storage can be unavailable. */ }
 }
