@@ -15,16 +15,22 @@ export function formatSessionProgress(
   return parsed === null ? '—' : `${parsed}%`
 }
 
-/** Only recorded Farm OP progress; stage/status never imply a percentage. */
+export const PROGRESS_PERCENT_BY_STAGE: Readonly<Record<string, number>> = Object.freeze({
+  PENDING: 0, SPAWN_PENDING: 0, SPAWN_RESTING: 10, MYCELIAL_DEVELOPMENT: 10,
+  THERMAL_SHOCK: 20, READY_FOR_CULTIVATION: 45, CULTIVATING: 55,
+  FRUITING_INITIATION: 55, PINNING: 65, YOUNG_FRUITING: 75, MATURATION: 90,
+  HARVEST_READY: 95, HARVESTING: 98, COMPLETED: 100,
+})
+
+/** Prefer the API percentage, falling back to the Farm OP stage. */
 export function resolveSessionProgress(
   progressPercent: number | string | null | undefined,
-  _status?: string,
-  _stage?: string | null,
+  status?: string,
+  stage?: string | null,
 ): number | null {
-  // Retain the existing call signature; lifecycle context cannot imply progress.
-  void _status
-  void _stage
-  if (progressPercent == null || (typeof progressPercent === 'string' && !progressPercent.trim())) return null
-  const parsed = Number(progressPercent)
-  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : null
+  if (progressPercent != null && String(progressPercent).trim()) {
+    const parsed = Number(progressPercent)
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100) return parsed
+  }
+  return PROGRESS_PERCENT_BY_STAGE[stage ?? status ?? ''] ?? null
 }

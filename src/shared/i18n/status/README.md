@@ -11,7 +11,7 @@ src/shared/i18n/status/
 ├── types.ts      # StatusPresentation / StatusDictionary / StatusOption
 ├── registry.ts   # presentStatus() / statusLabel() / selectOptions() + STATUS_REGISTRY
 ├── session.ts    # Phiên canh tác (9 status, 4 giai đoạn, trạng thái thu hoạch)
-├── harvest.ts    # Vụ thu hoạch, hình thức nhận, trạng thái bàn giao, phẩm cấp
+├── harvest.ts    # Vụ thu hoạch, hình thức nhận, trạng thái bàn giao
 ├── order.ts      # Đơn hàng + thanh toán
 ├── iot.ts        # Master, tầng, rơ-le, control_state, run, command, event
 ├── issue.ts      # Sự cố, mức độ, giai đoạn bằng chứng, tình trạng khay

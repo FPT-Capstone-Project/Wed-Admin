@@ -5,7 +5,6 @@
  *   - Trạng thái vụ thu hoạch (`harvests.status`).
  *   - Hình thức nhận hàng (`harvest_method`).
  *   - Trạng thái yêu cầu thu hoạch / bàn giao (`harvest_request_status`).
- *   - Chất lượng nấm (`quality_grade`).
  */
 
 import type { StatusDictionary, StatusPresentation } from './types'
@@ -60,21 +59,4 @@ export const HARVEST_REQUEST_STATUS_DICTIONARY: StatusDictionary = {
   CONFIRMED: { label: 'Đã xác nhận bàn giao', tone: 'ok' },
   COMPLETED: { label: 'Đã bàn giao', tone: 'success' },
   CANCELLED: { label: 'Đã huỷ', tone: 'danger' },
-}
-
-/**
- * Chất lượng nấm thu hoạch (`harvests.quality_grade`).
- *
- * ⚠ BE trả string tự do ⇒ tra cứu luôn an toàn.
- *
- * ⚠ Nhãn **rút gọn** ("Loại A") vì hiển thị ở cột bảng hẹp — mô tả đầy đủ
- *   nằm ở `description` (dùng làm tooltip của badge).
- */
-export const HARVEST_QUALITY_DICTIONARY: StatusDictionary = {
-  A: { label: 'Loại A', tone: 'success', description: 'Chất lượng tốt' },
-  B: { label: 'Loại B', tone: 'info', description: 'Chất lượng khá' },
-  C: { label: 'Loại C', tone: 'warning', description: 'Chất lượng trung bình' },
-  PREMIUM: { label: 'Loại đặc biệt', tone: 'success' },
-  STANDARD: { label: 'Loại tiêu chuẩn', tone: 'info' },
-  REJECTED: { label: 'Không đạt', tone: 'danger' },
 }

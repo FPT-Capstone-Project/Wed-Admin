@@ -168,7 +168,13 @@ test('QR blob view aborts requests and releases object URLs; 404/409 have busine
       if (name === 'react') return { useState: () => [undefined, value => values.push(value)], useEffect: fn => { effect = fn } }
       if (name === 'react/jsx-runtime') return { jsx: (_type, props) => props }
       if (name === 'axios') return { isAxiosError: () => true }
-      if (name === 'antd') return { Alert: 'alert', Flex: 'flex', Image: 'image', Spin: 'spin' }
+      if (name === 'antd') return { App: { useApp: () => ({ message: { error() {} } }) }, Alert: 'alert', Flex: 'flex', Image: 'image', Spin: 'spin' }
+      if (name === '@tanstack/react-query') return {}
+      if (name === '../hooks/useCultivation') return {}
+      if (name === '../api/cultivation-tray.api') return { cultivationTrayApi: { getTrayQrImage(_id, signal) {
+        options = { responseType: 'blob', signal }
+        return status === 200 ? Promise.resolve({ type: 'image/png' }) : Promise.reject({ response: { status } })
+      } } }
       if (name === '@ant-design/icons') return { DownloadOutlined: 'download' }
       if (name.endsWith('/theme/tokens')) return { tokens: { space: { '4': 16 }, color: { surface: '#fff', borderSoft: '#eee' } } }
       if (name === './TrayInfoCard') return { TrayInfoCard: 'card' }
@@ -179,12 +185,12 @@ test('QR blob view aborts requests and releases object URLs; 404/409 have busine
       } } }
       throw Error(name)
     } })
-    exports.QrImage({ trayId: 7 })
+    exports.QrImage({ trayId: 7, trayCode: 'K7' })
     const cleanup = effect()
     await new Promise(resolve => setImmediate(resolve))
     assert.equal(options.responseType, 'blob')
     if (status === 200) { assert.equal(created, 1); assert.equal(values[0], 'blob:qr') }
-    else assert.equal(values[0], status === 409 ? 'Khay chưa có mã QR.' : 'Không tìm thấy khay.')
+    else assert.equal(values[0], status === 409 ? 'Khay chưa có mã QR. Hãy tạo lại mã QR.' : 'Không tìm thấy khay hoặc chức năng QR chưa khả dụng.')
     cleanup()
     assert.equal(options.signal.aborted, true)
     assert.equal(revoked, status === 200 ? 1 : 0)

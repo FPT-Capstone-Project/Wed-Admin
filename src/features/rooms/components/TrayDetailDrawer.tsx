@@ -291,11 +291,9 @@ export function TrayDetailDrawer({
                 {session.package_name ?? '—'}
               </Descriptions.Item>
 
-              <Descriptions.Item label={<> Phôi đã cấp</>}>
-                {session.trays.some((t) => (t.spawn_quantity ?? 0) > 0)
-                  ? `${session.trays.reduce((sum, t) => sum + (t.spawn_quantity ?? 0), 0)} đơn vị`
-                  : '—'}
-              </Descriptions.Item>
+              {Number(session.spawn_quantity) > 0 && <Descriptions.Item label="Phôi đã cấp">
+                {session.spawn_quantity} phôi
+              </Descriptions.Item>}
 
               <Descriptions.Item label={<> Bắt đầu</>}>
                 {formatDate(session.start_date)}

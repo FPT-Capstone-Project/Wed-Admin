@@ -388,19 +388,7 @@ function SessionDetailContent({
                         session.harvest_status,
                       )?.label ?? '—',
                     },
-                    {
-                      key: 'spawn',
-                      label: 'Phôi đã cấp',
-                      children:
-                        spawnIssued != null ? (
-                          <MetadataBadge
-
-                            label={`${spawnIssued} đơn vị`}
-                          />
-                        ) : (
-                          '—'
-                        ),
-                    },
+                    ...(Number(spawnIssued) > 0 ? [{ key: 'spawn', label: 'Phôi đã cấp', children: `${spawnIssued} phôi` }] : []),
                     {
                       key: 'trayCount',
                       label: 'Số khay',

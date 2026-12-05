@@ -203,7 +203,7 @@ export function CultivationBatchCard({
               <Typography.Text type="secondary">
                 Số khay: <strong>{batch.trayCount ?? batch.trays.length}</strong>
               </Typography.Text>
-              {batch.spawnIssued != null && (
+              {Number(batch.spawnIssued) > 0 && (
                 <Typography.Text type="secondary">
                   · Phôi đã cấp: <strong>{batch.spawnIssued}</strong>
                   {batch.spawnRemaining != null &&

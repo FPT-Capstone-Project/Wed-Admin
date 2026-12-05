@@ -190,3 +190,11 @@ test('cultivation photos support either source alone and empty histories', () =>
 test('order audit recognizes the normalized FRUITING phase', () => {
   assert.equal(SESSION_PROGRESS_STAGE_DICTIONARY.FRUITING.label, 'Đang trồng')
 })
+
+ test('missing API progress falls back to the canonical Farm OP stage', () => {
+  const stages = { PENDING: 0, SPAWN_PENDING: 0, SPAWN_RESTING: 10, MYCELIAL_DEVELOPMENT: 10, THERMAL_SHOCK: 20, READY_FOR_CULTIVATION: 45, CULTIVATING: 55, FRUITING_INITIATION: 55, PINNING: 65, YOUNG_FRUITING: 75, MATURATION: 90, HARVEST_READY: 95, HARVESTING: 98, COMPLETED: 100 }
+  for (const [stage, percent] of Object.entries(stages)) {
+    for (const missing of [null, undefined, '', ' ']) assert.equal(resolveSessionProgress(missing, 'CULTIVATING', stage), percent)
+    assert.equal(resolveSessionProgress(0, 'CULTIVATING', stage), 0)
+  }
+})

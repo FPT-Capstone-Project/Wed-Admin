@@ -1,6 +1,6 @@
-import { type ClimateTone } from './climate-tone.utils.ts'
+import { getClimateDirection, getClimateTone, type ClimateTone } from './climate-tone.utils.ts'
 import {
-  type ClimateThresholds,
+  evaluateTemperature, evaluateHumidity, type ClimateThresholds,
 } from './tray-climate.utils.ts'
 
 export interface FloorClimatePoint {
@@ -43,9 +43,24 @@ export function summarizeFarmClimate(
     const value = point[metric]
     return value != null && Number.isFinite(value) ? [value] : []
   })
+  const readings = points.map(point => ({
+    point,
+    reading: (metric === 'temperature' ? evaluateTemperature : evaluateHumidity)(point[metric], point.thresholds),
+  }))
+  const assessed = readings.filter(({ reading }) => getClimateDirection(reading) !== 'unknown')
+  const missingCount = points.length - assessed.length
+  const harmful = assessed.filter(({ reading }) => getClimateTone(metric, getClimateDirection(reading)) === 'danger')
+  const tone: ClimateTone = harmful.length ? 'danger' : assessed.length ? 'ok' : 'muted'
+  const details = assessed.filter(({ reading }) => ['high', 'low'].includes(getClimateDirection(reading))).map(({ point, reading }) => {
+    const high = getClimateDirection(reading) === 'high'
+    return `${point.floorName}: ${reading.value} ${high ? '>' : '<'} ${high ? reading.max : reading.min}${metric === 'temperature' ? '°C' : '%RH'}`
+  })
   return {
     value: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 10) / 10 : null,
-    tone: 'muted', label: '', details: [], coverageNote: '',
-    missingCount: points.length - values.length,
+    tone,
+    label: tone === 'danger' ? 'Có tầng vượt ngưỡng' : tone === 'ok' ? (metric === 'temperature' ? 'Ổn định' : 'Tối ưu') : values.length ? 'Chưa có ngưỡng đánh giá' : 'Chưa đủ thông tin',
+    details,
+    coverageNote: missingCount ? `${assessed.length}/${points.length} tầng có đủ dữ liệu đánh giá` : '',
+    missingCount,
   }
 }

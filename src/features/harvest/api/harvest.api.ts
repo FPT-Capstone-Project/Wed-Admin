@@ -4,7 +4,7 @@ export interface HarvestQuery { status?: HarvestStatus; mushroomTypeId?: number;
 export interface Harvest {
   harvest_id: number; session_id: number; order_id: number; order_code: string; customer_name: string; mushroom_type: string
   status: HarvestStatus; total_weight_kg: number | string | null; usable_weight_kg: number | string | null; rejected_weight_kg: number | string | null
-  quality_grade: string | null; harvest_method: 'PICKUP' | 'DELIVERY' | null; scheduled_at: string | null; customer_note: string | null
+  harvest_method: 'PICKUP' | 'DELIVERY' | null; scheduled_at: string | null; customer_note: string | null
   confirmed_by: number | null; confirmed_at: string | null; completed_at: string | null; harvest_request_status: string | null
   harvest_date: string | null; harvested_by: number | null; harvest_request_id: number | null; session_tray_id: number | null
   /**

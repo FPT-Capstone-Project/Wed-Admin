@@ -378,9 +378,10 @@ test('sidebar hides ADMIN-only menu items for OPERATOR but keeps shared pages', 
   assert.equal(operatorKeys.includes('/issues'), false)
   assert.equal(operatorKeys.includes('/harvests'), false)
   // OPERATOR vẫn thấy các trang dùng chung.
-  for (const key of ['/', '/rooms', '/devices', '/sessions', '/cultivation', '/alerts', '/reports', '/orders', '/packages']) {
+  for (const key of ['/', '/rooms', '/devices', '/cultivation', '/alerts', '/reports', '/orders', '/packages']) {
     assert.ok(operatorKeys.includes(key), `OPERATOR phải thấy ${key}`)
   }
+  assert.equal(operatorKeys.includes('/sessions'), false) // Sessions are consolidated into cultivation.
   // Nhóm menu rỗng phải bị ẩn.
   for (const group of filterMenuGroups(MENU_GROUPS, false)) {
     assert.ok(group.items.length > 0, `nhóm "${group.label}" không được rỗng`)
@@ -457,7 +458,7 @@ test('router parent guard opens the admin area for OPERATOR and blocks CUSTOMER 
     assert.ok(pattern.test(source), `route "${path}" phải giới hạn ADMIN_ONLY`)
   }
   // Route ADMIN + OPERATOR.
-  for (const path of ['devices', 'sessions']) {
+  for (const path of ['devices']) {
     const pattern = new RegExp(`path: '${path}'[\\s\\S]{0,200}?allowedRoles=\\{ADMIN_AND_OPERATOR\\}`)
     assert.ok(pattern.test(source), `route "${path}" phải cho phép ADMIN_AND_OPERATOR`)
   }
