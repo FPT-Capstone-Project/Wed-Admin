@@ -14,15 +14,7 @@ import type {
 } from '../types/session-gallery.types'
 import type { DailyInspection } from '../types/session-inspection.types'
 
-/**
- * Gộp 2 nguồn ảnh thành 1 danh sách **sắp xếp theo thời gian tăng dần**.
- *
- * ⚠ Sắp xếp **tăng dần** (cũ → mới) vì thư viện ảnh là **dòng thời gian**
- *   của cả vòng đời ⇒ người dùng lướt từ lúc nhận phôi tới lúc thu hoạch.
- *
- * ⚠ Ảnh không có mốc thời gian ⇒ đặt cuối danh sách thay vì đầu, để không
- *   làm lệch phần đầu timeline (giai đoạn 1 luôn có mốc thời gian).
- */
+/** Merge newest photos first; missing or invalid timestamps go last. */
 export function buildSessionGallery(
   spawnInspections: readonly SpawnInspection[] = [],
   dailyInspections: readonly DailyInspection[] = [],
@@ -38,7 +30,7 @@ export function buildSessionGallery(
         sourceUrl: `spawn:${inspection.inspection_id}:${image.image_id ?? url}`,
         url,
         caption: image.caption ?? null,
-        takenAt,
+        takenAt: image.created_at ?? takenAt,
         phase: 'SPAWN',
         inspectionId: inspection.inspection_id ?? null,
         trayLabel: null,
@@ -55,7 +47,7 @@ export function buildSessionGallery(
         sourceUrl: `tray:${inspection.inspection_id}:${image.image_id ?? url}`,
         url,
         caption: image.caption ?? null,
-        takenAt: inspection.inspection_date ?? null,
+        takenAt: image.uploaded_at ?? inspection.inspection_date ?? null,
         phase: 'TRAY',
         inspectionId: inspection.inspection_id ?? null,
         trayLabel,
@@ -78,7 +70,7 @@ function compareTakenAt(a: string | null, b: string | null): number {
   if (aTime === null && bTime === null) return 0
   if (aTime === null) return 1
   if (bTime === null) return -1
-  return aTime - bTime
+  return bTime - aTime
 }
 
 /** Parse ISO → epoch ms; `null` nếu không hợp lệ. */

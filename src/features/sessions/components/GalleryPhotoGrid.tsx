@@ -1,4 +1,4 @@
-import { Flex, Image, Tooltip, Typography } from 'antd'
+import { Flex, Image, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { tokens } from '../../../app/theme/tokens'
 import type { SessionGalleryPhoto } from '../types/session-gallery.types'
@@ -7,8 +7,6 @@ interface GalleryPhotoGridProps {
   photos: readonly SessionGalleryPhoto[]
   /** Bấm vào ảnh — dùng để mở modal xem đầy đủ. */
   onSelect?: (photo: SessionGalleryPhoto) => void
-  /** Số ảnh tối đa hiển thị (phần còn lại gom thành "+N"). */
-  maxVisible?: number
 }
 
 /**
@@ -20,14 +18,10 @@ interface GalleryPhotoGridProps {
 export function GalleryPhotoGrid({
   photos,
   onSelect,
-  maxVisible = 12,
 }: GalleryPhotoGridProps) {
-  const visible = photos.slice(0, maxVisible)
-  const overflow = photos.length - visible.length
-
   return (
     <Flex gap={8} wrap>
-      {visible.map((photo) => {
+      {photos.map((photo) => {
         const title = [
           photo.takenAt
             ? dayjs(photo.takenAt).format('DD/MM/YYYY HH:mm')
@@ -44,6 +38,7 @@ export function GalleryPhotoGrid({
             alt={title || 'Ảnh kiểm tra'}
             width={84}
             height={84}
+            loading="lazy"
             preview={false}
             style={{ objectFit: 'cover', borderRadius: tokens.radius.sm }}
           />
@@ -78,19 +73,6 @@ export function GalleryPhotoGrid({
           </Tooltip>
         )
       })}
-
-      {overflow > 0 && (
-        <Typography.Text
-          type="secondary"
-          style={{
-            alignSelf: 'center',
-            fontSize: 12,
-            paddingInline: 4,
-          }}
-        >
-          +{overflow} ảnh
-        </Typography.Text>
-      )}
     </Flex>
   )
 }

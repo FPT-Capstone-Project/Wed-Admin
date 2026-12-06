@@ -42,18 +42,18 @@ const dailyInspection = (inspectionId, inspectionDate, images, trayCode = 'F2-TR
   images,
 })
 
-test('gallery merges both phases and sorts ascending by time', () => {
+test('gallery merges both phases and sorts descending by time', () => {
   const photos = buildSessionGallery(
     [spawnInspection(1, '2026-11-01T08:00:00Z', [{ image_id: 100, url: 'https://cdn/spawn-1.jpg', caption: 'Phôi ngày 1' }])],
     [dailyInspection(2, '2026-11-05T09:00:00Z', [{ image_id: 200, image_url: 'https://cdn/tray-1.jpg', caption: 'Khay ngày 5' }])],
   )
 
   assert.equal(photos.length, 2)
-  assert.equal(photos[0].phase, 'SPAWN')
-  assert.equal(photos[0].url, 'https://cdn/spawn-1.jpg')
-  assert.equal(photos[1].phase, 'TRAY')
-  assert.equal(photos[1].url, 'https://cdn/tray-1.jpg')
-  assert.equal(photos[1].trayLabel, 'F2-TRAY-01')
+  assert.equal(photos[0].phase, 'TRAY')
+  assert.equal(photos[0].url, 'https://cdn/tray-1.jpg')
+  assert.equal(photos[0].trayLabel, 'F2-TRAY-01')
+  assert.equal(photos[1].phase, 'SPAWN')
+  assert.equal(photos[1].url, 'https://cdn/spawn-1.jpg')
 })
 
 test('gallery skips images without a usable url', () => {

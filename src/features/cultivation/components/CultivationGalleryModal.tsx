@@ -1,7 +1,7 @@
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Button,Empty,Modal,Typography } from 'antd'
 import dayjs from 'dayjs'
-import { useEffect,useState } from 'react'
+import { useEffect,useRef,useState } from 'react'
 import { MetadataBadge } from '../../../shared/ui'
 import type { CultivationBatch } from '../types/cultivation.types'
 import { GrowthSnapshotThumbnail } from './GrowthSnapshotThumbnail'
@@ -24,6 +24,7 @@ export function CultivationGalleryModal({
   onCancel,
 }: CultivationGalleryModalProps) {
   const photos = batch?.photos ?? []
+  const viewerRef = useRef<HTMLDivElement>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -90,11 +91,11 @@ export function CultivationGalleryModal({
         <Empty description="Chưa có ảnh kiểm tra phôi cho mẻ này." />
       ) : (
         <>
-          <div className="batch-daily-viewer">
+          <div className="batch-daily-viewer" ref={viewerRef}>
             <GrowthSnapshotThumbnail
               key={activePhoto?.id}
               src={activePhoto?.url ?? ''}
-              alt={`Ảnh kiểm tra phôi ${activeIndex + 1}`}
+              alt={`Ảnh kiểm tra phôi ${photos.length - activeIndex}`}
               loading="eager"
               className="batch-daily-main-image"
             />
@@ -102,7 +103,7 @@ export function CultivationGalleryModal({
             <div className="batch-daily-viewer-label">
               <MetadataBadge label={activePhoto?.caption ?? ''} />
               <strong>
-                Ảnh {activeIndex + 1} / {photos.length}
+                Ảnh {photos.length - activeIndex} / {photos.length}
                 {activePhoto?.timestamp
                   ? ` — ${dayjs(activePhoto.timestamp).format('DD/MM/YYYY HH:mm')}`
                   : ''}
@@ -140,16 +141,21 @@ export function CultivationGalleryModal({
                 type="button"
                 role="listitem"
                 className={`batch-daily-thumb ${index === activeIndex ? 'is-active' : ''}`}
-                onClick={() => setActiveIndex(index)}
-                aria-label={`Ảnh kiểm tra phôi ${index + 1}`}
+                onClick={() => {
+                  setActiveIndex(index)
+                  requestAnimationFrame(() =>
+                    viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                  )
+                }}
+                aria-label={`Ảnh kiểm tra phôi ${photos.length - index}`}
                 aria-pressed={index === activeIndex}
               >
                 <GrowthSnapshotThumbnail
                   src={photo.url}
-                  alt={`Ảnh kiểm tra phôi ${index + 1}`}
+                  alt={`Ảnh kiểm tra phôi ${photos.length - index}`}
                 />
                 <span className="batch-daily-thumb-label">
-                  <strong>Ảnh {index + 1}</strong>
+                  <strong>Ảnh {photos.length - index}</strong>
                   <small>
                     {photo.timestamp
                       ? dayjs(photo.timestamp).format('DD/MM')

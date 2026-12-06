@@ -67,9 +67,9 @@ export function CultivationBatchCard({
     ? MUSHROOM_GROWTH_PHASE_DICTIONARY[growthPhase].label
     : 'Chưa cập nhật'
 
-  // Timeline cũ đến mới; ảnh chính là ảnh mới nhất của cả hai nguồn.
+  // batch.photos đã được sắp xếp mới đến cũ, dùng chung với modal.
   const photos = batch.photos
-  const latestPhoto = photos.at(-1)?.url ?? ''
+  const latestPhoto = photos[0]?.url ?? ''
 
   const isAbnormal = batch.healthStatus === 'ABNORMAL'
   const isCompleted = batch.currentStage === 'COMPLETED'

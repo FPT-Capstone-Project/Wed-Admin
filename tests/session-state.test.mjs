@@ -167,7 +167,7 @@ test('cultivation photo timeline merges both sources, excludes blank URLs and re
     }]]]),
   })
   const batch = result.batches[0]
-  assert.deepEqual(batch.photos.map(photo => photo.url), ['spawn.jpg', 'early.jpg', 'late.jpg'])
+  assert.deepEqual(batch.photos.map(photo => photo.url), ['late.jpg', 'early.jpg', 'spawn.jpg'])
   assert.equal(batch.photos[1].timestamp, '2026-01-02T00:00:00Z')
   assert.equal(batch.photos[1].growthStage, 'PINNING')
   assert.match(batch.photos[1].caption, /TRAY-01/)

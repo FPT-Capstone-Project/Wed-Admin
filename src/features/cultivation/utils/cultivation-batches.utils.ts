@@ -186,7 +186,7 @@ export function buildCultivationPhotos(
     photos.push({
       ...photo,
       url: photo.url.trim(),
-      caption: [photo.caption, stageLabel, photo.trayCode].filter(Boolean).join(' ? '),
+      caption: [photo.caption, stageLabel, photo.trayCode].filter(Boolean).join(' · '),
     })
   }
   for (const inspection of spawnInspections) {
@@ -212,8 +212,8 @@ export function buildCultivationPhotos(
     }))
   }
   return photos.sort((left, right) => {
-    const leftTime = left.timestamp ? Date.parse(left.timestamp) : Infinity
-    const rightTime = right.timestamp ? Date.parse(right.timestamp) : Infinity
-    return (leftTime - rightTime) || left.id.localeCompare(right.id)
+    const leftTime = left.timestamp ? Date.parse(left.timestamp) : -Infinity
+    const rightTime = right.timestamp ? Date.parse(right.timestamp) : -Infinity
+    return (rightTime - leftTime) || right.id.localeCompare(left.id)
   })
 }

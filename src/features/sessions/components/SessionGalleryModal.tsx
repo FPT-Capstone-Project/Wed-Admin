@@ -1,7 +1,7 @@
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Button,Empty,Modal,Segmented,Spin,Typography } from 'antd'
 import dayjs from 'dayjs'
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect,useMemo,useRef,useState } from 'react'
 import { MetadataBadge,StatusBadge } from '../../../shared/ui'
 import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
 import { GrowthSnapshotThumbnail } from '../../cultivation/components/GrowthSnapshotThumbnail'
@@ -31,17 +31,7 @@ const PHASE_LABELS: Record<SessionGalleryPhase, string> = {
   TRAY: 'Trên khay',
 }
 
-/**
- * Modal thư viện ảnh tổng hợp của 1 phiên — **read-only**.
- *
- * ⚠ Nguồn ảnh = **2 endpoint** (BE chưa có endpoint gộp sẵn):
- *   - `GET /api/farm/sessions/{id}/spawn-inspections` (giai đoạn 1).
- *   - `GET /api/cultivation-sessions/{id}/daily-inspections` (giai đoạn 2).
- *   Xem `features/sessions/hooks/useSessionGallery.ts`.
- *
- * ⚠ Ảnh sắp xếp **tăng dần theo thời gian** ⇒ lướt từ lúc nhận phôi ủ tơ
- *   tới khi thu hoạch — đúng thứ tự vòng đời.
- */
+/** Read-only gallery, newest photos first, matching the preview grid. */
 export function SessionGalleryModal({
   open,
   onCancel,
@@ -56,6 +46,7 @@ export function SessionGalleryModal({
   const [phaseFilter, setPhaseFilter] = useState<SessionGalleryPhase | 'ALL'>(
     'ALL',
   )
+  const viewerRef = useRef<HTMLDivElement>(null)
 
   /**
    * Ảnh sau khi áp bộ lọc giai đoạn.
@@ -162,10 +153,10 @@ export function SessionGalleryModal({
         <Empty description="Chưa có ảnh kiểm tra nào trong giai đoạn này." />
       ) : (
         <>
-          <div className="batch-daily-viewer">
+          <div className="batch-daily-viewer" ref={viewerRef}>
             <GrowthSnapshotThumbnail
               src={activePhoto?.url ?? ''}
-              alt={`Ảnh kiểm tra ${safeIndex + 1}`}
+              alt={`Ảnh kiểm tra ${visiblePhotos.length - safeIndex}`}
               loading="eager"
               className="batch-daily-main-image"
             />
@@ -196,7 +187,7 @@ export function SessionGalleryModal({
               }}
             >
               <strong>
-                Ảnh {safeIndex + 1} / {visiblePhotos.length}
+                Ảnh {visiblePhotos.length - safeIndex} / {visiblePhotos.length}
                 {activePhoto?.takenAt
                   ? ` — ${dayjs(activePhoto.takenAt).format('DD/MM/YYYY HH:mm')}`
                   : ''}
@@ -235,8 +226,13 @@ export function SessionGalleryModal({
                 type="button"
                 role="listitem"
                 className={`batch-daily-thumb ${index === safeIndex ? 'is-active' : ''}`}
-                onClick={() => setActiveIndex(index)}
-                aria-label={`Ảnh kiểm tra ${index + 1}`}
+                onClick={() => {
+                  setActiveIndex(index)
+                  requestAnimationFrame(() =>
+                    viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                  )
+                }}
+                aria-label={`Ảnh kiểm tra ${visiblePhotos.length - index}`}
                 aria-pressed={index === safeIndex}
                 title={
                   photo.takenAt
@@ -246,11 +242,11 @@ export function SessionGalleryModal({
               >
                 <GrowthSnapshotThumbnail
                   src={photo.url}
-                  alt={`Ảnh kiểm tra ${index + 1}`}
+                  alt={`Ảnh kiểm tra ${visiblePhotos.length - index}`}
                 />
                 <span className="batch-daily-thumb-label">
                   <strong>
-                    {photo.phase === 'SPAWN' ? 'Phôi' : 'Khay'}
+                    Ảnh {visiblePhotos.length - index}
                   </strong>
                   <small>
                     {photo.takenAt
