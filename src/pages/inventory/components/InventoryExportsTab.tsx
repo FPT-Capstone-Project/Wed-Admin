@@ -10,7 +10,7 @@ import { InventoryMushroomCell } from './InventoryMushroomCell'
 
 export function InventoryExportsTab({ filters, mushroomImages }: { filters: Pick<ExportQuery, 'mushroomTypeId' | 'fromDate' | 'toDate'>; mushroomImages: ReadonlyMap<number, string | null> }) {
   const [page, setPage] = useState(1)
-  const query = useInventoryExports({ ...filters, page, limit: 20 })
+  const query = useInventoryExports({ ...filters, page, limit: 10 })
   const columns: ColumnsType<ExportTransaction> = [
     { title: 'Mã giao dịch', dataIndex: 'transaction_id', render: value => `#${value}` },
     { title: 'Giống nấm', key: 'name', render: (_, row) => <InventoryMushroomCell id={row.mushroom_type_id} name={row.mushroom_name} imageUrl={mushroomImages.get(row.mushroom_type_id)} sessionId={row.session_id} /> },
@@ -19,5 +19,5 @@ export function InventoryExportsTab({ filters, mushroomImages }: { filters: Pick
     { title: 'Ghi chú', dataIndex: 'notes', render: value => value?.trim() || '—' },
     { title: 'Thời điểm xuất', dataIndex: 'created_at', render: value => formatDate(value, 'ddd HH:mm DD/MM/YYYY') },
   ]
-  return query.isError ? <LoadErrorAlert error={query.error} resource="lịch sử xuất kho" onRetry={query.refetch} /> : <DataTable columns={columns} dataSource={query.data?.data} rowKey="transaction_id" loading={query.isLoading} isFetching={query.isFetching} scrollX={null} emptyTitle="Chưa có giao dịch xuất kho" emptyDescription="Không có giao dịch phù hợp bộ lọc hiện tại." pagination={{ current: page, pageSize: 20, total: query.data?.pagination.total ?? 0, showSizeChanger: false, onChange: setPage }} />
+  return query.isError ? <LoadErrorAlert error={query.error} resource="lịch sử xuất kho" onRetry={query.refetch} /> : <DataTable columns={columns} dataSource={query.data?.data} rowKey="transaction_id" loading={query.isLoading} isFetching={query.isFetching} scrollX={null} emptyTitle="Chưa có giao dịch xuất kho" emptyDescription="Không có giao dịch phù hợp bộ lọc hiện tại." pagination={{ current: page, pageSize: 10, total: query.data?.pagination.total ?? 0, showSizeChanger: false, onChange: setPage }} />
 }

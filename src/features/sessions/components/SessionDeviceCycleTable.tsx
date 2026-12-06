@@ -52,7 +52,7 @@ function fmtDateTime(value: string | null | undefined): string {
 }
 
 /** Số chu kỳ hiển thị mỗi trang. */
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 export interface SessionDeviceCycleTableProps {
   cycles: SessionDeviceCycle[]

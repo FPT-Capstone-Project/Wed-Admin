@@ -1,5 +1,7 @@
+import { GalleryFilters } from '../../../shared/ui/GalleryFilters'
+import { buildGalleryFilters, galleryGroup } from '../../../shared/utils/gallery-filters'
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
-import { Button,Empty,Modal,Segmented,Spin,Typography } from 'antd'
+import { Button,Empty,Modal,Spin,Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect,useMemo,useRef,useState } from 'react'
 import { MetadataBadge,StatusBadge } from '../../../shared/ui'
@@ -9,7 +11,6 @@ import type {
 SessionGalleryPhase,
 SessionGalleryPhoto,
 } from '../types/session-gallery.types'
-import { filterGalleryByPhase } from '../utils/session-gallery.utils'
 
 interface SessionGalleryModalProps {
   open: boolean
@@ -23,6 +24,7 @@ interface SessionGalleryModalProps {
   onRetry: () => void
   /** Tiêu đề phụ — ví dụ mã phiên. */
   contextLabel?: string
+  initialGroup?: string
 }
 
 /** Nhãn giai đoạn hiển thị cho người dùng. */
@@ -41,11 +43,10 @@ export function SessionGalleryModal({
   error,
   onRetry,
   contextLabel,
+  initialGroup = 'all',
 }: SessionGalleryModalProps) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [phaseFilter, setPhaseFilter] = useState<SessionGalleryPhase | 'ALL'>(
-    'ALL',
-  )
+  const [phaseFilter, setPhaseFilter] = useState(initialGroup)
   const viewerRef = useRef<HTMLDivElement>(null)
 
   /**
@@ -55,7 +56,7 @@ export function SessionGalleryModal({
    *   về mặt tham chiếu khi dữ liệu không đổi.
    */
   const visiblePhotos = useMemo(
-    () => filterGalleryByPhase(photos, phaseFilter),
+    () => photos.filter(photo => phaseFilter === 'all' || galleryGroup(photo.trayLabel) === phaseFilter),
     [photos, phaseFilter],
   )
 
@@ -99,15 +100,7 @@ export function SessionGalleryModal({
     return () => window.removeEventListener('keydown', handleKey)
   }, [open, visiblePhotos.length])
 
-  const phaseOptions = useMemo(
-    () =>
-      [
-        { label: `Tất cả (${stats.total})`, value: 'ALL' },
-        { label: `Ủ phôi (${stats.spawnCount})`, value: 'SPAWN' },
-        { label: `Trên khay (${stats.trayCount})`, value: 'TRAY' },
-      ] as const,
-    [stats.total, stats.spawnCount, stats.trayCount],
-  )
+  const phaseOptions = buildGalleryFilters(photos.map(photo => galleryGroup(photo.trayLabel)))
 
   return (
     <Modal
@@ -135,12 +128,7 @@ export function SessionGalleryModal({
             · {stats.total} ảnh từ {stats.inspectionCount} lần kiểm tra
           </Typography.Text>
         </div>
-        <Segmented
-          size="small"
-          options={phaseOptions as unknown as { label: string; value: string }[]}
-          value={phaseFilter}
-          onChange={(value) => setPhaseFilter(value as SessionGalleryPhase | 'ALL')}
-        />
+        <GalleryFilters options={phaseOptions} value={phaseFilter} onChange={setPhaseFilter} />
       </div>
 
       {error ? (
@@ -253,6 +241,7 @@ export function SessionGalleryModal({
                       ? dayjs(photo.takenAt).format('DD/MM')
                       : '—'}
                   </small>
+                  <small style={{ overflowWrap: 'anywhere' }}>{photo.trayLabel || 'Phôi'}</small>
                 </span>
               </button>
             ))}

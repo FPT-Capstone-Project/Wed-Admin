@@ -406,9 +406,9 @@ export function OrderManagementPage() {
         emptyTitle="Chưa có đơn đặt nào"
         emptyDescription="Các đơn khách hàng đặt từ ứng dụng sẽ xuất hiện tại đây."
         pagination={{
-          pageSize: 20,
-          showSizeChanger: true,
-          showTotal: (total) => `${total} đơn`,
+          pageSize: 10,
+          showSizeChanger: false,
+          showTotal: (total) => `Tổng ${total} đơn`,
         }}
         scrollX={1090}
         tableLayout="fixed"

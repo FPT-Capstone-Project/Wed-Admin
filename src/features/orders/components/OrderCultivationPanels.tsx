@@ -31,9 +31,10 @@ export function OrderInspections({ id }: { id: number }) {
 function Photos({ id, orderId }: { id: number; orderId: number }) {
   const gallery = useSessionGallery(id, true)
   const [open, setOpen] = useState(false)
+  const [galleryGroup, setGalleryGroup] = useState('all')
   return <Flex vertical gap={12}>
-    {gallery.isLoading ? <Skeleton active /> : gallery.isError ? <LoadErrorAlert error={gallery.error} resource="ảnh kiểm tra" onRetry={gallery.refetch} /> : gallery.photos.length ? <GalleryPhotoGrid photos={gallery.photos} onSelect={() => setOpen(true)} /> : <EmptyState title="Chưa có ảnh kiểm tra" />}
-    <SessionGalleryModal open={open} onCancel={() => setOpen(false)} photos={gallery.photos} stats={gallery.stats} isLoading={gallery.isLoading} error={gallery.error} onRetry={gallery.refetch} contextLabel={`Đơn hàng #${orderId}`} />
+    {gallery.isLoading ? <Skeleton active /> : gallery.isError ? <LoadErrorAlert error={gallery.error} resource="ảnh kiểm tra" onRetry={gallery.refetch} /> : gallery.photos.length ? <GalleryPhotoGrid photos={gallery.photos} onSelect={(_, group) => { setGalleryGroup(group); setOpen(true) }} /> : <EmptyState title="Chưa có ảnh kiểm tra" />}
+    <SessionGalleryModal key={`${id}-${galleryGroup}-${open}`} initialGroup={galleryGroup} open={open} onCancel={() => setOpen(false)} photos={gallery.photos} stats={gallery.stats} isLoading={gallery.isLoading} error={gallery.error} onRetry={gallery.refetch} contextLabel={`Đơn hàng #${orderId}`} />
   </Flex>
 }
 export function OrderMedia({ session, orderId }: { session: AdminCultivationSessionDto; orderId: number }) {

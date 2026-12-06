@@ -214,9 +214,8 @@ export function HarvestRequestManagementPage() {
             tableLayout="fixed"
             pagination={{
               hideOnSinglePage: false,
-              pageSize: 20,
-              showSizeChanger: true,
-              pageSizeOptions: ['10', '20', '50'],
+              pageSize: 10,
+              showSizeChanger: false,
               showTotal: (total) => `Tổng ${total} lượt`,
             }}
             emptyTitle="Chưa có phiếu giao nhận nào"

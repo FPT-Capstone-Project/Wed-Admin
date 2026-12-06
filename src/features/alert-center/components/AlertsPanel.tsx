@@ -331,7 +331,7 @@ export function AlertsPanel({
         <DataTable<OperationalAlert>
           rowKey="id"
           dataSource={filteredAlerts}
-          pagination={{ pageSize: 20, showSizeChanger: false }}
+          pagination={{ pageSize: 10, showSizeChanger: false }}
           scrollX={900}
           loading={false}
           rowClassName={(alert) =>

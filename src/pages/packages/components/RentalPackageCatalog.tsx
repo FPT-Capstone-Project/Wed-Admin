@@ -375,7 +375,7 @@ export function RentalPackageCatalog({
           rowKey="package_id"
           loading={isLoading}
           isFetching={isFetching}
-          pagination={false}
+          pagination={{}}
           scrollX={960}
           size="small"
           tableLayout="fixed"

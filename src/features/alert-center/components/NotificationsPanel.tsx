@@ -339,9 +339,8 @@ export function NotificationsPanel({
           loading={false}
           scrollX={860}
           pagination={{
-            pageSize: 20,
-            showSizeChanger: true,
-            pageSizeOptions: ['10', '20', '50', '100'],
+            pageSize: 10,
+            showSizeChanger: false,
             showTotal: (total) => `Tổng ${total} thông báo`,
           }}
           columns={[

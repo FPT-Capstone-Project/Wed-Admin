@@ -339,7 +339,7 @@ export function MushroomVarietyCatalog({
           columns={columns}
           rowKey="mushroom_type_id"
           loading={isLoading}
-          pagination={false}
+          pagination={{}}
           scrollX={900}
           size="small"
         />

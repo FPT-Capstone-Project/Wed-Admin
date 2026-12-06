@@ -34,7 +34,7 @@ const HEALTH_OPTIONS: Array<{ value: SpawnHealthFilter; label: string }> = [
   { value: 'UNKNOWN', label: 'Chưa kiểm tra' },
 ]
 
-const PAGE_SIZE = 4
+const PAGE_SIZE = 10
 
 /**
  * Trang Sinh trưởng & Thu hoạch — **100% READ-ONLY**.
@@ -216,14 +216,16 @@ export function CultivationManagementPage() {
         </Flex>
       )}
 
-      {filteredBatches.length > PAGE_SIZE && (
+      {(
         <Flex justify="flex-end" style={{ marginTop: 20 }}>
           <Pagination
             current={visiblePage}
             pageSize={PAGE_SIZE}
             total={filteredBatches.length}
             showSizeChanger={false}
-            showTotal={(total) => `${total} mẻ nấm`}
+            showQuickJumper={false}
+            hideOnSinglePage={false}
+            showTotal={(total) => `Tổng ${total} mẻ nấm`}
             onChange={setCurrentPage}
           />
         </Flex>

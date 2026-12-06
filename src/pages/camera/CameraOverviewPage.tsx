@@ -1,5 +1,5 @@
 import '../../styles/media-industrial.css'
-import { CameraRegistrationButton, CameraRowActions, LiveSessionManager } from '../../features/cameras/components/CameraAdministration'
+import { CameraRegistrationButton, CameraRowActions } from '../../features/cameras/components/CameraAdministration'
 import { Suspense, useMemo, useState } from 'react'
 import {
   CameraOutlined,
@@ -155,14 +155,13 @@ function LiveCameraOverview() {
         title="Camera toàn cảnh"
         description="Góc nhìn chính diện bao quét toàn bộ bốn tầng kệ"
         actions={
-          <Space size={8} wrap>
-            <CameraRegistrationButton /><LiveSessionManager />
+          <Space size={8} wrap align="center">
+            <CameraRegistrationButton />
             <ActionButton
               icon={<ReloadOutlined />}
               label="Tải lại"
               description="Tải lại danh sách camera từ máy chủ."
               variant="default"
-              size="small"
               loading={isFetching && !isLoading}
               onClick={() => void refetch()}
             />

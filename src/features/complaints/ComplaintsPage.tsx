@@ -23,7 +23,7 @@ export function ComplaintsPage() {
   const usersQuery = useUsers({}, { enabled: isAdmin, staleTime: 60_000 })
   const users = usersQuery.data ?? []
   const usersById = useMemo(() => new Map(usersQuery.data?.map(user => [user.user_id, user])), [usersQuery.data])
-  const list = useComplaints({ page, pageSize: 20, status, ...(!isAdmin && queue ? { queue } : {}) }, false)
+  const list = useComplaints({ page, pageSize: 10, status, ...(!isAdmin && queue ? { queue } : {}) }, false)
   const summary = useComplaintSummary()
   const filtered = useMemo(() => {
     const term = search.toLocaleLowerCase('vi-VN').replace(/^#/, '')
@@ -72,7 +72,7 @@ export function ComplaintsPage() {
     {activeQuery.isError ? <LoadErrorAlert error={activeQuery.error} resource="danh sách khiếu nại" onRetry={activeQuery.refetch} /> : <DataTable<Complaint>
       rowKey="complaint_id" dataSource={data} loading={activeQuery.isLoading} isFetching={activeQuery.isFetching} scrollX={null} tableLayout="fixed"
       onRow={row => ({ onClick: () => setSelected(row.complaint_id), style: { cursor: 'pointer' } })}
-      emptyTitle="Chưa có khiếu nại phù hợp" pagination={{ current: page, pageSize: 20, total, showSizeChanger: false, onChange: setPage }}
+      emptyTitle="Chưa có khiếu nại phù hợp" pagination={{ current: page, pageSize: 10, total, showSizeChanger: false, onChange: setPage }}
       columns={[
         { title: 'Mã khiếu nại', key: 'id', width: 130, render: (_, row) => <><Typography.Text strong>#{row.complaint_id}</Typography.Text><div>Đơn #{row.order_id}</div></> },
         { title: 'Khách hàng', key: 'customer', width: 235, render: (_, row) => { const customer = usersById.get(row.customer_id); return <Flex vertical gap={2} style={{ minWidth: 0 }}><Typography.Text strong ellipsis={{ tooltip: true }}>{customer?.full_name || `Khách hàng #${row.customer_id}`}</Typography.Text>{customer ? <><Typography.Text type="secondary" ellipsis={{ tooltip: customer.email }} style={{ whiteSpace: 'nowrap' }}>{customer.email}</Typography.Text><Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>{customer.phone || 'Chưa ghi nhận SĐT'}</Typography.Text></> : null}</Flex> } },

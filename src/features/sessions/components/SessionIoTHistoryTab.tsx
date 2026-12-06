@@ -348,7 +348,7 @@ export function SessionIoTHistoryTab({
 
   // ─── Cảm biến (bảng — phân trang client-side trên lô bản ghi đã lọc) ──
   const [sensorPage, setSensorPage] = useState(1)
-  const [sensorPageSize, setSensorPageSize] = useState(20)
+  const sensorPageSize = 10
 
   // ─── Lệnh thiết bị (nhật ký theo tầng — lọc client-side) ─────────────
   const sessionWindow = useMemo(() => {
@@ -673,15 +673,9 @@ export function SessionIoTHistoryTab({
                *     khớp với hộp "Chỉ số môi trường mới nhất".
                */
               total: records.length,
-              showSizeChanger: true,
-              pageSizeOptions: ['10', '20', '50', '100'],
+              showSizeChanger: false,
               showTotal: (total) => `Tổng ${total} bản ghi`,
-              onChange: (nextPage, nextPageSize) => {
-                setSensorPage(
-                  nextPageSize !== sensorPageSize ? 1 : nextPage,
-                )
-                setSensorPageSize(nextPageSize)
-              },
+              onChange: setSensorPage,
             }}
             scroll={{ x: 720 }}
             emptyTitle="Chưa có dữ liệu cảm biến"

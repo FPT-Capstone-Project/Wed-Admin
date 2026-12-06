@@ -13,7 +13,7 @@ import { ISSUE_STATUSES, type IssueQuery, type Issue } from '../api/issues.api'
 import { useIssues } from '../api/issues.queries'
 import { IssueDetailDrawer } from '../../../app/router/lazy-modals'
 export function IssueManagementPage() {
-  const [filters, setFilters] = useState<IssueQuery>({ page: 1, pageSize: 20 })
+  const [filters, setFilters] = useState<IssueQuery>({ page: 1, pageSize: 10 })
   const [selected, setSelected] = useState<number | null>(null)
   const query = useIssues(filters)
   return <div><PageHeader title="Sự cố & Bệnh hại" description="Giám sát sự cố, theo dõi tư vấn chuyên gia và lịch sử xử lý." actions={<Button onClick={() => void query.refetch()} loading={query.isFetching}>Tải lại</Button>} />
@@ -22,7 +22,7 @@ export function IssueManagementPage() {
       <Select aria-label="Mức độ nghiêm trọng" placeholder="Mức độ nghiêm trọng" allowClear style={{ width: 200 }} options={['HIGH', 'MEDIUM', 'LOW'].map(value => ({ value, label: statusLabel(ISSUE_SEVERITY_DICTIONARY, value) }))} onChange={severity => setFilters({ ...filters, severity, page: 1 })} />
     </Flex>
     <QueryFeedback query={query} />
-    {!query.isError && <DataTable<Issue> size="small" rowKey="issue_id" loading={query.isLoading} dataSource={query.data?.data} scroll={{ x: 950 }} emptyTitle="Không có sự cố phù hợp bộ lọc" emptyDescription="Thử thay đổi bộ lọc để xem các sự cố khác." pagination={{ hideOnSinglePage: false, current: filters.page, pageSize: filters.pageSize, total: query.data?.pagination.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: (page, pageSize) => setFilters({ ...filters, page: pageSize !== filters.pageSize ? 1 : page, pageSize }) }} columns={[
+    {!query.isError && <DataTable<Issue> size="small" rowKey="issue_id" loading={query.isLoading} dataSource={query.data?.data} scroll={{ x: 950 }} emptyTitle="Không có sự cố phù hợp bộ lọc" emptyDescription="Thử thay đổi bộ lọc để xem các sự cố khác." pagination={{ hideOnSinglePage: false, current: filters.page, pageSize: filters.pageSize, total: query.data?.pagination.total, showSizeChanger: false, onChange: page => setFilters({ ...filters, page, pageSize: 10 }) }} columns={[
       { title: 'Mã ca', dataIndex: 'issue_id', render: value => <code>{value}</code> },
       { title: 'Tên sự cố', dataIndex: 'title' },
       { title: 'Mức độ', dataIndex: 'severity', render: (value: Issue['severity']) => <StatusBadge {...presentStatus(ISSUE_SEVERITY_DICTIONARY, value)} /> },

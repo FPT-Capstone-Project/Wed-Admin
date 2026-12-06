@@ -39,7 +39,7 @@ import { ActionButton, MetadataBadge, StatCard, StatGrid, StatusBadge, DataTable
 import { UserDetailDrawer } from '../../app/router/lazy-modals'
 import { resolveApiErrorMessage } from '../../shared/api/error-mapper'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 export function UserManagementPage() {
   const [searchText, setSearchText] = useState('')
@@ -347,7 +347,7 @@ export function UserManagementPage() {
             pageSize: PAGE_SIZE,
             total: filteredUsers.length,
             showSizeChanger: false,
-            showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
+            showTotal: (total) => `Tổng ${total} tài khoản`,
             onChange: setCurrentPage,
           }}
           scrollX={960}

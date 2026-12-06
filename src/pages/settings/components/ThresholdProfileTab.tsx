@@ -228,7 +228,7 @@ export function ThresholdProfileTab({
           columns={columns}
           dataSource={visibleProfiles}
           loading={isLoading}
-          pagination={false}
+          pagination={{}}
           scrollX={980}
           emptyTitle="Không có hồ sơ phù hợp"
         />

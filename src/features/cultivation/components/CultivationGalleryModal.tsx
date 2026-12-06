@@ -1,3 +1,5 @@
+import { GalleryFilters } from '../../../shared/ui/GalleryFilters'
+import { buildGalleryFilters, galleryGroup } from '../../../shared/utils/gallery-filters'
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Button,Empty,Modal,Typography } from 'antd'
 import dayjs from 'dayjs'
@@ -23,7 +25,10 @@ export function CultivationGalleryModal({
   open,
   onCancel,
 }: CultivationGalleryModalProps) {
-  const photos = batch?.photos ?? []
+  const allPhotos = batch?.photos ?? []
+  const [groupFilter, setGroupFilter] = useState('all')
+  const photos = allPhotos.filter(photo => groupFilter === 'all' || galleryGroup(photo.trayCode) === groupFilter)
+  const filterOptions = buildGalleryFilters(allPhotos.map(photo => galleryGroup(photo.trayCode)))
   const viewerRef = useRef<HTMLDivElement>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
@@ -35,7 +40,10 @@ export function CultivationGalleryModal({
   const [prevState, setPrevState] = useState({ open, batchId })
   if (prevState.open !== open || prevState.batchId !== batchId) {
     setPrevState({ open, batchId })
-    if (open) setActiveIndex(0)
+    if (open) {
+      setActiveIndex(0)
+      setGroupFilter('all')
+    }
   }
 
   useEffect(() => {
@@ -52,7 +60,8 @@ export function CultivationGalleryModal({
     return () => window.removeEventListener('keydown', handleKey)
   }, [open, photos.length])
 
-  const activePhoto = photos[activeIndex]
+  const safeIndex = Math.min(activeIndex, Math.max(0, photos.length - 1))
+  const activePhoto = photos[safeIndex]
 
   return (
     <Modal
@@ -87,6 +96,7 @@ export function CultivationGalleryModal({
         </div>
       )}
 
+      <GalleryFilters options={filterOptions} value={groupFilter} onChange={value => { setGroupFilter(value); setActiveIndex(0) }} />
       {photos.length === 0 ? (
         <Empty description="Chưa có ảnh kiểm tra phôi cho mẻ này." />
       ) : (
@@ -95,7 +105,7 @@ export function CultivationGalleryModal({
             <GrowthSnapshotThumbnail
               key={activePhoto?.id}
               src={activePhoto?.url ?? ''}
-              alt={`Ảnh kiểm tra phôi ${photos.length - activeIndex}`}
+              alt={`Ảnh kiểm tra phôi ${photos.length - safeIndex}`}
               loading="eager"
               className="batch-daily-main-image"
             />
@@ -103,7 +113,7 @@ export function CultivationGalleryModal({
             <div className="batch-daily-viewer-label">
               <MetadataBadge label={activePhoto?.caption ?? ''} />
               <strong>
-                Ảnh {photos.length - activeIndex} / {photos.length}
+                Ảnh {photos.length - safeIndex} / {photos.length}
                 {activePhoto?.timestamp
                   ? ` — ${dayjs(activePhoto.timestamp).format('DD/MM/YYYY HH:mm')}`
                   : ''}
@@ -114,7 +124,7 @@ export function CultivationGalleryModal({
               type="text"
               className="batch-daily-nav batch-daily-nav--prev"
               icon={<LeftOutlined />}
-              disabled={activeIndex === 0}
+              disabled={safeIndex === 0}
               onClick={() => setActiveIndex((index) => Math.max(0, index - 1))}
               aria-label="Ảnh trước"
             />
@@ -122,7 +132,7 @@ export function CultivationGalleryModal({
               type="text"
               className="batch-daily-nav batch-daily-nav--next"
               icon={<RightOutlined />}
-              disabled={activeIndex >= photos.length - 1}
+              disabled={safeIndex >= photos.length - 1}
               onClick={() =>
                 setActiveIndex((index) => Math.min(photos.length - 1, index + 1))
               }
@@ -140,7 +150,7 @@ export function CultivationGalleryModal({
                 key={photo.id}
                 type="button"
                 role="listitem"
-                className={`batch-daily-thumb ${index === activeIndex ? 'is-active' : ''}`}
+                className={`batch-daily-thumb ${index === safeIndex ? 'is-active' : ''}`}
                 onClick={() => {
                   setActiveIndex(index)
                   requestAnimationFrame(() =>
@@ -148,7 +158,7 @@ export function CultivationGalleryModal({
                   )
                 }}
                 aria-label={`Ảnh kiểm tra phôi ${photos.length - index}`}
-                aria-pressed={index === activeIndex}
+                aria-pressed={index === safeIndex}
               >
                 <GrowthSnapshotThumbnail
                   src={photo.url}
@@ -161,6 +171,7 @@ export function CultivationGalleryModal({
                       ? dayjs(photo.timestamp).format('DD/MM')
                       : '—'}
                   </small>
+                  <small style={{ overflowWrap: 'anywhere' }}>{photo.trayCode || 'Phôi'}</small>
                 </span>
               </button>
             ))}

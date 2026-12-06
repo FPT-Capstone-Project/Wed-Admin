@@ -46,7 +46,7 @@ export interface DataTableProps<T> {
    *   biến động rất khác nhau. Kết hợp `tableLayout="auto"`.
    */
   scrollX?: number | 'max-content' | null
-  /** Phân trang (mặc định tắt — nhiều bảng dùng "Xem thêm"). */
+  /** Phân trang cố định 10 dòng; truyền false cho bảng tóm tắt không phân trang. */
   pagination?: TableProps<T>['pagination']
   size?: TableProps<T>['size']
   /**
@@ -91,7 +91,7 @@ export function DataTable<T extends object>({
   emptyAction,
   onRetry,
   scrollX = 900,
-  pagination = false,
+  pagination = {},
   size = 'small',
   tableLayout,
   className,
@@ -177,9 +177,13 @@ export function DataTable<T extends object>({
         pagination={pagination === false ? false : {
           size: 'small',
           responsive: true,
-          showSizeChanger: false,
-          hideOnSinglePage: true,
+          showTotal: (total) => `Tổng ${total} bản ghi`,
           ...pagination,
+          pageSize: 10,
+          showSizeChanger: false,
+          showQuickJumper: false,
+          hideOnSinglePage: false,
+          placement: ['bottomEnd'],
         }}
         scroll={
           scrollX == null

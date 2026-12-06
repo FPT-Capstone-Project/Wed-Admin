@@ -1,3 +1,6 @@
+import { GalleryFilters } from '../../../shared/ui/GalleryFilters'
+import { buildGalleryFilters, galleryGroup } from '../../../shared/utils/gallery-filters'
+import { useState } from 'react'
 import { Flex, Image, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { tokens } from '../../../app/theme/tokens'
@@ -6,7 +9,7 @@ import type { SessionGalleryPhoto } from '../types/session-gallery.types'
 interface GalleryPhotoGridProps {
   photos: readonly SessionGalleryPhoto[]
   /** Bấm vào ảnh — dùng để mở modal xem đầy đủ. */
-  onSelect?: (photo: SessionGalleryPhoto) => void
+  onSelect?: (photo: SessionGalleryPhoto, group: string) => void
 }
 
 /**
@@ -19,9 +22,14 @@ export function GalleryPhotoGrid({
   photos,
   onSelect,
 }: GalleryPhotoGridProps) {
+  const [group, setGroup] = useState('all')
+  const options = buildGalleryFilters(photos.map(photo => galleryGroup(photo.trayLabel)))
+  const visible = photos.filter(photo => group === 'all' || galleryGroup(photo.trayLabel) === group)
   return (
+    <div>
+    <GalleryFilters options={options} value={group} onChange={setGroup} />
     <Flex gap={8} wrap>
-      {photos.map((photo) => {
+      {visible.map((photo) => {
         const title = [
           photo.takenAt
             ? dayjs(photo.takenAt).format('DD/MM/YYYY HH:mm')
@@ -49,13 +57,13 @@ export function GalleryPhotoGrid({
             <span
               role={onSelect ? 'button' : undefined}
               tabIndex={onSelect ? 0 : undefined}
-              onClick={onSelect ? () => onSelect(photo) : undefined}
+              onClick={onSelect ? () => onSelect(photo, group) : undefined}
               onKeyDown={
                 onSelect
                   ? (event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault()
-                        onSelect(photo)
+                        onSelect(photo, group)
                       }
                     }
                   : undefined
@@ -69,10 +77,15 @@ export function GalleryPhotoGrid({
               }}
             >
               {content}
+              <span style={{ display: 'block', width: 84, padding: 4, fontSize: 11, overflowWrap: 'anywhere' }}>
+                <span style={{ display: 'block' }}>{photo.takenAt ? dayjs(photo.takenAt).format('DD/MM/YYYY') : '—'}</span>
+                {photo.trayLabel || 'Phôi'}
+              </span>
             </span>
           </Tooltip>
         )
       })}
     </Flex>
+    </div>
   )
 }

@@ -14,7 +14,7 @@ import { InventoryMushroomCell } from './InventoryMushroomCell'
 export function InventoryStockTab({ mushroomTypeId, onEdit, mushroomImages }: { mushroomTypeId?: number; onEdit: (item: Inventory) => void; mushroomImages: ReadonlyMap<number, string | null> }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const query = useInventory({ page, limit: 20, mushroomTypeId, search: search || undefined })
+  const query = useInventory({ page, limit: 10, mushroomTypeId, search: search || undefined })
   const mutation = useInventoryMutation()
   const { message } = App.useApp()
   async function remove(item: Inventory) {
@@ -39,6 +39,6 @@ export function InventoryStockTab({ mushroomTypeId, onEdit, mushroomImages }: { 
   ]
   return <>
     <Input.Search aria-label="Tìm theo tên giống nấm" placeholder="Tìm theo tên giống nấm" allowClear onSearch={value => { setSearch(value.trim()); setPage(1) }} style={{ maxWidth: 360, marginBottom: 16 }} />
-    {query.isError ? <LoadErrorAlert error={query.error} resource="tồn kho phôi" onRetry={query.refetch} /> : <DataTable columns={columns} dataSource={query.data?.data} rowKey="inventory_id" loading={query.isLoading} isFetching={query.isFetching} scrollX={null} emptyTitle="Chưa có tồn kho phôi" emptyDescription="Nhập kho phôi hoặc thay đổi bộ lọc để xem dữ liệu." pagination={{ current: page, pageSize: 20, total: query.data?.pagination.total ?? 0, showSizeChanger: false, onChange: setPage }} />}
+    {query.isError ? <LoadErrorAlert error={query.error} resource="tồn kho phôi" onRetry={query.refetch} /> : <DataTable columns={columns} dataSource={query.data?.data} rowKey="inventory_id" loading={query.isLoading} isFetching={query.isFetching} scrollX={null} emptyTitle="Chưa có tồn kho phôi" emptyDescription="Nhập kho phôi hoặc thay đổi bộ lọc để xem dữ liệu." pagination={{ current: page, pageSize: 10, total: query.data?.pagination.total ?? 0, showSizeChanger: false, onChange: setPage }} />}
   </>
 }

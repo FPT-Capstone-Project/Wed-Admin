@@ -11,7 +11,7 @@ import './styles/design-system.css'
 
 function App() {
   return (
-    <ConfigProvider locale={viVN} theme={mcmsTheme}>
+    <ConfigProvider locale={viVN} theme={mcmsTheme} pagination={{ showSizeChanger: false }}>
       <AntdApp>
         <ErrorToastBridge />
         <QueryProvider>

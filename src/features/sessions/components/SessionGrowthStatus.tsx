@@ -26,7 +26,7 @@ export function SessionGrowthStatus({ sessionId, status }: { sessionId: number; 
       <Typography.Text>Giai đoạn đơn canh tác: {statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, data.sessionStage, 'Chưa ghi nhận')}</Typography.Text>
       <StatusBadge tone={sync?.isSynchronized ? 'ok' : 'muted'} label={sync?.isSynchronized === true ? 'Đã đồng bộ' : sync?.isSynchronized === false ? 'Chưa đồng bộ' : 'Chưa ghi nhận'} />
       <Typography.Text type="secondary">Đã cập nhật: {sync?.updatedTrays ?? '—'}/{sync?.totalTrays ?? '—'} khay · Nhóm cùng giai đoạn lớn nhất: {sync?.matchingTrays ?? '—'} khay</Typography.Text>
-      <DataTable size="small" rowKey="trayId" scrollX={null} tableLayout="fixed" dataSource={data.trays} pagination={{ pageSize: 10, hideOnSinglePage: true }} columns={[
+      <DataTable size="small" rowKey="trayId" scrollX={null} tableLayout="fixed" dataSource={data.trays} pagination={{ pageSize: 10, hideOnSinglePage: false }} columns={[
         { title: 'Khay', width: '28%', dataIndex: 'trayCode', render: value => <span style={{ overflowWrap: 'anywhere' }}>{value ?? 'Chưa ghi nhận'}</span> },
         { title: 'Trạng thái khay', width: '24%', dataIndex: 'trayStatus', render: value => <StatusBadge {...presentStatus(CULTIVATION_TRAY_STATUS_DICTIONARY, value)} /> },
         { title: 'Sinh trưởng', width: '24%', dataIndex: 'growthStatus', render: value => statusLabel(SESSION_GROWTH_STAGE_DICTIONARY, value, 'Chưa ghi nhận') },
