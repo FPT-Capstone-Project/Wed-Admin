@@ -250,6 +250,14 @@
   min-width: 24px;
 }
 
+.mcms-complaints-table .ant-table-content > table {
+  min-width: 970px;
+}
+
+.mcms-complaints-table .ant-table-cell-action {
+  min-width: 125px;
+}
+
 /* --- EmptyState -------------------------------------------------------- */
 
 .mcms-empty-state .ant-empty-description {

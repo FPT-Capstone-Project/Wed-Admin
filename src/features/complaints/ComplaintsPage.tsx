@@ -70,17 +70,18 @@ export function ComplaintsPage() {
     ]} onChange={value => { setQueue(value === 'ALL' ? undefined : value as ComplaintQuery['queue']); setPage(1) }} style={{ marginBottom: 12, maxWidth: '100%', overflowX: 'auto' }} />
     {(search || (isAdmin && queue)) && <Typography.Paragraph type="secondary">Bộ lọc hàng đợi của quản trị viên và tìm kiếm chỉ áp dụng trên trang hiện tại. Phân trang hiển thị tổng số bản ghi trước các bộ lọc này.</Typography.Paragraph>}
     {activeQuery.isError ? <LoadErrorAlert error={activeQuery.error} resource="danh sách khiếu nại" onRetry={activeQuery.refetch} /> : <DataTable<Complaint>
-      rowKey="complaint_id" dataSource={data} loading={activeQuery.isLoading} isFetching={activeQuery.isFetching} scrollX={null} tableLayout="fixed"
+      className="mcms-complaints-table"
+      rowKey="complaint_id" dataSource={data} loading={activeQuery.isLoading} isFetching={activeQuery.isFetching} scrollX="max-content" tableLayout="fixed"
       onRow={row => ({ onClick: () => setSelected(row.complaint_id), style: { cursor: 'pointer' } })}
       emptyTitle="Chưa có khiếu nại phù hợp" pagination={{ current: page, pageSize: 10, total, showSizeChanger: false, onChange: setPage }}
       columns={[
-        { title: 'Mã khiếu nại', key: 'id', width: 130, render: (_, row) => <><Typography.Text strong>#{row.complaint_id}</Typography.Text><div>Đơn #{row.order_id}</div></> },
-        { title: 'Khách hàng', key: 'customer', width: 235, render: (_, row) => { const customer = usersById.get(row.customer_id); return <Flex vertical gap={2} style={{ minWidth: 0 }}><Typography.Text strong ellipsis={{ tooltip: true }}>{customer?.full_name || `Khách hàng #${row.customer_id}`}</Typography.Text>{customer ? <><Typography.Text type="secondary" ellipsis={{ tooltip: customer.email }} style={{ whiteSpace: 'nowrap' }}>{customer.email}</Typography.Text><Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>{customer.phone || 'Chưa ghi nhận SĐT'}</Typography.Text></> : null}</Flex> } },
-        { title: 'Nội dung / Lý do', key: 'description', width: 250, ellipsis: true, render: (_, row) => <><Typography.Text strong>{row.complaint_type}</Typography.Text><Typography.Paragraph ellipsis={{ rows: 2, tooltip: row.description }} style={{ margin: 0 }}>{row.description}</Typography.Paragraph></> },
-        { title: 'Trạng thái', key: 'status', width: 175, render: (_, row) => <ComplaintStatusBadge status={row.status} /> },
-        { title: 'Người phụ trách', key: 'staff', width: 140, render: (_, row) => row.assigned_to ? usersById.get(row.assigned_to)?.full_name || `Nhân viên #${row.assigned_to}` : 'Chưa phân công' },
-        { title: 'Thời gian tạo', dataIndex: 'created_at', width: 140, render: complaintDate },
-        { title: 'Thao tác', key: 'action', width: 110, render: (_, row) => <Button type="link" size="small" onClick={event => { event.stopPropagation(); setSelected(row.complaint_id) }}>Xem chi tiết</Button> },
+        { title: 'Mã khiếu nại', key: 'id', width: 100, render: (_, row) => <><Typography.Text strong>#{row.complaint_id}</Typography.Text><div>Đơn #{row.order_id}</div></> },
+        { title: 'Khách hàng', key: 'customer', width: 165, render: (_, row) => { const customer = usersById.get(row.customer_id); return <Flex vertical gap={2} style={{ minWidth: 0 }}><Typography.Text strong ellipsis={{ tooltip: true }}>{customer?.full_name || `Khách hàng #${row.customer_id}`}</Typography.Text>{customer ? <><Typography.Text type="secondary" ellipsis={{ tooltip: customer.email }} style={{ whiteSpace: 'nowrap' }}>{customer.email}</Typography.Text><Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>{customer.phone || 'Chưa ghi nhận SĐT'}</Typography.Text></> : null}</Flex> } },
+        { title: 'Nội dung / Lý do', key: 'description', width: 190, ellipsis: true, render: (_, row) => <><Typography.Text strong>{row.complaint_type}</Typography.Text><Typography.Paragraph ellipsis={{ rows: 2, tooltip: row.description }} style={{ margin: 0 }}>{row.description}</Typography.Paragraph></> },
+        { title: 'Trạng thái', key: 'status', width: 145, render: (_, row) => <ComplaintStatusBadge status={row.status} /> },
+        { title: 'Người phụ trách', key: 'staff', width: 125, render: (_, row) => <Typography.Text ellipsis={{ tooltip: true }}>{row.assigned_to ? usersById.get(row.assigned_to)?.full_name || `Nhân viên #${row.assigned_to}` : 'Chưa phân công'}</Typography.Text> },
+        { title: 'Thời gian tạo', dataIndex: 'created_at', width: 120, render: complaintDate },
+        { title: 'Thao tác', key: 'action', width: 125, align: 'right', className: 'ant-table-cell-action', render: (_, row) => <Button type="link" size="small" onClick={event => { event.stopPropagation(); setSelected(row.complaint_id) }}>Xem chi tiết</Button> },
       ]}
     />}
     <ComplaintDetailDrawer id={selected} onClose={() => setSelected(null)} users={users} canListUsers={isAdmin} usersFailed={usersQuery.isError} />

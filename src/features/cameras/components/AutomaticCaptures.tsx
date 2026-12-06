@@ -106,13 +106,13 @@ export function AutomaticCaptures() {
       <Button onClick={() => void logs.refetch()} loading={logs.isFetching}>Tải lại lịch sử</Button>
     </Space>
     <Failure error={logs.error} />
-    <DataTable className="automatic-capture-table" scrollX={null} tableLayout="fixed" size="small" rowKey="log_id" loading={logs.isPending} isFetching={logs.isFetching} dataSource={logs.data?.data ?? []}
+    <DataTable className="automatic-capture-table" scrollX={805} tableLayout="fixed" size="small" rowKey="log_id" loading={logs.isPending} isFetching={logs.isFetching} dataSource={logs.data?.data ?? []}
       onRow={r => ({ onClick: () => setPanel({ type: 'log', id: r.log_id }) })}
       pagination={{ current: filters.page, pageSize: 10, total: logs.data?.pagination.total ?? 0, showSizeChanger: false, onChange: page => setFilters(f => ({ ...f, page })) }} columns={[
-        { title: 'Camera', width: '24%', dataIndex: 'camera_name' }, { title: 'Thời gian', width: '24%', render: (_, r) => formatDate(r.scheduled_at) },
-        { title: 'Trạng thái', width: '22%', render: (_, r) => stateBadge(r.status) },
-        { title: 'Khay thành công', width: '16%', render: (_, r) => `${r.success_trays ?? 0}/${r.total_trays ?? 0}` },
-        { title: 'Thao tác', width: '14%', render: (_, r) => <Button type="link" size="small" onClick={() => setPanel({ type: 'log', id: r.log_id })}>Xem chi tiết</Button> },
+        { title: 'Camera', width: 180, ellipsis: true, dataIndex: 'camera_name' }, { title: 'Thời gian', width: 180, render: (_, r) => formatDate(r.scheduled_at) },
+        { title: 'Trạng thái', width: 180, render: (_, r) => stateBadge(r.status) },
+        { title: 'Khay thành công', width: 140, render: (_, r) => `${r.success_trays ?? 0}/${r.total_trays ?? 0}` },
+        { title: 'Thao tác', width: 125, align: 'right', className: 'ant-table-cell-action', render: (_, r) => <Button type="link" size="small" onClick={() => setPanel({ type: 'log', id: r.log_id })}>Xem chi tiết</Button> },
       ]} />
     {panel?.type === 'config' && <ConfigEditor id={panel.id} close={() => setPanel(null)} />}
     {panel?.type === 'trays' && <TrayViewer id={panel.id} close={() => setPanel(null)} />}
