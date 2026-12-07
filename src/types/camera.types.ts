@@ -20,16 +20,14 @@ export interface Camera {
   /**
    * Tầng mà camera được gắn — BE mở rộng `cameras.floor_id`.
    *
-   * ⚠ Hiện tại BE **chưa** có cột này ⇒ luôn `null`. Logic map tầng ↔ camera
-   * (xem `pages/devices/utils/floor-camera.utils.ts`) dựa vào `roomId` +
-   * cấu hình tay, nên khi BE bổ sung field này chỉ cần đọc thêm, **không
-   * phải sửa UI**.
+   * Nullable: camera toàn cảnh có thể chỉ gắn với phòng.
    */
   floorId?: number | null
+  floorName?: string | null
   /**
    * Số thứ tự tầng trong phòng (`cultivation_floors.floor_number`).
    *
-   * ⚠ Cũng chưa có ở BE hiện tại ⇒ `null`. Xem `floorId`.
+   * Đọc từ tầng liên kết với camera.
    */
   floorNumber?: number | null
   /** HLS/RTSP tùy chọn do admin tự nhập; null nếu chưa cấu hình. */
@@ -48,6 +46,7 @@ export interface CameraListQuery {
 /** Body của `POST /api/cameras`. */
 export interface CreateCameraRequest {
   roomId: number
+  floorId?: number | null
   cameraCode: string
   cameraName: string
   streamUrl?: string | null

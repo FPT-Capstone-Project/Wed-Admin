@@ -56,10 +56,7 @@ function normalizeCamera(raw: unknown): Camera {
 
   // ── Liên kết tầng (BE mở rộng `cameras.floor_id`) ──────────────────────
   //
-  // ⚠ Hiện tại BE **chưa** có cột này ⇒ `floorId` luôn `null` và logic map
-  // tầng ↔ camera rơi về `roomId` + cấu hình tay (xem
-  // `pages/devices/utils/floor-camera.utils.ts`). Khi BE bổ sung, normalizer
-  // này tự đọc được → UI không phải sửa.
+  // Đọc liên kết tầng theo cả camelCase và snake_case.
   const floorId = pickNumber(obj, 'floorId', 'floor_id')
   const floorNumber = pickNumber(obj, 'floorNumber', 'floor_number')
 
@@ -74,6 +71,7 @@ function normalizeCamera(raw: unknown): Camera {
     cameraName: cameraName ?? '',
     roomId: roomId ?? null,
     floorId: floorId ?? null,
+    floorName: pickString(obj, 'floorName', 'floor_name'),
     floorNumber: floorNumber ?? null,
     streamUrl: streamUrl ?? null,
     status: isCameraStatus(status) ? status : 'INACTIVE',

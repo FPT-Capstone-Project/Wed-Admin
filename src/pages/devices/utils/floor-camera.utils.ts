@@ -164,7 +164,9 @@ export function resolveFloorCamera(
     }
   }
 
-  const roomCameras = camerasOfRoom(cameras, floor.room_id)
+  const roomCameras = camerasOfRoom(cameras, floor.room_id).filter(
+    camera => camera.floorId == null && camera.floorNumber == null,
+  )
 
   if (entry.cameraId !== undefined) {
     const explicit = roomCameras.find((camera) => camera.id === entry.cameraId)

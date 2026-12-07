@@ -11,6 +11,7 @@ import { AutomaticCaptures } from '../../features/cameras/components/AutomaticCa
 import type { TableColumnsType } from 'antd'
 import { CameraStreamModal } from '../../app/router/lazy-modals'
 import { useCameras } from '../../features/cameras/hooks/useCameras'
+import { cameraFloorLabel, useCameraFloorSelection } from '../../features/cameras/hooks/useCameraFloorSelection'
 import {
   CAMERA_STATUSES,
   type Camera,
@@ -19,6 +20,7 @@ import {
 import {
   ActionButton,
   DataTable,
+  MetadataBadge,
   PageHeader,
   StatCard,
   StatusBadge,
@@ -48,6 +50,7 @@ function LiveCameraOverview() {
   const { data: cameras = [], isLoading, isFetching, isError, error, refetch } =
     camerasQuery
 
+  const floorSelections = useCameraFloorSelection(state => state.selections)
   const columns = useMemo<TableColumnsType<Camera>>(
     () => [
       {
@@ -60,7 +63,7 @@ function LiveCameraOverview() {
         title: 'Tên camera',
         dataIndex: 'cameraName',
         key: 'cameraName',
-        width: 170,
+        width: 150,
         ellipsis: true,
         render: (name: string) => name || '—',
       },
@@ -68,7 +71,7 @@ function LiveCameraOverview() {
         title: 'Imou device ID',
         dataIndex: 'cameraCode',
         key: 'cameraCode',
-        width: 160,
+        width: 140,
         render: (code: string) => (
           <Typography.Text code style={{ fontSize: 12 }}>
             {code || '—'}
@@ -84,10 +87,18 @@ function LiveCameraOverview() {
           roomId ?? <Typography.Text type="secondary">—</Typography.Text>,
       },
       {
+        title: 'Tầng',
+        key: 'floor',
+        width: 100,
+        render: (_: unknown, camera: Camera) => {
+          return <MetadataBadge style={{ fontSize: 13, padding: '2px 8px' }} label={cameraFloorLabel(camera, floorSelections)} />
+        },
+      },
+      {
         title: 'Stream URL',
         dataIndex: 'streamUrl',
         key: 'streamUrl',
-        width: 180,
+        width: 120,
         ellipsis: true,
         render: (url: string | null) =>
           url ? (
@@ -132,7 +143,7 @@ function LiveCameraOverview() {
         ),
       },
     ],
-    [],
+    [floorSelections],
   )
 
   const statusCounts = useMemo(() => {
@@ -153,7 +164,7 @@ function LiveCameraOverview() {
     <div>
       <PageHeader
         title="Camera toàn cảnh"
-        description="Góc nhìn chính diện bao quét toàn bộ bốn tầng kệ"
+        description="Giám sát trực tiếp góc nhìn bao quát các tầng kệ nuôi trong phòng"
         actions={
           <Space size={8} wrap align="center">
             <CameraRegistrationButton />
