@@ -2,7 +2,6 @@ import type { paths } from '../../types/api-schema'
 
 export type ComplaintQuery = NonNullable<paths['/api/complaints']['get']['parameters']['query']>
 export type ComplaintStatus = NonNullable<ComplaintQuery['status']>
-export type AssignPayload = paths['/api/complaints/{id}/assign']['patch']['requestBody']['content']['application/json']
 export type StatusPayload = paths['/api/complaints/{id}/status']['patch']['requestBody']['content']['application/json']
 
 // GET response fields verified read-only against complaint.model.js/controller.js;
@@ -22,6 +21,9 @@ export interface Complaint {
   resolved_at: string | null
 }
 export interface ComplaintReply {
+  images?: unknown
+  attachments?: unknown
+  imageUrls?: unknown
   image_urls?: string[]
   media_url?: string | null
   sender_role?: string | null

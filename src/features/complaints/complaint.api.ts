@@ -1,6 +1,6 @@
 import { apiClient } from '../../shared/api/client'
 import { ensureObject } from '../../shared/api/response-normalizer'
-import type { AssignPayload, ComplaintDetail, ComplaintList, ComplaintQuery, StatusPayload } from './complaint.types'
+import type { ComplaintDetail, ComplaintList, ComplaintQuery, StatusPayload } from './complaint.types'
 import { STATUS_OPTIONS } from './complaint-status'
 
 export const complaintApi = {
@@ -13,14 +13,21 @@ export const complaintApi = {
   async detail(id: number, signal?: AbortSignal): Promise<ComplaintDetail> {
     const response = await apiClient.get<unknown>(`/api/complaints/${id}`, { signal, skipGlobalErrorToast: true })
     const data = ensureObject<ComplaintDetail>(response.data)
-    if (!data || data.complaint_id !== id || !Array.isArray(data.replies)) throw new Error('Dữ liệu chi tiết khiếu nại không đúng định dạng.')
-    return data
-  },
-  async assign(id: number, payload: AssignPayload) {
-    await apiClient.patch(`/api/complaints/${id}/assign`, payload, { skipGlobalErrorToast: true })
+    if (!data || data.complaint_id !== id) throw new Error('Dữ liệu chi tiết khiếu nại không đúng định dạng.')
+    return { ...data, replies: Array.isArray(data.replies) ? data.replies.filter(Boolean) : [], image_urls: Array.isArray(data.image_urls) ? data.image_urls.filter(url => typeof url === 'string') : [] }
   },
   async status(id: number, payload: StatusPayload) {
     await apiClient.patch(`/api/complaints/${id}/status`, payload, { skipGlobalErrorToast: true })
+  },
+  async reply(id: number, payload: { message: string; initialStatus: string }) {
+    await apiClient.post(`/api/complaints/${id}/replies`, { message: payload.message.trim() }, { skipGlobalErrorToast: true })
+    if (['PENDING', 'OPEN', 'NEW'].includes(payload.initialStatus)) {
+      try {
+        await complaintApi.status(id, { status: 'UNDER_REVIEW' })
+      } catch {
+        // The reply is persisted; a rejected transition must not prompt a duplicate send.
+      }
+    }
   },
 }
 
@@ -42,14 +49,4 @@ export async function fetchComplaintSearch(status: ComplaintQuery['status'], sig
     if (result.data.length < result.pageSize) break
   }
   return { data, incomplete: data.length < first.total }
-}
-
-/** Verify the server state before applying the assignment workflow fallback. */
-export async function assignComplaintForReview(id: number, payload: AssignPayload) {
-  await complaintApi.assign(id, payload)
-  if (payload.assignedTo == null) return
-  const updated = await complaintApi.detail(id)
-  if (updated.status === 'PENDING' && updated.assigned_to === payload.assignedTo) {
-    await complaintApi.status(id, { status: 'UNDER_REVIEW' })
-  }
 }

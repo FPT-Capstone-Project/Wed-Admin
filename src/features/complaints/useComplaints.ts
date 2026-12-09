@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import type { NotificationListResult } from '../notifications/types/notification.types'
 import { isFinalComplaint } from './complaint-status'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { assignComplaintForReview, complaintApi, fetchComplaintSearch, fetchComplaintSummary } from './complaint.api'
-import type { AssignPayload, ComplaintQuery, StatusPayload } from './complaint.types'
+import { complaintApi, fetchComplaintSearch, fetchComplaintSummary } from './complaint.api'
+import type { ComplaintQuery, StatusPayload } from './complaint.types'
 
 export const complaintKeys = {
   all: ['complaints'] as const,
@@ -25,13 +25,13 @@ export function useComplaintDetail(id: number | null) {
     refetchIntervalInBackground: false,
   })
 }
-type ComplaintAction = { kind: 'assign'; payload: AssignPayload } | { kind: 'status'; payload: StatusPayload }
+type ComplaintAction = { kind: 'reply'; payload: { message: string; initialStatus: string } } | { kind: 'status'; payload: StatusPayload }
 export function useComplaintAction(id: number) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (action: ComplaintAction) => {
       switch (action.kind) {
-        case 'assign': return assignComplaintForReview(id, action.payload)
+        case 'reply': return complaintApi.reply(id, action.payload)
         case 'status': return complaintApi.status(id, action.payload)
       }
     },
