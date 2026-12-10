@@ -25,7 +25,7 @@ export function useComplaintDetail(id: number | null) {
     refetchIntervalInBackground: false,
   })
 }
-type ComplaintAction = { kind: 'reply'; payload: { message: string; initialStatus: string } } | { kind: 'status'; payload: StatusPayload }
+type ComplaintAction = { kind: 'reply'; payload: { message: string } } | { kind: 'status'; payload: StatusPayload }
 export function useComplaintAction(id: number) {
   const client = useQueryClient()
   return useMutation({

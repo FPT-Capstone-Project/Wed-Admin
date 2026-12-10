@@ -1,5 +1,6 @@
-import { Card } from 'antd'
-import { useMemo } from 'react'
+import { Card, Tabs } from 'antd'
+import { useMemo, useState } from 'react'
+import { CultivationProgressConfigTab } from './components/CultivationProgressConfigTab'
 import { useAuthStore } from '../../features/auth/store/auth.store'
 import { useCustomerMushroomTypeIds } from '../../features/settings/hooks/useCustomerMushroomTypeIds'
 import { useThresholdProfiles } from '../../features/settings/hooks/useThresholdProfiles'
@@ -29,6 +30,7 @@ function normalizeRole(role: string | undefined) {
  *     khách đang đăng nhập → `items[].mushroom_type_id`).
  */
 export function SettingsPage() {
+  const [activeTab, setActiveTab] = useState('climate')
   const authUser = useAuthStore((state) => state.user)
 
   const role = normalizeRole(authUser?.role)
@@ -37,7 +39,7 @@ export function SettingsPage() {
   // Chỉ khách hàng mới bị giới hạn theo vụ thuê của mình.
   const customerMushroomTypeIds = useCustomerMushroomTypeIds(isCustomer)
 
-  const { data: profiles = [] } = useThresholdProfiles()
+  const { data: profiles = [] } = useThresholdProfiles({ enabled: activeTab === 'climate' })
 
   const visibleMushroomTypeIds = useMemo(
     () =>
@@ -57,10 +59,13 @@ export function SettingsPage() {
         }}
         styles={{ body: { padding: 20 } }}
       >
-        <ThresholdProfileTab
+        <Tabs activeKey={activeTab} onChange={setActiveTab} items={[
+          { key: 'climate', label: 'Cấu hình vi khí hậu', children: activeTab === 'climate' && <ThresholdProfileTab
           visibleMushroomTypeIds={visibleMushroomTypeIds}
           profileCount={profiles.length}
-        />
+        /> },
+          ...(role === 'ADMIN' ? [{ key: 'progress', label: 'Cấu hình tiến độ nấm', children: activeTab === 'progress' && <CultivationProgressConfigTab /> }] : []),
+        ]} />
       </Card>
     </div>
   )

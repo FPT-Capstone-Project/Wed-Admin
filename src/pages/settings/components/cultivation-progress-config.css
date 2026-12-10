@@ -1,0 +1,35 @@
+.progress-stage-header,
+.progress-stage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px 72px;
+  align-items: center;
+  gap: 16px;
+}
+.progress-stage-header {
+  padding: 8px 12px;
+  background: var(--mcms-surface-muted);
+  color: var(--mcms-text-muted);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.progress-stage-row { padding: 12px; border-bottom: 1px solid var(--mcms-border); }
+.progress-stage-identity { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.progress-stage-number {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mcms-border);
+  border-radius: 4px;
+  color: var(--mcms-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.progress-stage-row .ant-form-item { margin-bottom: 0; }
+@media (max-width: 575px) {
+  .progress-stage-header { display: none; }
+  .progress-stage-row { grid-template-columns: minmax(0, 1fr) 72px; gap: 12px; }
+  .progress-stage-identity { grid-column: 1 / -1; }
+  .progress-stage-input { margin-left: 40px; max-width: 160px; }
+}

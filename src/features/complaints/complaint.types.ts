@@ -10,6 +10,7 @@ export interface Complaint {
   complaint_id: number
   order_id: number
   customer_id: number
+  customer_name?: string
   complaint_type: string
   description: string
   image_urls: string[]

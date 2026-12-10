@@ -1,6 +1,6 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import type { CultivationFloorMapping, FloorEnvironmentResponse, IotMaster, IotSensorsResponse } from '../../types/iot'
-import type { IotMetadata, SensorUpdated, MasterStatusUpdated, SsrStateUpdated } from './socket-events'
+import type { AutoUpdated, IotMetadata, SensorUpdated, MasterStatusUpdated, SsrStateUpdated } from './socket-events'
 import { timestamp, updateEnvironment } from './environment-cache.ts'
 
 export class TelemetryOrder {
@@ -84,6 +84,11 @@ export function createIotRealtime(client: QueryClient) {
   }
   function schedule() { listen(); if (!timer) timer = setTimeout(flush, 100) }
   return {
+    auto: (event: AutoUpdated) => {
+      if (!event || !Number.isSafeInteger(event.floorId) || event.floorId <= 0 || !['RUNNING', 'STOPPED', 'FAULT'].includes(event.status)) return
+      void client.invalidateQueries({ predicate: query => query.queryKey[0] === 'iot' &&
+        ['auto-control-status', 'auto-control-logs', 'auto-control-config', 'auto-control-suggestions'].includes(String(query.queryKey[1])) && query.queryKey[2] === event.floorId })
+    },
     sensor: (e: SensorUpdated) => {
       if (!e || typeof e.masterId !== 'string' || !Number.isInteger(e.nodeId) || e.nodeId < 1 || e.nodeId > 247 || !Number.isInteger(e.sensorId) || e.sensorId < 1 || e.sensorId > 3 || typeof e.ok !== 'boolean') return
       if (e.ok && (!Number.isFinite(e.temperature) || e.temperature < -40 || e.temperature > 125 || !Number.isFinite(e.humidity) || e.humidity < 0 || e.humidity > 100)) return

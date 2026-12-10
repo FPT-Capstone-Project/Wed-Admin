@@ -13,6 +13,16 @@ export const COMPLAINT_STATUSES = {
 export const STATUS_OPTIONS = (Object.keys(COMPLAINT_STATUSES) as ComplaintStatus[]).map(value => ({ value, label: COMPLAINT_STATUSES[value].label }))
 export const isFinalComplaint = (status: ComplaintStatus) => status === 'RESOLVED' || status === 'REJECTED' || status === 'CLOSED'
 
+export function complaintTypeLabel(value: string): string {
+  const labels: Record<string, string> = {
+    QUALITY: 'Chất lượng nấm', PRODUCT_QUALITY: 'Chất lượng sản phẩm', POOR_QUALITY: 'Chất lượng không đạt',
+    DAMAGED: 'Sản phẩm hư hỏng', DAMAGED_PRODUCT: 'Sản phẩm hư hỏng', DELIVERY: 'Giao hàng', LATE_DELIVERY: 'Giao hàng chậm',
+    MISSING: 'Thiếu sản phẩm', MISSING_ITEMS: 'Thiếu sản phẩm', MISSING_QUANTITY: 'Thiếu số lượng', QUANTITY: 'Số lượng sản phẩm',
+    WRONG_ITEM: 'Giao sai sản phẩm', WRONG_PRODUCT: 'Giao sai sản phẩm', OTHER: 'Khác', HARVEST: 'Thu hoạch',
+  }
+  return labels[value.trim().toUpperCase()] ?? (/[À-ỹĐđ]/u.test(value) ? value : 'Khiếu nại đơn hàng')
+}
+
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })

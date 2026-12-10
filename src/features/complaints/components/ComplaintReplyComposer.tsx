@@ -22,7 +22,7 @@ export function ComplaintReplyComposer({ disabled, pending, onSubmit }: Props) {
     }
   }
   return <Flex vertical gap={10} style={{ marginTop: 16 }}>
-    {disabled && <Typography.Text type="secondary">Khiếu nại đã đóng. Mở lại để tiếp tục trao đổi.</Typography.Text>}
+    {disabled && <Typography.Text type="secondary">Khiếu nại đã kết thúc. Chỉ quản trị viên có thể mở lại để tiếp tục trao đổi.</Typography.Text>}
     <Input.TextArea aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn trao đổi với khách hàng" value={text} maxLength={10000} autoSize={{ minRows: 2, maxRows: 6 }} disabled={disabled || pending} onChange={event => setText(event.target.value)} onPressEnter={event => {
       if (!event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send() }
     }} />

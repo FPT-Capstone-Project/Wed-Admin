@@ -24,7 +24,7 @@ export function sessionQueryMatches(key: QueryKey, event: SessionUpdated): boole
     if (kind === 'spawn-inspections') return groups.includes('spawn') && resource === id
     return kind === 'sessions'
   }
-  if (root === 'session-inspections') return groups.includes('tray') && resource === id
+  if (root === 'session-inspections') return (groups.includes('tray') || event.growthSynchronized === true) && resource === id
   if (root === 'cultivation-batches') return true
   if (root === 'cultivation') return groups.some(g => g === 'growth' || g === 'harvest')
   // Events deliberately contain no orderId. Refresh active order views; hidden ones stay stale.

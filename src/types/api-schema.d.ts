@@ -465,6 +465,99 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/tray-spawn-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the global spawn count per tray */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current tray spawn configuration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Update the global spawn count per tray */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        spawnCountPerTray: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated tray spawn configuration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description spawnCountPerTray must be a positive integer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shipments": {
         parameters: {
             query?: never;
@@ -770,7 +863,7 @@ export interface paths {
         head?: never;
         /**
          * Update a shipment status for Admin and Farm Operators
-         * @description Cultivation deliveries become SHIPPED through the details endpoint and DELIVERED through customer confirmation. Staff can use this endpoint for supported cancellation or return transitions.
+         * @description Cultivation deliveries become SHIPPED through the details endpoint and DELIVERED through receipt confirmation. Cancellation records a failed delivery. A return clears the delivery result. Staff can use this endpoint for supported cancellation or return transitions.
          */
         patch: {
             parameters: {
@@ -850,8 +943,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Confirm receipt of an owned shipment and complete harvest handover
-         * @description Confirms a SHIPPED cultivation DELIVERY. The transaction records delivery, completes the harvest request and session, releases assigned trays for sanitation, and applies the existing order completion rules. A repeated confirmation returns 409.
+         * Confirm receipt of a shipped cultivation delivery
+         * @description Customers may confirm their own shipment. Farm Operators must set deliveryVerified to true after manually verifying delivery. Confirmation records the user, role, and timestamp.
          */
         patch: {
             parameters: {
@@ -862,7 +955,17 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Required for Farm Operators
+                         * @enum {boolean}
+                         */
+                        deliveryVerified?: true;
+                    };
+                };
+            };
             responses: {
                 /** @description Receipt confirmed */
                 200: {
@@ -871,7 +974,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Customer role required */
+                /** @description Farm Operator verification is missing */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Customer or Farm Operator role required */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1602,7 +1712,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["OrderHarvestHistoryResponse"];
+                    };
                 };
                 /** @description Invalid order ID */
                 400: {
@@ -1703,7 +1815,7 @@ export interface paths {
         put?: never;
         /**
          * Create a cultivation order for a mushroom type and tray quantity
-         * @description The server automatically selects an ACTIVE package by mushroom growing_days (7-9 days selects 15 days; 10-15 days selects 20 days). Client package IDs are ignored. If multiple packages match, the lowest package_id is used. One ACTIVE floor with an approved matching mushroom profile must have enough AVAILABLE trays with ACTIVE positions in the same floor and room, after unexpired HELD reservations. Capacity is never combined across floors. Each tray requires two spawn units. Reservations are consumed after successful payment; Farm Operator selects physical trays later in WF-03.
+         * @description The server automatically selects an ACTIVE package by mushroom growing_days (7-9 days selects 15 days; 10-15 days selects 20 days). Client package IDs are ignored. If multiple packages match, the lowest package_id is used. One ACTIVE floor with an approved matching mushroom profile must have enough AVAILABLE trays with ACTIVE positions in the same floor and room, after unexpired HELD reservations. Capacity is never combined across floors. Spawn required per tray follows the global Admin-managed tray spawn config. Reservations are consumed after successful payment; Farm Operator selects physical trays later in WF-03.
          */
         post: {
             parameters: {
@@ -3246,7 +3358,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a receiving method for a harvest-ready cultivation session
-         * @description Select PICKUP or DELIVERY from Examples. Replace sessionId with your own harvest-ready session ID. Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 07:00 and 17:00 Vietnam time. DELIVERY does not require a schedule. DELIVERY requires deliveryAddress. A shipment is created after the DELIVERY harvest is completed. Delivery requires a customer profile phone. Schedule examples use Vietnam time (UTC+07:00); adjust the date and time before testing.
+         * @description Select PICKUP or DELIVERY from Examples. Replace sessionId with your own harvest-ready session ID. Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 09:00 and 17:00 Vietnam time. DELIVERY does not require a schedule. DELIVERY requires deliveryAddress. A shipment is created after the DELIVERY harvest is completed. Delivery requires a customer profile phone. Schedule examples use Vietnam time (UTC+07:00); adjust the date and time before testing.
          */
         post: {
             parameters: {
@@ -3393,7 +3505,7 @@ export interface paths {
         head?: never;
         /**
          * Update receiving method or pickup schedule
-         * @description Customers may update the receiving method only on the harvest-ready date and the following calendar day. Farm staff may adjust the schedule while the session remains eligible. PICKUP schedules must be from the current time through three calendar days after readiness, between 07:00 and 17:00 Vietnam time.
+         * @description Customers can switch either way on their own request before yield submission. Farm Operators and Admins can also switch a completed harvest before pickup or carrier handoff. Switching to PICKUP cancels an undispatched shipment. Switching to DELIVERY after harvest creates one pending shipment. PICKUP schedules must be from the current time through three calendar days after readiness, between 09:00 and 17:00 Vietnam time. Adjust the sample date to match your session.
          */
         patch: {
             parameters: {
@@ -3409,11 +3521,19 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         harvestMethod: "PICKUP" | "DELIVERY";
-                        /** Format: date-time */
+                        /**
+                         * Format: date-time
+                         * @description Required when scheduling PICKUP.
+                         */
                         scheduledAt?: string;
                         /** @description Optional for DELIVERY; blank or omitted uses the customer profile address. Saved on this request only. */
                         deliveryAddress?: string;
                         customerNote?: string;
+                        /**
+                         * @description Records physical pickup after harvest completion. Farm Operator only.
+                         * @enum {boolean}
+                         */
+                        pickupReceived?: true;
                     };
                 };
             };
@@ -3439,7 +3559,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Request does not belong to the customer */
+                /** @description Role or ownership is ineligible or customer tried to switch after harvest */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3453,7 +3573,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Request is completed or the session is no longer eligible */
+                /** @description The request is ineligible for the requested update */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3462,81 +3582,6 @@ export interface paths {
                 };
             };
         };
-        trace?: never;
-    };
-    "/api/harvest-requests/{id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete a legacy pickup handover
-         * @deprecated
-         * @description Completes a legacy pickup. Delivery requires customer shipment confirmation.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Receiving completed */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Invalid harvest request ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Missing or invalid JWT token */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Request does not belong to the customer */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest request not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest or pickup schedule is incomplete */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/harvests": {
@@ -3548,7 +3593,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an in-progress harvest and record session yield */
+        /** Submit yield and complete the harvest and session */
         post: {
             parameters: {
                 query?: never;
@@ -3558,25 +3603,29 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
+                    "multipart/form-data": {
                         /** @example 15 */
                         sessionId: number;
                         totalWeightKg: number;
                         usableWeightKg: number;
                         rejectedWeightKg: number;
-                        notes?: string;
+                        notes: string;
+                        /** @description Upload one to five JPEG, PNG, or WebP files, up to 5 MB per file. */
+                        images: string[];
                     };
                 };
             };
             responses: {
-                /** @description Harvest created and yield recorded */
+                /** @description Harvest completed and pending shipment created for DELIVERY */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["HarvestResponse"];
+                    };
                 };
-                /** @description Invalid session ID */
+                /** @description Invalid input or weights do not add up */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3606,6 +3655,20 @@ export interface paths {
                 };
                 /** @description Session is not harvest ready or already has a harvest */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expected multipart/form-data */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Harvest save outcome is unknown and needs reconciliation */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3642,12 +3705,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Harvest list with order */
+                /** @description Harvest list with order, customer, mushroom, yield, receiving method and photos */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["HarvestListResponse"];
+                    };
                 };
                 /** @description Invalid filter */
                 400: {
@@ -3674,242 +3739,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/harvests/{id}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start a planned harvest and move its session into HARVESTING
-         * @deprecated
-         * @description Requires a customer receiving method, a schedule for PICKUP, and no unresolved quality or HIGH-severity incidents. PICKUP means customer self-harvest at the farm; For DELIVERY, staff harvest and the system creates a shipment on harvest completion.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Harvest started */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Invalid harvest ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Missing or invalid JWT token */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Admin or Farm Operator role required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Invalid harvest or cultivation-session transition */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/harvests/{id}/yield": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record the actual yield of an in-progress harvest
-         * @deprecated
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @example 5.2 */
-                        totalWeightKg: number;
-                        /** @example 4.8 */
-                        usableWeightKg: number;
-                        /** @example 0.4 */
-                        rejectedWeightKg: number;
-                        /** @example A */
-                        notes?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Actual yield recorded */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Invalid weight or classified weights do not equal total weight */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Missing or invalid JWT token */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Admin or Farm Operator role required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest is not in progress */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/harvests/{id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete an in-progress harvest after yield is recorded
-         * @description PICKUP completes the handover and session immediately. DELIVERY creates one PENDING shipment and keeps the session HARVESTING until the customer confirms receipt of the shipped order.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Harvest completed and the receiving method applied */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Invalid harvest ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Missing or invalid JWT token */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Admin or Farm Operator role required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Harvest not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Yield is missing or the harvest cannot transition to completed */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3943,7 +3772,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["HarvestDetailResponse"];
+                    };
                 };
                 /** @description Invalid harvest ID */
                 400: {
@@ -5460,6 +5291,58 @@ export interface paths {
                 };
                 /** @description Customer role required */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customer/orders/{orderId}/harvest-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get harvest history for an owned order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Order harvest history */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderHarvestHistoryResponse"];
+                    };
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Order not found for this customer */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7147,8 +7030,8 @@ export interface paths {
         /**
          * Update current mushroom growth condition and progress
          * @description Select a growth status from Examples below, then click Try it out to send the request.
-         *     Example percentages are testing and operational guidelines, not validation constraints between growthStatus and progressPercent.
-         *     progressPercent must be between 0 and 100 and cannot decrease from the previous update.
+         *     progressPercent is assigned by the backend from growthStatus; clients do not need to provide it.
+         *     Mapped percentages are FRUITING_INITIATION 55, PINNING 65, YOUNG_FRUITING 75, and MATURATION 90.
          *     growthStatus corresponds to the four WF-03 stages in order: FRUITING_INITIATION, PINNING, YOUNG_FRUITING, and MATURATION.
          *     condition describes the observed condition, for example NORMAL. notes is optional. expectedHarvestDate optionally updates the forecast (YYYY-MM-DD), records it in history, and notifies the customer. New growth observations reset readiness and require a fresh assessment.
          *     A session-level growth update requires reassessment. Tray growth recorded via QR or daily inspection can set HARVEST_READY when all required trays reach MATURATION and there are no blocking issues.
@@ -7170,8 +7053,11 @@ export interface paths {
                          * @enum {string}
                          */
                         growthStatus: "FRUITING_INITIATION" | "PINNING" | "YOUNG_FRUITING" | "MATURATION";
-                        /** @example 10 */
-                        progressPercent: number;
+                        /**
+                         * @deprecated
+                         * @description Ignored; automatically assigned from growthStatus.
+                         */
+                        progressPercent?: number;
                         /** @example NORMAL */
                         condition: string;
                         notes?: string;
@@ -7972,6 +7858,221 @@ export interface paths {
                 };
                 /** @description Room is still referenced by trays or devices */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-progress-configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cultivation progress configurations */
+        get: {
+            parameters: {
+                query?: {
+                    mushroomTypeId?: number;
+                    stageCode?: string;
+                    isActive?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Configurations with mushroom names */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Create a stage configuration for a mushroom type */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mushroomTypeId: number;
+                        stageCode: string;
+                        /** @default 0 */
+                        progressPercent?: number;
+                        /** @default true */
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Configuration created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid configuration data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Configuration already exists for that mushroom type and stage */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cultivation-progress-configs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a cultivation progress configuration */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Configuration detail */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Configuration not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Update a cultivation progress configuration */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mushroomTypeId?: number;
+                        stageCode?: string;
+                        progressPercent?: number;
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Configuration updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid configuration data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Configuration not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another configuration already uses that mushroom type and stage */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Delete a cultivation progress configuration */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Configuration deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Configuration not found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13322,6 +13423,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HarvestPhoto: {
+            /** Format: uri */
+            url: string;
+            public_id: string;
+            /** @enum {string} */
+            resource_type: "image";
+            /** Format: date-time */
+            uploaded_at: string;
+        };
+        HarvestRecord: {
+            harvest_id: number;
+            session_id?: number | null;
+            status?: string;
+            total_weight_kg?: string | null;
+            usable_weight_kg?: string | null;
+            rejected_weight_kg?: string | null;
+            notes?: string | null;
+            images: components["schemas"]["HarvestPhoto"][];
+        };
+        HarvestResponse: {
+            message?: string;
+            data?: components["schemas"]["HarvestRecord"];
+        };
+        HarvestDetailResponse: {
+            data?: components["schemas"]["HarvestRecord"];
+        };
+        HarvestListResponse: {
+            data?: components["schemas"]["HarvestRecord"][];
+            total?: number;
+        };
+        OrderHarvestHistoryResponse: {
+            data?: {
+                order_id?: number;
+                order_code?: string;
+                harvests?: {
+                    session_id?: number;
+                    mushroom_type?: {
+                        id?: number;
+                        name?: string;
+                    };
+                    harvest?: {
+                        harvest_id: number;
+                        status?: string;
+                        total_weight_kg?: string | null;
+                        usable_weight_kg?: string | null;
+                        rejected_weight_kg?: string | null;
+                        images: components["schemas"]["HarvestPhoto"][];
+                    } | null;
+                }[];
+            };
+        };
         RegisterRequest: {
             /**
              * Format: email

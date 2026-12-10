@@ -17,17 +17,13 @@ export const complaintApi = {
     return { ...data, replies: Array.isArray(data.replies) ? data.replies.filter(Boolean) : [], image_urls: Array.isArray(data.image_urls) ? data.image_urls.filter(url => typeof url === 'string') : [] }
   },
   async status(id: number, payload: StatusPayload) {
+    if (payload.status && ['RESOLVED', 'REJECTED', 'CLOSED'].includes(payload.status) && !payload.resolution?.trim()) {
+      throw new Error('Vui lòng nhập nội dung kết luận hoặc hướng giải quyết trước khi kết thúc khiếu nại.')
+    }
     await apiClient.patch(`/api/complaints/${id}/status`, payload, { skipGlobalErrorToast: true })
   },
-  async reply(id: number, payload: { message: string; initialStatus: string }) {
+  async reply(id: number, payload: { message: string }) {
     await apiClient.post(`/api/complaints/${id}/replies`, { message: payload.message.trim() }, { skipGlobalErrorToast: true })
-    if (['PENDING', 'OPEN', 'NEW'].includes(payload.initialStatus)) {
-      try {
-        await complaintApi.status(id, { status: 'UNDER_REVIEW' })
-      } catch {
-        // The reply is persisted; a rejected transition must not prompt a duplicate send.
-      }
-    }
   },
 }
 

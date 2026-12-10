@@ -111,7 +111,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
         icon: 'harvestRequests',
         label: 'Giao nhận nấm',
       },
-      { key: '/complaints', icon: 'complaints', label: 'Khiếu nại' },
+      { key: '/complaints', icon: 'complaints', label: 'Khiếu nại', adminOnly: true },
       {
         key: '/inventory',
         icon: 'inventory',

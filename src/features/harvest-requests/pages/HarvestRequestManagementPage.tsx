@@ -1,3 +1,4 @@
+import { ShipmentManagement } from '../../shipments/components/ShipmentManagement'
 /**
  * Trang **"Yêu cầu nhận nấm"** (WF-04) — danh sách yêu cầu nhận/bàn giao nấm
  * mà khách hàng gửi lên từ app.
@@ -19,7 +20,7 @@
  *   do khách hàng hoặc nhân viên thực hiện trên app; BE kiểm tra server-side.
  */
 import { useMemo, useState } from 'react'
-import { Flex, Input, Select, Typography } from 'antd'
+import { Flex, Input, Select, Tabs, Typography } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { DataTable } from '../../../shared/ui/DataTable'
 import { PageHeader, StatCard, StatGrid, StatusBadge } from '../../../shared/ui'
@@ -73,7 +74,7 @@ function summarizeRequests(rows: readonly HarvestRequestRow[]) {
   }
 }
 
-export function HarvestRequestManagementPage() {
+function HarvestRequestsTab() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [methodFilter, setMethodFilter] = useState<string | undefined>()
@@ -402,4 +403,9 @@ export function HarvestRequestManagementPage() {
       )}
     </div>
   )
+}
+
+export function HarvestRequestManagementPage() {
+  const [activeTab, setActiveTab] = useState('requests')
+  return <><title>Giao nhận nấm | MCMS Admin</title><Tabs activeKey={activeTab} onChange={setActiveTab} items={[{ key: 'requests', label: 'Yêu cầu thu hoạch' }, { key: 'shipments', label: 'Quản lý vận đơn' }]} />{activeTab === 'requests' && <HarvestRequestsTab />}{activeTab === 'shipments' && <><PageHeader title='Quản lý vận đơn' description='Theo dõi vận chuyển và đối soát giao nhận với GHN.' /><ShipmentManagement /></>}</>
 }

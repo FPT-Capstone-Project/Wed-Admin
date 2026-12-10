@@ -14,10 +14,17 @@ export interface SessionUpdated {
   assignedTrayCount?: number; matchingTrays?: number; expectedHarvestDate?: string
 }
 export interface NotificationNew { notification_id: number }
+export interface OrderUpdated { orderId: number }
+export interface ConsultationCreated { sessionId: number }
+export interface AutoUpdated { floorId: number; runId: number; status: 'RUNNING' | 'STOPPED' | 'FAULT'; reason: string | null }
 export interface PresenceSnapshot { userIds: number[] }
 export interface PresenceUpdated { userId: number; online: boolean }
 export interface PaymentUpdated { orderId: number; orderStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED'; paymentStatus: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED' }
 export interface ServerToClientEvents {
+  'complaint:updated': (event: Record<string, never>) => void
+  'order:updated': (event: OrderUpdated) => void
+  'consultation:created': (event: ConsultationCreated) => void
+  'iot:auto.updated': (event: AutoUpdated) => void
   'room:subscription:error': (result: RoomSubscriptionAck) => void
   'iot:sensor.updated': (event: SensorUpdated) => void
   'iot:master.status.updated': (event: MasterStatusUpdated) => void

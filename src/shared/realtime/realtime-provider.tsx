@@ -64,9 +64,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       else socket.connect()
     }
     function payment() {
-      void client.invalidateQueries({ predicate: query => ['orders', 'admin-orders', 'customer-orders', 'admin-cultivation-sessions'].includes(String(query.queryKey[0])) })
+      void client.invalidateQueries({ predicate: query => ['orders', 'admin-orders', 'customer-orders', 'admin-cultivation-sessions', 'shipments'].includes(String(query.queryKey[0])) })
     }
     socket.on('payment:status.updated', payment)
+    const complaints = () => { void client.invalidateQueries({ queryKey: ['complaints'] }) }
+    const consultationCreated = () => { void client.invalidateQueries({ queryKey: ['issues'] }) }
+    socket.on('complaint:updated', complaints)
+    socket.on('order:updated', payment)
+    socket.on('consultation:created', consultationCreated)
+    socket.on('iot:auto.updated', iot.auto)
     socket.on('connect', connect)
     socket.on('disconnect', disconnected)
     socket.on('cultivation:session.updated', sessions.updated)
@@ -85,6 +91,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       unsubscribe(); iot.dispose(); socket.disconnect(); socket.auth = {}
       sessions.dispose(); resetRealtimeState()
       socket.off('payment:status.updated', payment)
+      socket.off('complaint:updated', complaints)
+      socket.off('order:updated', payment)
+      socket.off('consultation:created', consultationCreated)
+      socket.off('iot:auto.updated', iot.auto)
       socket.off('disconnect', disconnected)
       socket.off('cultivation:session.updated', sessions.updated)
       socket.off('notification:new', notification)

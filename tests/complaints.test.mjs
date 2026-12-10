@@ -3,10 +3,25 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
-import { COMPLAINT_STATUSES, complaintDate, isFinalComplaint } from '../src/features/complaints/complaint-status.ts'
+import { COMPLAINT_STATUSES, complaintDate, complaintTypeLabel, isFinalComplaint } from '../src/features/complaints/complaint-status.ts'
 import { complaintReplyImages } from '../src/features/complaints/complaint-reply-images.ts'
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
+
+test('complaint types hide raw enums and keep Vietnamese descriptions', () => {
+  assert.equal(complaintTypeLabel('DAMAGED'), 'Sản phẩm hư hỏng')
+  assert.equal(complaintTypeLabel('UNKNOWN_CODE'), 'Khiếu nại đơn hàng')
+  assert.equal(complaintTypeLabel('Nấm bị hỏng'), 'Nấm bị hỏng')
+})
+
+test('every terminal decision requires a nonblank resolution before sending', async () => {
+  let sent = false
+  const { complaintApi } = api({ patch: async () => { sent = true } })
+  for (const status of ['RESOLVED', 'REJECTED', 'CLOSED']) {
+    await assert.rejects(complaintApi.status(7, { status, resolution: '  ' }))
+  }
+  assert.equal(sent, false)
+})
 
 test('reply attachments support API variants and ignore invalid or duplicate items', () => {
   assert.deepEqual(complaintReplyImages({
@@ -82,14 +97,14 @@ test('HTTP 409 is preserved for admin status decisions', async () => {
 
 
 for (const initialStatus of ['PENDING', 'OPEN', 'NEW', 'UNDER_REVIEW']) {
-  test(`reply persists before best-effort transition from ${initialStatus}`, async () => {
+  test(`reply leaves status orchestration to backend from ${initialStatus}`, async () => {
     const calls = []
     const { complaintApi } = api({
       post: async (url, body) => { calls.push(url); assert.deepEqual(Object.keys(body), ['message']); assert.equal(body.message, 'Hello') },
       patch: async (url, body) => { calls.push(url); assert.equal(body.status, 'UNDER_REVIEW'); throw new Error('Rejected transition') },
     })
     await complaintApi.reply(7, { message: ' Hello ', initialStatus })
-    assert.deepEqual(calls, initialStatus === 'UNDER_REVIEW' ? ['/api/complaints/7/replies'] : ['/api/complaints/7/replies', '/api/complaints/7/status'])
+    assert.deepEqual(calls, ['/api/complaints/7/replies'])
   })
 }
 

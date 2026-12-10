@@ -1,4 +1,6 @@
 import '../rooms-industrial.css'
+import { useAuthStore } from '../../auth/store/auth.store'
+import { TraySpawnConfigBar } from '../components/TraySpawnConfigBar'
 import {
   CheckCircleOutlined,
   InboxOutlined,
@@ -22,6 +24,7 @@ import type { ClimateThresholds } from '../utils/tray-climate.utils'
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export function RoomListPage() {
+  const isAdmin = useAuthStore(state => state.user?.role?.toUpperCase() === 'ADMIN')
   const navigate = useNavigate()
   const { id = null } = useParams<{ id: string }>()
 
@@ -151,6 +154,7 @@ export function RoomListPage() {
       />
 
       {/* ── Legend nhỏ — chú thích trạng thái, không phải nút bấm ───── */}
+      {isAdmin && <TraySpawnConfigBar />}
       <TrayStatusLegend />
 
       {/* ── Dải cảnh báo: khay cần xử lý ────────────────────────────── */}
