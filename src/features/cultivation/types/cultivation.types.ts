@@ -53,7 +53,7 @@ export type SpawnHealthStatus = 'NORMAL' | 'WARNING' | 'ABNORMAL' | 'UNKNOWN'
 /** Một mẻ nấm, dựng từ API thật. */
 export interface CultivationPhoto {
   id: string
-  source: 'spawn' | 'daily'
+  source: 'spawn' | 'daily' | 'harvest'
   url: string
   timestamp: string | null
   caption: string

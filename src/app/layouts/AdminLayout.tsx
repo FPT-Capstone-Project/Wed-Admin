@@ -37,7 +37,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/rooms': 'Quản lý khay nấm',
   '/devices': 'Thiết bị IoT',
   '/camera': 'Camera toàn cảnh',
-  '/cultivation': 'Sinh trưởng & thu hoạch',
+  '/cultivation': 'Theo dõi sinh trưởng',
   '/alerts': 'Cảnh báo & Thông báo',
   '/issues': 'Sự cố & Bệnh hại',
   '/harvests': 'Quản lý Thu hoạch',

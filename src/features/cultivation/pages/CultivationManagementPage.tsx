@@ -37,7 +37,7 @@ const HEALTH_OPTIONS: Array<{ value: SpawnHealthFilter; label: string }> = [
 const PAGE_SIZE = 10
 
 /**
- * Trang Sinh trưởng & Thu hoạch — **100% READ-ONLY**.
+ * Trang Theo dõi sinh trưởng — **100% READ-ONLY**.
  *
  * Dữ liệu thật từ:
  *   - `GET /api/farm/sessions` (tiến độ + giai đoạn + khách)
@@ -122,7 +122,7 @@ export function CultivationManagementPage() {
 
   return (
     <div>
-      <PageHeader title="Sinh trưởng & thu hoạch" description="Tiến độ mẻ nấm, giai đoạn sinh trưởng và lịch sử kiểm tra phôi." />
+      <PageHeader title="Theo dõi sinh trưởng" description="Theo dõi tiến độ nuôi trồng và hình ảnh kiểm tra, cân đo thu hoạch của từng mẻ nấm." />
 
       <StatGrid columns={4} gap={12} style={{ marginBottom: 20 }}>
         <StatCard

@@ -1,4 +1,5 @@
 import { DataTable } from '../../../shared/ui/DataTable'
+import { HarvestImageGallery } from '../../harvest/components/HarvestImageGallery'
 import { useResourceRooms } from '../../../shared/realtime/use-resource-room'
 import { useDocumentVisibility } from '../../../shared/hooks/use-document-visibility'
 import { useState, type ReactNode } from 'react'
@@ -30,7 +31,10 @@ function HarvestAudit({ id }: { id: number }) {
     { title: 'Tổng (kg)', width: '16%', align: 'right', render: (_, row) => auditWeight(row.harvest?.total_weight_kg) },
     { title: 'Thương phẩm (kg)', width: '16%', align: 'right', render: (_, row) => auditWeight(row.harvest?.usable_weight_kg) },
     { title: 'Loại bỏ (kg)', width: '16%', align: 'right', render: (_, row) => auditWeight(row.harvest?.rejected_weight_kg) },
-  ]} />}</>
+  ]} expandable={{
+    rowExpandable: row => row.harvest != null,
+    expandedRowRender: row => <div><p>Ảnh cân đo / thu hoạch</p><HarvestImageGallery images={row.harvest?.images} /></div>,
+  }} />}</>
 }
 export function OrderAuditTabs({ orderId, orderStatus, sessions, children }: { orderId: number; orderStatus: string; sessions: AdminCultivationSessionDto[]; children: (details: { phone: string | null; spawnIssued: number | null }) => ReactNode }) {
   const [activeTab, setActiveTab] = useState('overview')

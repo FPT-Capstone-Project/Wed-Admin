@@ -6,7 +6,7 @@ export interface OrderCultivationSession {
   assigned_trays: { session_tray_id: number; tray_id: number; status: string }[]
 }
 export interface OrderCultivationResponse { orderId: number; sessions: OrderCultivationSession[] }
-export interface OrderHarvestEntry { session_id: number; mushroom_type: { id: number; name: string }; harvest: Pick<Harvest, 'harvest_id' | 'status' | 'harvest_date' | 'total_weight_kg' | 'usable_weight_kg' | 'rejected_weight_kg' | 'harvest_method'> | null }
+export interface OrderHarvestEntry { session_id: number; mushroom_type: { id: number; name: string }; harvest: Pick<Harvest, 'harvest_id' | 'status' | 'harvest_date' | 'total_weight_kg' | 'usable_weight_kg' | 'rejected_weight_kg' | 'harvest_method' | 'images'> | null }
 export interface OrderHarvestResponse { order_id: number; order_code: string; harvests: OrderHarvestEntry[] }
 export const orderAuditApi = {
   async cultivation(id: number) { return (await apiClient.get<{ data: OrderCultivationResponse }>(`/api/customer/orders/${id}/cultivation-status`)).data.data },

@@ -2,6 +2,7 @@ import { Descriptions, Drawer } from 'antd'
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useHarvest } from '../api/harvest.queries'
+import { HarvestImageGallery } from './HarvestImageGallery'
 import {
   resolveStaffName,
   useHarvestStaffNames,
@@ -53,6 +54,7 @@ export function HarvestDetailDrawer({ id, onClose }: { id: number; onClose: () =
   const requestStatus = presentStatus(HARVEST_REQUEST_STATUS_DICTIONARY, h?.harvest_request_status, 'Chưa có yêu cầu')
 
   const rows: Array<{ key: string; label: string; children: ReactNode }> = h ? [
+    { key: 'images', label: 'Ảnh cân đo / thu hoạch', children: <HarvestImageGallery key={h.harvest_id} images={h.images} /> },
     { key: 'id', label: 'Mã đợt', children: h.harvest_id },
     { key: 'session', label: 'Canh tác', children: 'Đơn canh tác' },
     { key: 'order', label: 'Đơn hàng', children: h.order_code },

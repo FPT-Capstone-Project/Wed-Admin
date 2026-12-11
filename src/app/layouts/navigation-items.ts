@@ -82,7 +82,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
       {
         key: '/cultivation',
         icon: 'cultivation',
-        label: 'Sinh trưởng & thu hoạch',
+        label: 'Theo dõi sinh trưởng',
       },
       {
         key: '/alerts',

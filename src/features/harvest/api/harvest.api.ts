@@ -1,7 +1,14 @@
 import { apiClient } from '../../../shared/api/client'
 export type HarvestStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
 export interface HarvestQuery { status?: HarvestStatus; mushroomTypeId?: number; orderId?: number; fromDate?: string; toDate?: string }
+export interface HarvestImage {
+  url: string;
+  public_id?: string;
+  resource_type?: string;
+  uploaded_at?: string;
+}
 export interface Harvest {
+  images?: HarvestImage[] | null
   harvest_id: number; session_id: number; order_id: number; order_code: string; customer_name: string; mushroom_type: string
   status: HarvestStatus; total_weight_kg: number | string | null; usable_weight_kg: number | string | null; rejected_weight_kg: number | string | null
   harvest_method: 'PICKUP' | 'DELIVERY' | null; scheduled_at: string | null; customer_note: string | null

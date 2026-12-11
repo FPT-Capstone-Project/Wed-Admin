@@ -1,4 +1,8 @@
 import { GalleryFilters } from '../../../shared/ui/GalleryFilters'
+import { useQuery } from '@tanstack/react-query'
+import { orderAuditApi } from '../../orders/api/order-audit.api'
+import { QueryFeedback } from '../../../shared/ui/QueryFeedback'
+import type { CultivationPhoto } from '../types/cultivation.types'
 import { buildGalleryFilters, galleryGroup } from '../../../shared/utils/gallery-filters'
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Button,Empty,Modal,Typography } from 'antd'
@@ -25,10 +29,37 @@ export function CultivationGalleryModal({
   open,
   onCancel,
 }: CultivationGalleryModalProps) {
-  const allPhotos = batch?.photos ?? []
+  const orderId = batch?.orderId
+  const harvestQuery = useQuery({
+    queryKey: ['orders', orderId, 'harvest-history'],
+    queryFn: () => orderAuditApi.harvests(orderId!),
+    enabled: open && orderId != null && orderId > 0,
+    staleTime: 30_000,
+  })
+  const harvestPhotos: CultivationPhoto[] = (harvestQuery.data?.harvests ?? [])
+    .filter(entry => entry.session_id === batch?.id)
+    .flatMap(entry => {
+      const harvest = entry.harvest
+      if (!harvest || !Array.isArray(harvest.images)) return []
+      return harvest.images.flatMap((image, index) => {
+        if (typeof image?.url !== 'string' || !image.url.trim()) return []
+        return [{
+          id: `harvest-${harvest.harvest_id}-${index}`,
+          source: 'harvest' as const,
+          url: image.url,
+          timestamp: image.uploaded_at && dayjs(image.uploaded_at).isValid() ? image.uploaded_at : null,
+          caption: `Thu hoạch · Đợt #${harvest.harvest_id}`,
+          growthStage: null,
+          trayCode: null,
+        }]
+      })
+    })
+  const allPhotos = [...(batch?.photos ?? []), ...harvestPhotos]
+  const photoGroup = (photo: CultivationPhoto) => photo.source === 'harvest' ? 'harvest' : galleryGroup(photo.trayCode)
   const [groupFilter, setGroupFilter] = useState('all')
-  const photos = allPhotos.filter(photo => groupFilter === 'all' || galleryGroup(photo.trayCode) === groupFilter)
-  const filterOptions = buildGalleryFilters(allPhotos.map(photo => galleryGroup(photo.trayCode)))
+  const photos = allPhotos.filter(photo => groupFilter === 'all' || photoGroup(photo) === groupFilter)
+  const filterOptions = buildGalleryFilters(allPhotos.map(photoGroup))
+  if (harvestPhotos.length) filterOptions.push({ value: 'harvest', label: `Ảnh thu hoạch (${harvestPhotos.length})` })
   const viewerRef = useRef<HTMLDivElement>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
@@ -60,7 +91,7 @@ export function CultivationGalleryModal({
     return () => window.removeEventListener('keydown', handleKey)
   }, [open, photos.length])
 
-  const safeIndex = Math.min(activeIndex, Math.max(0, photos.length - 1))
+  const safeIndex = Math.max(0, Math.min(activeIndex, Math.max(0, photos.length - 1)))
   const activePhoto = photos[safeIndex]
 
   return (
@@ -75,7 +106,7 @@ export function CultivationGalleryModal({
       title={
         <span className="batch-daily-modal-title">
 
-          Ảnh kiểm tra phôi
+          Thư viện ảnh mẻ nấm
         </span>
       }
     >
@@ -91,21 +122,22 @@ export function CultivationGalleryModal({
             </Typography.Text>
           </div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {photos.length} ảnh kiểm tra phôi và khay
+            {photos.length} ảnh kiểm tra phôi, khay và thu hoạch
           </Typography.Text>
         </div>
       )}
 
       <GalleryFilters options={filterOptions} value={groupFilter} onChange={value => { setGroupFilter(value); setActiveIndex(0) }} />
+      {open && orderId != null && orderId > 0 && <QueryFeedback query={harvestQuery} />}
       {photos.length === 0 ? (
-        <Empty description="Chưa có ảnh kiểm tra phôi cho mẻ này." />
+        <Empty description="Chưa có ảnh trong nhóm này." />
       ) : (
         <>
           <div className="batch-daily-viewer" ref={viewerRef}>
             <GrowthSnapshotThumbnail
               key={activePhoto?.id}
               src={activePhoto?.url ?? ''}
-              alt={`Ảnh kiểm tra phôi ${photos.length - safeIndex}`}
+              alt={activePhoto?.caption || `Ảnh mẻ nấm ${photos.length - safeIndex}`}
               loading="eager"
               className="batch-daily-main-image"
             />
@@ -143,7 +175,7 @@ export function CultivationGalleryModal({
           <div
             className="batch-daily-thumbs"
             role="list"
-            aria-label="Chọn ảnh kiểm tra phôi"
+            aria-label="Chọn ảnh mẻ nấm"
           >
             {photos.map((photo, index) => (
               <button
@@ -157,12 +189,12 @@ export function CultivationGalleryModal({
                     viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
                   )
                 }}
-                aria-label={`Ảnh kiểm tra phôi ${photos.length - index}`}
+                aria-label={photo.caption || `Ảnh mẻ nấm ${photos.length - index}`}
                 aria-pressed={index === safeIndex}
               >
                 <GrowthSnapshotThumbnail
                   src={photo.url}
-                  alt={`Ảnh kiểm tra phôi ${photos.length - index}`}
+                  alt={photo.caption || `Ảnh mẻ nấm ${photos.length - index}`}
                 />
                 <span className="batch-daily-thumb-label">
                   <strong>Ảnh {photos.length - index}</strong>
@@ -171,7 +203,7 @@ export function CultivationGalleryModal({
                       ? dayjs(photo.timestamp).format('DD/MM')
                       : '—'}
                   </small>
-                  <small style={{ overflowWrap: 'anywhere' }}>{photo.trayCode || 'Phôi'}</small>
+                  <small style={{ overflowWrap: 'anywhere' }}>{photo.source === 'harvest' ? photo.caption : photo.trayCode || 'Phôi'}</small>
                 </span>
               </button>
             ))}

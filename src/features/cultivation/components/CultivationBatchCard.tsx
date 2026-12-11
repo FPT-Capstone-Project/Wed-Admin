@@ -263,7 +263,7 @@ export function CultivationBatchCard({
             </div>
           )}
 
-          {photos.length > 0 && (
+          {(photos.length > 0 || batch.orderId != null) && (
             <Flex align="center" justify="flex-end" wrap="wrap" gap={8}>
               <button
                 type="button"
