@@ -47,17 +47,8 @@ export interface FloorCameraConfigEntry {
   cameraId?: number
 }
 
-/**
- * ⚙️ **CẤU HÌNH TẦNG ↔ CAMERA** — sửa file này khi gắn thêm camera.
- *
- * Hiện tại: Tầng 1 đã lắp camera Imou; Tầng 2 chưa lắp.
- *
- * Khi Tầng 2 được lắp camera → chỉ cần thêm `{ floorNumber: 2 }` vào đây
- * (hoặc để BE trả `cameras.floor_id` → bỏ hẳn cấu hình tay).
- */
-export const FLOOR_CAMERA_CONFIG: readonly FloorCameraConfigEntry[] = [
-  { floorNumber: 1 },
-]
+/** Liên kết mặc định lấy hoàn toàn từ API, không suy đoán camera theo số tầng. */
+export const FLOOR_CAMERA_CONFIG: readonly FloorCameraConfigEntry[] = []
 
 // ─── Kết quả tra cứu ────────────────────────────────────────────────────
 
@@ -131,7 +122,7 @@ export function resolveFloorCamera(
   const playable = cameras.filter(isPlayable)
 
   // 1. API đã gắn trực tiếp `floor_id` → chắc chắn nhất.
-  const byFloorId = playable.find((camera) => camera.floorId === floor.floor_id)
+  const byFloorId = playable.find((camera) => camera.floorId === floor.floor_id && camera.roomId === floor.room_id)
   if (byFloorId) {
     return { camera: byFloorId, reason: null }
   }
@@ -139,7 +130,7 @@ export function resolveFloorCamera(
   // 2. API gắn theo `floor_number` + `room_id`.
   const byFloorNumber = playable.find(
     (camera) =>
-      camera.floorNumber === floor.floor_number &&
+      camera.floorId == null && camera.floorNumber === floor.floor_number &&
       camera.roomId === floor.room_id,
   )
   if (byFloorNumber) {

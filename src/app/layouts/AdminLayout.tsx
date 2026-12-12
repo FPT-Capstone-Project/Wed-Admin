@@ -45,7 +45,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/reports': 'Báo cáo & phân tích',
   '/inventory': 'Kho phôi nấm',
   '/orders': 'Quản lý đơn hàng',
-  '/complaints': 'Quản lý Khiếu nại',
   '/sessions': 'Quản lý đơn canh tác',
   '/packages': 'Gói cước thuê',
   '/users': 'Quản lý tài khoản',

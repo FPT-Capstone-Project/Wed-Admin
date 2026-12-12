@@ -1,4 +1,5 @@
 import '../rooms-industrial.css'
+import { App } from 'antd'
 import { useAuthStore } from '../../auth/store/auth.store'
 import { TraySpawnConfigBar } from '../components/TraySpawnConfigBar'
 import {
@@ -7,7 +8,7 @@ import {
   ReloadOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
-import { Suspense, useMemo } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Tier, Tray } from '../../../types/room.types'
 import { tokens } from '../../../app/theme/tokens'
@@ -19,11 +20,18 @@ import { TrayDetailDrawer } from '../../../app/router/lazy-modals'
 import { TrayStatusLegend } from '../components/TrayStatusLegend'
 import { useTiersWithEnvironment } from '../hooks/useTiersWithEnvironment'
 import { useTraySessionSummaries } from '../hooks/useTraySessionSummaries'
-import { formatTrayCode } from '../../../shared/i18n/terms'
+import { formatRoomLabel, formatTrayCode } from '../../../shared/i18n/terms'
 import type { ClimateThresholds } from '../utils/tray-climate.utils'
+import type { RoomManagementTarget } from '../hooks/useRoomManagement'
+
+const FloorGridConfigurationModal = lazy(() => import('../components/FloorGridConfigurationModal').then(module => ({ default: module.FloorGridConfigurationModal })))
+const RoomManagementModal = lazy(() => import('../components/RoomManagementModal').then(module => ({ default: module.RoomManagementModal })))
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export function RoomListPage() {
+  const { message } = App.useApp()
+  const [gridConfigurationOpen, setGridConfigurationOpen] = useState(false)
+  const [managementTarget, setManagementTarget] = useState<RoomManagementTarget | null>(null)
   const isAdmin = useAuthStore(state => state.user?.role?.toUpperCase() === 'ADMIN')
   const navigate = useNavigate()
   const { id = null } = useParams<{ id: string }>()
@@ -142,6 +150,14 @@ export function RoomListPage() {
   ].filter((id): id is number => id != null && Number.isSafeInteger(id) && id > 0)).size
 
   const handleSelectTray = (tray: Tray) => navigate(`/rooms/${tray.id}`)
+  const handleDeleteRoom = (room: Tier) => {
+    if (floorLayouts.some(floor => floor.room_id === room.tierId) || room.trays.some(tray => tray.floorId != null)) {
+      void message.warning('Phòng vẫn còn tầng. Vui lòng xóa từng tầng trước khi xóa phòng.')
+      return
+    }
+    setManagementTarget({ kind: 'delete-room', roomId: room.tierId,
+      label: formatRoomLabel(room.name, room.roomCode, room.tierId) })
+  }
 
   return (
     <div className="mcms-rooms-view" style={{ display: 'flex', flexDirection: 'column', gap: tokens.space['4'] }}>
@@ -151,7 +167,16 @@ export function RoomListPage() {
       <PageHeader
         title="Quản lý khay nấm"
         description={`${floorCount} tầng nuôi · ${summary.total} khay`}
+        actions={isAdmin && <ActionButton icon={<ToolOutlined />} label="Cấu hình tầng & khay"
+          variant="primary" size="middle" onClick={() => setGridConfigurationOpen(true)} />}
       />
+
+      {isAdmin && gridConfigurationOpen && <Suspense fallback={null}>
+        <FloorGridConfigurationModal trays={tiers.flatMap(tier => tier.trays)} onClose={() => setGridConfigurationOpen(false)} />
+      </Suspense>}
+      {isAdmin && managementTarget && <Suspense fallback={null}>
+        <RoomManagementModal target={managementTarget} onClose={() => setManagementTarget(null)} />
+      </Suspense>}
 
       {/* ── Legend nhỏ — chú thích trạng thái, không phải nút bấm ───── */}
       {isAdmin && <TraySpawnConfigBar />}
@@ -218,6 +243,11 @@ export function RoomListPage() {
           thresholdsByTier={thresholdsByTier}
           sessionSummaries={sessionSummaries}
           liveReadings={liveReadings}
+          onEditRoom={isAdmin ? room => setManagementTarget({ kind: 'edit-room', roomId: room.tierId,
+            label: formatRoomLabel(room.name, room.roomCode, room.tierId) }) : undefined}
+          onDeleteRoom={isAdmin ? handleDeleteRoom : undefined}
+          onRenameFloor={isAdmin ? (floorId, label) => setManagementTarget({ kind: 'rename-floor', floorId, label }) : undefined}
+          onDeleteFloor={isAdmin ? (floorId, label) => setManagementTarget({ kind: 'delete-floor', floorId, label }) : undefined}
         />
       )}
 

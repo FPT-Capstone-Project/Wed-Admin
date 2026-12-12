@@ -530,6 +530,28 @@ export function useAutoControlStatus(
   })
 }
 
+/** Share runtime cache with the detail modal; callers supply only visible floors. */
+export function useAutoControlStatusList(floorIds: readonly number[]) {
+  const pollInterval = useTelemetryPollInterval()
+  const ids = [...new Set(floorIds)].filter(id => Number.isSafeInteger(id) && id > 0)
+  const queries = useQueries({
+    queries: ids.map(floorId => ({
+      queryKey: iotKeys.autoControlStatus(floorId),
+      queryFn: async () => await autoMistingApi.getAutoControlStatus(floorId) ?? { mode: 'MANUAL' as const },
+      staleTime: TELEMETRY_POLL_INTERVAL_MS,
+      refetchInterval: pollInterval,
+      retry: retryApiErrors,
+    })),
+  })
+  // A failed refresh must not keep presenting an old RUNNING snapshot as healthy.
+  const statusByFloorId = new Map<number, AutoControlRuntimeStatus>()
+  ids.forEach((floorId, index) => {
+    const query = queries[index]
+    if (query?.data && !query.isError) statusByFloorId.set(floorId, query.data)
+  })
+  return { statusByFloorId }
+}
+
 /**
  * Nhật ký kích hoạt của một tầng.
  *

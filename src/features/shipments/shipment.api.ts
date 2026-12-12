@@ -1,6 +1,6 @@
 import { apiClient } from '../../shared/api/client'
 import { ensureArray } from '../../shared/api/response-normalizer'
-import type { Shipment, ShipmentDetails, ShipmentStatusUpdate } from './shipment.types'
+import type { AdminReceiptPayload, Shipment, ShipmentDetails, ShipmentStatusUpdate } from './shipment.types'
 
 export const shipmentApi = {
   async list() {
@@ -15,7 +15,11 @@ export const shipmentApi = {
   async status(id: number, status: ShipmentStatusUpdate) {
     await apiClient.patch(`/api/shipments/${id}/status`, { status })
   },
-  async confirmReceived(id: number) {
-    await apiClient.patch(`/api/shipments/${id}/confirm-received`, { deliveryVerified: true }, { skipGlobalErrorToast: true })
+  async confirmReceived(id: number, payload: AdminReceiptPayload) {
+    const verificationNote = payload.verificationNote.trim()
+    if (verificationNote.length < 10 || verificationNote.length > 1000) {
+      throw new Error('Ghi chú xác minh phải có từ 10 đến 1000 ký tự.')
+    }
+    return (await apiClient.patch<{ data: Shipment }>(`/api/shipments/${id}/confirm-received`, { verificationNote }, { skipGlobalErrorToast: true })).data.data
   },
 }

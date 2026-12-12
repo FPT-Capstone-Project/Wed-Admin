@@ -49,6 +49,8 @@ export interface ImouPlayerErrorPayload {
 
 export interface ImouPlayerCallbackPayload {
   type?: string
+  errMsg?: string
+  message?: string
 }
 
 /** Frame notifications exposed by the bundled SDK, including Wasm playback. */
@@ -167,7 +169,12 @@ export function loadImouPlayerSdk(): Promise<ImouPlayerConstructor> {
 export function describeImouPlayerError(err: ImouPlayerErrorPayload): string {
   const code = err.errCode != null ? String(err.errCode) : ''
   const msg = err.errMsg || err.message || 'Không phát được luồng camera.'
+  if (isImouDeviceOffline(msg)) return 'Camera mất kết nối. Vui lòng kiểm tra nguồn điện và mạng của thiết bị.'
   return code ? `${msg} (mã ${code})` : msg
+}
+
+export function isImouDeviceOffline(message: string): boolean {
+  return /device\s+is\s+offline|device\s+offline|thiết bị.*ngoại tuyến/i.test(message)
 }
 
 /**

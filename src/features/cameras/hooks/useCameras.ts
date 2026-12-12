@@ -70,6 +70,7 @@ export function useCameras(
   return useQuery<Camera[], Error>({
     queryKey: cameraKeys.list(query),
     queryFn: () => cameraApi.list(query),
+    staleTime: 30_000,
     ...options,
   })
 }

@@ -7,8 +7,9 @@
  * Admin đăng ký, cập nhật, xóa camera và quản lý phiên live stream.
  */
 
-export const CAMERA_STATUSES = ['ACTIVE', 'INACTIVE', 'OFFLINE'] as const
+export const CAMERA_STATUSES = ['ONLINE', 'INACTIVE', 'OFFLINE'] as const
 export type CameraStatus = (typeof CAMERA_STATUSES)[number]
+export type CameraActivationStatus = 'ACTIVE' | 'INACTIVE'
 
 /** Một camera đã đăng ký trong hệ thống. */
 export interface Camera {
@@ -17,8 +18,12 @@ export interface Camera {
   cameraCode: string
   cameraName: string
   roomId: number | null
+  roomName?: string | null
+  roomCode?: string | null
+  configuredStatus?: CameraActivationStatus
+  statusCheckedAt?: string | null
   /**
-   * Tầng mà camera được gắn — BE mở rộng `cameras.floor_id`.
+   * Tầng mà camera được gắn qua `cameras.floor_id`.
    *
    * Nullable: camera toàn cảnh có thể chỉ gắn với phòng.
    */
@@ -50,7 +55,7 @@ export interface CreateCameraRequest {
   cameraCode: string
   cameraName: string
   streamUrl?: string | null
-  status?: CameraStatus
+  status?: CameraActivationStatus
 }
 
 /** Body của `PUT /api/cameras/{cameraId}` — mọi field đều tuỳ chọn. */

@@ -15,7 +15,6 @@
 
 /** Tên icon — ánh xạ sang component trong `navigation-menu.tsx`. */
 export type MenuIconName =
-  | 'complaints'
   | 'dashboard'
   | 'trays'
   | 'devices'
@@ -111,7 +110,6 @@ export const MENU_GROUPS: MenuGroupDef[] = [
         icon: 'harvestRequests',
         label: 'Giao nhận nấm',
       },
-      { key: '/complaints', icon: 'complaints', label: 'Khiếu nại', adminOnly: true },
       {
         key: '/inventory',
         icon: 'inventory',

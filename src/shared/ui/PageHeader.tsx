@@ -15,7 +15,7 @@ export interface PageHeaderProps {
 /**
  * Header chuẩn cho mọi trang.
  *
- * Giải quyết complaint "mọi thứ cùng độ nổi bật": chỉ tiêu đề + hành động
+ * Giải quyết vấn đề "mọi thứ cùng độ nổi bật": chỉ tiêu đề + hành động
  * chính được nhấn; phần còn lại giữ ở mức phụ (secondary).
  *
  * Cấu trúc tiêu đề: `h1` (trang) → `h2` (khu vực) → `h3` (nhóm) → `h4`.

@@ -151,18 +151,20 @@ export interface CultivationFloorMapping {
   master_id: number
   node_address: number
   misting_ssr_channel: number
+  fan_ssr_channel?: number | null
+  light_ssr_channel?: number | null
   status?: FloorStatus
 }
 
 /**
  * Body gửi lên `POST /api/iot/floors` và `PUT /api/iot/floors/{floorId}`.
  *
- * ⚠ BE **allow-list** field (`service.map` trong `autoMisting.service.js`):
- * chỉ nhận `room_id, floor_number, floor_name, master_id, node_address,
- * misting_ssr_channel, status`. Gửi thêm `floor_id` → 400 `Unknown mapping
- * field`.
+ * Chỉ gửi các trường cấu hình được khai báo; không gửi floor_id hoặc các
+ * trường chỉ đọc. Kích thước lưới được lưu trước khi gọi sinh khay.
  */
 export interface CultivationFloorMappingInput {
+  total_rows?: number | null
+  total_columns?: number | null
   room_id: number
   floor_number: number
   floor_name: string
@@ -334,6 +336,8 @@ export interface AutoControlLastDecision {
 
 export interface AutoControlState {
   mode: AutoControlMode
+  /** Actual AUTO state; a RUNNING run can still be PAUSED by safety checks. */
+  autoStatus?: 'RUNNING' | 'STOPPED' | 'PAUSED' | string
   config?: AutoMistingConfiguration | null
   run?: AutoControlRun | null
   runtime?: AutoControlRuntime | null

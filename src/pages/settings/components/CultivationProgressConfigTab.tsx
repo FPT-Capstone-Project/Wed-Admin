@@ -3,14 +3,14 @@ import { Alert, Button, Flex, Select, Typography } from 'antd'
 import { DataTable, MetadataBadge, StatusBadge } from '../../../shared/ui'
 import { getApiErrorMessage } from '../../../shared/api/error'
 import { useCultivationProgressConfigs, useProgressConfigMushroomTypes } from '../../../features/settings/hooks/useCultivationProgressConfigs'
-import { formatConfigDate, progressStageOrder, type CultivationProgressConfig } from '../../../features/settings/types/cultivation-progress-config.types'
+import { formatConfigDate, visibleProgressStages, type CultivationProgressConfig } from '../../../features/settings/types/cultivation-progress-config.types'
 import type { MushroomType } from '../../../types/mushroom-type'
 import { CultivationProgressConfigFormModal } from './CultivationProgressConfigFormModal'
 
 interface MushroomConfigRow {
   mushroom: MushroomType
   records: CultivationProgressConfig[]
-  activeCount: number
+  configuredCount: number
   updatedAt: string | null
 }
 
@@ -27,7 +27,7 @@ export function CultivationProgressConfigTab() {
       !!date && Number.isFinite(Date.parse(date)) && new Date(date).getFullYear() > 1970)
     return {
       mushroom, records,
-      activeCount: progressStageOrder.filter(stage => records.some(record => record.stage_code === stage && record.is_active)).length,
+      configuredCount: visibleProgressStages.filter(stage => records.some(record => record.stage_code === stage)).length,
       updatedAt: dates.reduce<string | null>((latest, date) => !latest || Date.parse(date) > Date.parse(latest) ? date : latest, null),
     }
   }), [mushrooms.data, query.data, mushroomTypeId])
@@ -35,12 +35,12 @@ export function CultivationProgressConfigTab() {
   const ready = query.isSuccess && mushrooms.isSuccess
 
   return <div>
-    <Alert type="info" showIcon title="Cấu hình chỉ áp dụng cho tiến độ mới phát sinh, không tính lại lịch sử cũ. Nếu tắt hoặc chưa cấu hình, hệ thống sử dụng mức mặc định."
+    <Alert type="info" showIcon title="Cấu hình chỉ áp dụng cho tiến độ mới phát sinh, không tính lại lịch sử cũ. Các giai đoạn chưa cấu hình sử dụng mức mặc định."
       style={{ marginBottom: 16, borderRadius: 6, borderColor: 'var(--mcms-border)', background: 'var(--mcms-surface-muted)' }} />
     <Flex justify="space-between" align="center" gap={12} wrap style={{ marginBottom: 16 }}>
       <div>
         <Typography.Title level={4} style={{ margin: 0 }}>Tiến độ nuôi trồng theo giống nấm</Typography.Title>
-        <Typography.Text type="secondary">Chọn một giống nấm để chỉnh sửa toàn bộ 14 giai đoạn sinh trưởng.</Typography.Text>
+        <Typography.Text type="secondary">Chọn một giống nấm để chỉnh sửa {visibleProgressStages.length} giai đoạn sinh trưởng.</Typography.Text>
       </div>
       <Flex gap={8} align="center" wrap>
         <MetadataBadge label={`${mushrooms.data?.length ?? 0} giống nấm`} />
@@ -59,8 +59,8 @@ export function CultivationProgressConfigTab() {
       columns={[
         { title: 'Tên giống nấm', render: (_, row) => <Typography.Text strong>{row.mushroom.name}</Typography.Text> },
         { title: 'Trạng thái cấu hình', render: (_, row) => <Flex vertical gap={4}>
-          <StatusBadge tone={row.activeCount === 14 ? 'success' : 'neutral'} label={`${row.activeCount}/14 giai đoạn đang bật`} />
-          {!row.records.length && <Typography.Text type="secondary" style={{ fontSize: 12 }}>Đang dùng mặc định hệ thống</Typography.Text>}
+          <StatusBadge tone={row.configuredCount === visibleProgressStages.length ? 'success' : 'neutral'} label={`${row.configuredCount}/${visibleProgressStages.length} giai đoạn đã cấu hình`} />
+          {!row.configuredCount && <Typography.Text type="secondary" style={{ fontSize: 12 }}>Đang dùng mặc định hệ thống</Typography.Text>}
         </Flex> },
         { title: 'Cập nhật gần nhất', render: (_, row) => <Typography.Text type="secondary">{formatConfigDate(row.updatedAt)}</Typography.Text> },
         { title: 'Thao tác', render: (_, row) => <Button type="link" disabled={!ready} onClick={event => { event.stopPropagation(); setEditing(row) }}>Chỉnh sửa tiến độ</Button> },

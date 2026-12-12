@@ -43,6 +43,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/webhooks/ghn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive GHN order callbacks
+         * @description GHN server callback endpoint. Authenticates X-Webhook-Secret, validates the configured Shop ID, verifies order links with GHN Order Info when needed, and processes duplicate or out-of-order events idempotently. A delivered callback reports carrier status and does not confirm customer receipt or shipping-fee payment.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Shared secret configured for the GHN callback. Keep this value private. */
+                    "X-Webhook-Secret": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "OrderCode": "LADFYR",
+                     *       "ClientOrderCode": "SHIP-42-REV-2",
+                     *       "Type": "switch_status",
+                     *       "Status": "delivering",
+                     *       "Time": "2026-12-11T10:00:00Z",
+                     *       "ShopID": 12
+                     *     }
+                     */
+                    "application/json": {
+                        /** @example LADFYR */
+                        OrderCode: string;
+                        /** @example SHIP-42-REV-2 */
+                        ClientOrderCode?: string;
+                        /** @enum {string} */
+                        Type: "create" | "switch_status" | "update_fee" | "update_payment_type" | "update_weight";
+                        /** @example delivering */
+                        Status: string;
+                        /**
+                         * Format: date-time
+                         * @example 2026-12-11T10:00:00Z
+                         */
+                        Time: string;
+                        /** @example 12 */
+                        ShopID: number;
+                        /**
+                         * @description Required for update_fee
+                         * @example 24000
+                         */
+                        TotalFee?: number;
+                        /**
+                         * @description Required for update_payment_type
+                         * @example 2
+                         * @enum {integer}
+                         */
+                        PaymentType?: 1 | 2;
+                        /**
+                         * @description Required for update_payment_type
+                         * @example 0
+                         */
+                        CODAmount?: number;
+                        /**
+                         * @description Required for update_weight
+                         * @example 800
+                         */
+                        Weight?: number;
+                        /**
+                         * @description Required for update_weight
+                         * @example 800
+                         */
+                        ConvertedWeight?: number;
+                        /**
+                         * @description Required for update_weight
+                         * @example 20
+                         */
+                        Length?: number;
+                        /**
+                         * @description Required for update_weight
+                         * @example 15
+                         */
+                        Width?: number;
+                        /**
+                         * @description Required for update_weight
+                         * @example 10
+                         */
+                        Height?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Callback processed or safely recognized as duplicate/stale */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid callback identifiers */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid webhook secret */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Content-Type must be application/json */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Webhook configuration */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -50,7 +189,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the current authenticated user */
+        /**
+         * Get the current authenticated user
+         * @description Returns the saved province and ward IDs, canonical names and full delivery address in delivery_address_details. Older profiles may have a null structured address.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -85,7 +227,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update the current authenticated user's profile */
+        /**
+         * Update the current authenticated user's profile
+         * @description Select a province and ward from the GHN catalogue and send the IDs and street address. The backend fills in the canonical names.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -127,6 +272,13 @@ export interface paths {
                 };
                 /** @description User not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Province or ward is inactive or the ward belongs to another province */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -772,8 +924,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Save shipping details and dispatch a pending cultivation delivery
-         * @description Admins and Farm Operators dispatch a cultivation DELIVERY shipment by submitting its details while PENDING. The backend sets SHIPPED and records the handoff time. For other orders, this endpoint updates details without changing status.
+         * Save parcel measurements or manual shipping details
+         * @description For a recorded cultivation DELIVERY harvest, saves the parcel and keeps the shipment PENDING until GHN reports pickup. Changing the parcel invalidates an existing quote and approval. Manual shipments accept carrier, tracking, fee and handoff details.
          */
         patch: {
             parameters: {
@@ -787,9 +939,26 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        carrier: string;
-                        trackingCode?: string;
-                        shippingFee: number;
+                        /**
+                         * @description Grams
+                         * @example 10000
+                         */
+                        weight: number;
+                        /**
+                         * @description Centimeters
+                         * @example 40
+                         */
+                        length: number;
+                        /**
+                         * @description Centimeters
+                         * @example 30
+                         */
+                        width: number;
+                        /**
+                         * @description Centimeters
+                         * @example 25
+                         */
+                        height: number;
                     } | {
                         carrier: string | null;
                         trackingCode: string | null;
@@ -802,7 +971,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Shipment details saved with SHIPPED status for cultivation delivery */
+                /** @description Shipment details saved. Cultivation delivery remains PENDING. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -837,7 +1006,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Shipment is ineligible for dispatch or the timestamp update conflicts with its status */
+                /** @description Shipment is ineligible for packaging or the timestamp conflicts with its status */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -863,7 +1032,7 @@ export interface paths {
         head?: never;
         /**
          * Update a shipment status for Admin and Farm Operators
-         * @description Cultivation deliveries become SHIPPED through the details endpoint and DELIVERED through receipt confirmation. Cancellation records a failed delivery. A return clears the delivery result. Staff can use this endpoint for supported cancellation or return transitions.
+         * @description GHN reports pickup and transit for cultivation deliveries. Receipt confirmation records DELIVERED. Staff can use this endpoint for supported cancellation or return transitions.
          */
         patch: {
             parameters: {
@@ -944,7 +1113,7 @@ export interface paths {
         head?: never;
         /**
          * Confirm receipt of a shipped cultivation delivery
-         * @description Customers may confirm their own shipment. Farm Operators must set deliveryVerified to true after manually verifying delivery. Confirmation records the user, role, and timestamp.
+         * @description Customers confirm their own eligible delivery. Farm Operators must set deliveryVerified to true after manual verification. Admins may confirm immediately when the currently linked GHN order reports delivered and must provide a verificationNote. No waiting period applies. The backend records the actor, source, and audit event.
          */
         patch: {
             parameters: {
@@ -963,6 +1132,11 @@ export interface paths {
                          * @enum {boolean}
                          */
                         deliveryVerified?: true;
+                        /**
+                         * @description Required for Admin override
+                         * @example Verified GHN delivery status and confirmed shipment details with the Farm.
+                         */
+                        verificationNote?: string;
                     };
                 };
             };
@@ -981,7 +1155,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Customer or Farm Operator role required */
+                /** @description Customer */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1004,6 +1178,349 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/shipments/{id}/ghn/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculate and save a GHN delivery quote
+         * @description Quotes the configured farm pickup address, the customer's saved delivery snapshot and the saved parcel. Both GHN address flags are true. Omitting the body uses the default delivery instruction. A new revision expires after 24 hours and requires Farm approval.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    /** @example {} */
+                    "application/json": {
+                        /**
+                         * @default KHONGCHOXEMHANG
+                         * @enum {string}
+                         */
+                        requiredNote?: "KHONGCHOXEMHANG" | "CHOXEMHANGKHONGTHU" | "CHOTHUHANG";
+                    };
+                };
+            };
+            responses: {
+                /** @description Quote saved. The fee is in VND and expires after 24 hours. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "shipmentId": 42,
+                         *         "revision": 2,
+                         *         "estimatedShippingFee": 24000,
+                         *         "expiresAt": "2026-12-12T10:00:00.000Z",
+                         *         "approvalStatus": "PENDING"
+                         *       }
+                         *     }
+                         */
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Invalid quote request or parcel data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment is ineligible or an unresolved GHN order attempt exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Structured delivery address or parcel is missing */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN configuration or service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shipments/{id}/ghn/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a current GHN quote
+         * @description Farm Operator approval applies to the supplied quote revision for 24 hours from the quote. Changes to the farm address, customer address or parcel require a fresh quote.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "revision": 2
+                     *     }
+                     */
+                    "application/json": {
+                        /** @example 2 */
+                        revision: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Quote approved for the specified revision. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "shipmentId": 42,
+                         *         "revision": 2,
+                         *         "estimatedShippingFee": 24000,
+                         *         "expiresAt": "2026-12-12T10:00:00.000Z",
+                         *         "approvalStatus": "APPROVED"
+                         *       }
+                         *     }
+                         */
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Invalid request or revision */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Quote expired */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN configuration unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shipments/{id}/ghn/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create or reconcile a GHN order
+         * @description Uses the approved pickup, delivery and parcel snapshots with both GHN two-level address flags set to true, payment_type_id 2 and cod_amount 0. The backend reuses client_order_code and checks GHN Order Info after uncertain outcomes. The customer pays GHN at delivery.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    /** @example {} */
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description GHN order created or already linked. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "shipmentId": 42,
+                         *         "state": "CREATED",
+                         *         "ghnOrderCode": "LADFYR",
+                         *         "ghnStatus": "ready_to_pick"
+                         *       }
+                         *     }
+                         */
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Creation is pending or requires reconciliation. Retry the same endpoint for this shipment. */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "shipmentId": 42,
+                         *         "state": "CREATE_UNKNOWN",
+                         *         "ghnOrderCode": null,
+                         *         "ghnStatus": null,
+                         *         "retryReason": "GHN_UNAVAILABLE"
+                         *       }
+                         *     }
+                         */
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Invalid request body */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid JWT */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin or Farm Operator role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Shipment is ineligible */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN rejected the shipment details or route */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN configuration or service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/rental-packages": {
@@ -2787,6 +3304,590 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge-base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List knowledge-base entries */
+        get: {
+            parameters: {
+                query?: {
+                    issueType?: string;
+                    approvalStatus?: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+                    isActive?: boolean;
+                    query?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Paginated knowledge list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: Record<string, never>[];
+                            pagination?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Invalid filter or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a knowledge-base entry
+         * @description Expert or Admin creates a PENDING_REVIEW entry.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        issueType: string;
+                        problemTitle: string;
+                        problemDescription?: string;
+                        keywords?: string[];
+                        diagnosis?: string;
+                        solution: string;
+                        /** @enum {string} */
+                        severity?: "LOW" | "MEDIUM" | "HIGH";
+                    };
+                };
+            };
+            responses: {
+                /** @description Knowledge created successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Invalid knowledge payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-base/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search knowledge-base entries */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        query?: string;
+                        issueType?: string;
+                        /** @enum {string} */
+                        approvalStatus?: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+                        isActive?: boolean;
+                        /** @default 20 */
+                        limit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Matching text-search results */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: Record<string, never>[];
+                        };
+                    };
+                };
+                /** @description Invalid search payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-base/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find knowledge solutions by a problem description
+         * @description Accepts a problem sentence directly without requiring an existing Issue. Returns approved active knowledge with match_score and solution.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Problem sentence or question to match */
+                        problemText: string;
+                        issueType?: string;
+                        problemTitle?: string;
+                        problemDescription?: string;
+                        /** @default 10 */
+                        limit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ranked approved active knowledge matches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: {
+                                knowledge_id?: number;
+                                issue_type?: string;
+                                problem_title?: string;
+                                solution?: string;
+                                match_score?: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid problem payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-base/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get knowledge-base entry details */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Knowledge details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Knowledge not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a knowledge-base entry
+         * @description Updating an approved entry resets it to PENDING_REVIEW.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Knowledge updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Invalid update payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Expert or Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Knowledge not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-base/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Approve a knowledge-base entry */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Knowledge approved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Knowledge not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/knowledge-base/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Deactivate a knowledge-base entry */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Knowledge deactivated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Knowledge not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/knowledge-base/{id}/inactive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Inactivate a knowledge-base entry
+         * @description Alias for PATCH /api/knowledge-base/{id}/deactivate. Sets is_active to false.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Knowledge inactivated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Missing or invalid bearer token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Admin role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Knowledge not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/inventory/admin": {
         parameters: {
             query?: never;
@@ -3358,7 +4459,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a receiving method for a harvest-ready cultivation session
-         * @description Select PICKUP or DELIVERY from Examples. Replace sessionId with your own harvest-ready session ID. Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 09:00 and 17:00 Vietnam time. DELIVERY does not require a schedule. DELIVERY requires deliveryAddress. A shipment is created after the DELIVERY harvest is completed. Delivery requires a customer profile phone. Schedule examples use Vietnam time (UTC+07:00); adjust the date and time before testing.
+         * @description Customer PICKUP requires scheduledAt from the harvest-ready date through three calendar days later, between 09:00 and 17:00 Vietnam time. DELIVERY uses the structured profile address and phone by default. The customer can provide an alternate province, ward, street address and optional phone. The recipient name always comes from the profile. The request stores a snapshot and creates a pending shipment after harvest.
          */
         post: {
             parameters: {
@@ -3382,8 +4483,7 @@ export interface paths {
                          * @description Required for PICKUP; optional for DELIVERY
                          */
                         scheduledAt?: string;
-                        /** @description Required for DELIVERY. */
-                        deliveryAddress?: string;
+                        alternateDeliveryAddress?: components["schemas"]["AlternateDeliveryAddress"];
                         /** @description Optional receiving instructions */
                         customerNote?: string;
                     };
@@ -3427,6 +4527,13 @@ export interface paths {
                 };
                 /** @description Session is not ready or already has a receiving request */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Profile needs a structured delivery address or the GHN address is invalid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3504,8 +4611,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update receiving method or pickup schedule
-         * @description Customers can switch either way on their own request before yield submission. Farm Operators and Admins can also switch a completed harvest before pickup or carrier handoff. Switching to PICKUP cancels an undispatched shipment. Switching to DELIVERY after harvest creates one pending shipment. PICKUP schedules must be from the current time through three calendar days after readiness, between 09:00 and 17:00 Vietnam time. Adjust the sample date to match your session.
+         * Update receiving method, pickup schedule or delivery address
+         * @description Customers can update their receiving method or delivery address before yield submission. For DELIVERY, omit alternateDeliveryAddress to use the structured profile address. The recipient name comes from the profile. Staff can switch a completed harvest before pickup or carrier handoff using the saved snapshot or structured profile on the first switch to DELIVERY.
          */
         patch: {
             parameters: {
@@ -3526,8 +4633,7 @@ export interface paths {
                          * @description Required when scheduling PICKUP.
                          */
                         scheduledAt?: string;
-                        /** @description Optional for DELIVERY; blank or omitted uses the customer profile address. Saved on this request only. */
-                        deliveryAddress?: string;
+                        alternateDeliveryAddress?: components["schemas"]["AlternateDeliveryAddress"];
                         customerNote?: string;
                         /**
                          * @description Records physical pickup after harvest completion. Farm Operator only.
@@ -3575,6 +4681,13 @@ export interface paths {
                 };
                 /** @description The request is ineligible for the requested update */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Profile needs a structured delivery address or the GHN address is invalid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3799,6 +4912,122 @@ export interface paths {
                 };
                 /** @description Harvest not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ghn/master-data/provinces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active provinces from the GHN two-level catalogue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description GHN province IDs and canonical names */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GhnCatalogue"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN catalogue unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ghn/master-data/provinces/{provinceId}/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active GHN wards belonging to a province */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provinceId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description GHN ward IDs and canonical names */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GhnCatalogue"];
+                    };
+                };
+                /** @description Invalid province ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Province does not exist or is inactive */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GHN catalogue unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4591,6 +5820,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/issues/{issueId}/match-knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find approved active knowledge entries matching an issue */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    issueId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ranked knowledge matches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Issue not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/consultations": {
         parameters: {
             query?: never;
@@ -4740,7 +6012,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Submit the expert diagnosis and solution */
+        /**
+         * Submit the expert diagnosis and solution
+         * @description An approved active knowledge-base solution is used automatically when it matches the issue. Providing a solution closes the consultation and resolves the issue immediately. solution is only required when no match exists.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -4754,14 +6029,15 @@ export interface paths {
                 content: {
                     "application/json": {
                         diagnosis: string;
-                        solution: string;
+                        /** @description Required only when no approved knowledge-base solution matches */
+                        solution?: string;
                         /** @description Keep consultation IN_PROGRESS and notify the operator to add information */
                         needsMoreInfo?: boolean;
                     };
                 };
             };
             responses: {
-                /** @description Treatment plan marks the consultation ANSWERED and issue IN_PROGRESS; needsMoreInfo keeps both open for operator follow-up */
+                /** @description A solution closes the consultation and resolves the issue; needsMoreInfo keeps the consultation open for operator follow-up */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6515,7 +7791,7 @@ export interface paths {
         put?: never;
         /**
          * Assign selected floor and trays to a ready cultivation session
-         * @description Submit floorId and trayIds explicitly. The Farm Operator determines cultivation suitability. All selected trays must belong to the ACTIVE floor with ACTIVE positions in the same room. Atomic assignment requires READY_FOR_CULTIVATION and exactly tray_quantity trays. Success starts CULTIVATING with initial progress at 0 percent.
+         * @description Submit floorId and trayIds explicitly. The Farm Operator determines cultivation suitability. All selected trays must belong to the ACTIVE floor with ACTIVE positions in the same room. Atomic assignment requires READY_FOR_CULTIVATION and exactly tray_quantity trays. Success starts CULTIVATING, creates session progress at FRUITING_INITIATION, and creates one initial inspection report with growth_status FRUITING_INITIATION for every assigned tray.
          */
         post: {
             parameters: {
@@ -11619,6 +12895,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/iot/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a cultivation room and register its master
+         * @description Uses masterId as room_code. An existing unassigned master can be used. Requires iot.automation.manage permission.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        masterId: string;
+                        room_name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created room in data, including room_id, room_code, room_name and masterId. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid fields, thresholds, ranges or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JWT missing or invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing automation permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Floor not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Active run, unresolved OFF, invalid mapping, unhealthy sensors, unapproved profiles or hardware safety gate closed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description MQTT unavailable; OFF remains pending and is retried */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/iot/floors": {
         parameters: {
             query?: never;
@@ -11707,8 +13069,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Create floor mapping
-         * @description Master must already belong to this room. No inferred node/floor assignments. Requires iot.automation.manage permission.
+         * Create a floor in a room
+         * @description The server uses the master assigned to room_id. Supply master_id when the room has multiple masters. node_address is the node address on that master. Requires iot.automation.manage permission.
          */
         post: {
             parameters: {
@@ -11723,7 +13085,7 @@ export interface paths {
                         room_id: number;
                         floor_number: number;
                         floor_name: string;
-                        master_id: number;
+                        master_id?: number;
                         node_address: number;
                         misting_ssr_channel: number;
                         /** @enum {string} */
@@ -11766,14 +13128,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Floor not found */
+                /** @description Room not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Active run, unresolved OFF, invalid mapping, unhealthy sensors, unapproved profiles or hardware safety gate closed */
+                /** @description Missing or ambiguous master assignment, master belongs to another room, or floor mapping conflict */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -13521,6 +14883,14 @@ export interface components {
             phone?: string | null;
             /** @example Ho Chi Minh City */
             address?: string | null;
+            delivery_address_details?: ({
+                /** @example Hồ Chí Minh */
+                provinceName?: string;
+                /** @example Phường Long Bình */
+                wardName?: string;
+                /** @example 15 Đường ABC, Phường Long Bình, Hồ Chí Minh */
+                fullAddress?: string;
+            } & components["schemas"]["GhnAddressInput"]) | null;
             /** @example ACTIVE */
             status?: string;
             /** Format: date-time */
@@ -13636,6 +15006,29 @@ export interface components {
             phone?: string | null;
             /** @example Ho Chi Minh City */
             address?: string | null;
+            /** @description Set the default two-level delivery address or send null to clear it. */
+            deliveryAddressDetails?: components["schemas"]["GhnAddressInput"] | null;
+        };
+        GhnAddressInput: {
+            /** @example 1000001 */
+            provinceId: number;
+            /** @example 1003575 */
+            wardId: number;
+            /** @example 15 Đường ABC */
+            addressLine: string;
+        };
+        AlternateDeliveryAddress: {
+            /**
+             * @description Defaults to the profile phone
+             * @example 0901234567
+             */
+            recipientPhone?: string;
+        } & components["schemas"]["GhnAddressInput"];
+        GhnCatalogue: {
+            data?: {
+                _id?: number;
+                name?: string;
+            }[];
         };
         UpdateUserStatusRequest: {
             /**

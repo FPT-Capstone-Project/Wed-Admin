@@ -79,7 +79,7 @@ export function buildTrayLayout(trays: readonly Tray[], floors: readonly FloorLa
       unplaced.push(cell.tray)
       return false
     }).sort((a, b) => a.row - b.row || a.column - b.column)
-    return { ...group, cells, conflicts }
+    return { ...group, rows: group.rows || 3, columns: group.columns || 3, cells, conflicts }
   }).sort((a, b) => (a.floorNumber ?? Infinity) - (b.floorNumber ?? Infinity) || a.floorId - b.floorId)
   const unplacedGroups = new Map<number | null, UnplacedTrayGroup>()
   for (const tray of unplaced) {

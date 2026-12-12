@@ -24,11 +24,14 @@ Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { Suspense,useMemo,useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { AutoControlDetailModal,CameraStreamModal } from '../../../app/router/lazy-modals'
 import { useFloorCameraMap } from '../../../features/cameras/hooks/useFloorCameras'
 import {
 TELEMETRY_POLL_INTERVAL_MS,
 useAutoControlConfigList,
+useAutoControlStatusList,
+iotKeys,
 useFloorList,
 useMasterList,
 useMasterSensors,
@@ -43,10 +46,11 @@ import { presentStatus,statusLabel } from '../../../shared/i18n/status/registry'
 import { formatSensorLabel } from '../../../shared/i18n/terms'
 import { ActionButton,DataTable,MetadataBadge,StatCard,StatusBadge } from '../../../shared/ui'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
+import { useDocumentVisibility } from '../../../shared/hooks/use-document-visibility'
+import { useRealtimeState } from '../../../shared/realtime/realtime-state'
 import type { Camera } from '../../../types/camera.types'
 import type {
 CultivationFloorMapping,
-FloorStatus,
 IotSensor,
 } from '../../../types/iot'
 import '../device-industrial.css'
@@ -60,6 +64,7 @@ FLOOR_CAMERA_UNAVAILABLE_MESSAGES,
 type FloorCameraUnavailableReason,
 } from '../utils/floor-camera.utils'
 import { SensorHistoryPanel } from './SensorHistoryPanel'
+import { floorMasterState, floorOperationStatus } from '../utils/floor-operation-status'
 
 /** Tab của card "Cảm biến môi trường". */
 type SensorTab = 'realtime' | 'history'
@@ -72,16 +77,6 @@ type SensorTab = 'realtime' | 'history'
  */
 function masterStatusLabel(status: string | null | undefined): string {
   return statusLabel(MASTER_STATUS_DICTIONARY, status, 'Chưa xác định')
-}
-
-/**
- * Nhãn trạng thái **tầng** (sàn).
- *
- * ⚠ `cultivation_floors.status` chỉ có `ACTIVE` / `INACTIVE` — nhưng BE có
- *   thể trả giá trị lạ ⇒ dùng `statusLabel` để không lộ chuỗi thô.
- */
-function floorStatusLabel(status: string | null | undefined): string {
-  return statusLabel(FLOOR_STATUS_DICTIONARY, status, 'Chưa ghi nhận')
 }
 
 /**
@@ -137,6 +132,10 @@ function formatTimestamp(timestamp: string | number | null) {
  */
 export function DeviceControlPanel() {
   const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const isVisible = useDocumentVisibility()
+  const connected = useRealtimeState(state => state.connected)
+  const [floorPage, setFloorPage] = useState(1)
 
   /**
    * Tab đang xem trong card "Cảm biến môi trường".
@@ -148,7 +147,10 @@ export function DeviceControlPanel() {
   const isRealtimeTab = sensorTab === 'realtime'
 
   // ── Data from APIs (read-only) ───────────────────────────────────────
-  const { data: masters = [] } = useMasterList({ staleTime: 30_000 })
+  const { data: masters = [] } = useMasterList({
+    staleTime: 30_000,
+    refetchInterval: isVisible ? (connected ? 30_000 : TELEMETRY_POLL_INTERVAL_MS) : false,
+  })
   const { data: floors = [], isLoading: floorsLoading } = useFloorList()
   const [selectedMasterId, setSelectedMasterId] = useState<number | null>(null)
   // Resolve the default after the asynchronous list arrives, without an effect
@@ -160,6 +162,13 @@ export function DeviceControlPanel() {
     () => floors.filter((floor) => floor.master_id === selectedMaster?.id),
     [floors, selectedMaster?.id],
   )
+  const masterStateByFloorId = useMemo(() => new Map(selectedFloors.map(floor => [
+    floor.floor_id, floorMasterState(masters.find(master => master.id === floor.master_id)),
+  ])), [selectedFloors, masters])
+  const currentFloorPage = Math.min(floorPage, Math.max(1, Math.ceil(selectedFloors.length / 10)))
+  const visibleFloorIds = selectedFloors.slice((currentFloorPage - 1) * 10, currentFloorPage * 10)
+    .map(floor => floor.floor_id)
+  const { statusByFloorId } = useAutoControlStatusList(visibleFloorIds)
   const isMasterOnline = selectedMaster?.reportedStatus === 'online'
   const onlineCount = masters.filter((master) => master.reportedStatus === 'online').length
   const onlineTone = onlineCount === 0 ? 'danger' : onlineCount === masters.length ? 'ok' : 'warning'
@@ -187,6 +196,16 @@ export function DeviceControlPanel() {
   // Tầng đang mở modal "Xem chi tiết" — CHỈ ĐỌC (xem cấu hình + nhật ký).
   const [autoControlFloor, setAutoControlFloor] =
     useState<CultivationFloorMapping | null>(null)
+
+  const closeAutoControlDetails = () => {
+    const floorId = autoControlFloor?.floor_id
+    setAutoControlFloor(null)
+    void queryClient.invalidateQueries({ queryKey: iotKeys.masters() })
+    if (floorId != null) {
+      void queryClient.invalidateQueries({ queryKey: iotKeys.autoControlStatus(floorId) })
+      void queryClient.invalidateQueries({ queryKey: iotKeys.autoControlConfig(floorId) })
+    }
+  }
 
   // ── Camera theo tầng (xem nhanh live stream) ──────────────────────────
   //
@@ -381,9 +400,10 @@ export function DeviceControlPanel() {
       key: 'master',
       width: 150,
       render: (_, record) => {
-        const master = masters.find((m) => m.id === record.master_id)
+        const masterState = masterStateByFloorId.get(record.floor_id)
+        const master = masterState?.master
         if (!master) return <Typography.Text type="secondary">—</Typography.Text>
-        const status = master.reportedStatus ?? 'offline'
+        const status = masterState.isOnline ? 'online' : 'offline'
         return (
           <Flex vertical gap={2}>
             <Flex align="center" gap={4}>
@@ -434,10 +454,11 @@ export function DeviceControlPanel() {
       key: 'status',
       width: 145,
       align: 'center',
-      render: (status: FloorStatus) => (
+      render: (_, record) => (
         <StatusBadge
-          {...presentStatus(FLOOR_STATUS_DICTIONARY, status, 'Chưa ghi nhận')}
-          title={`Trạng thái tầng: ${floorStatusLabel(status)}`}
+          {...floorOperationStatus(record.status, masterStateByFloorId.get(record.floor_id)?.isOnline ?? false,
+            statusByFloorId.get(record.floor_id)?.autoStatus)}
+          title="Trạng thái tưới tự động theo cấu hình tầng, kết nối bộ điều khiển và phiên AUTO hiện tại"
           /*
            * ⚠ `white-space: nowrap` ⇒ "Đang hoạt động" hiển thị trên **1 hàng**,
            *   không gãy dòng ("Đang hoạt" / "động") làm hàng bị cao lệch.
@@ -570,6 +591,7 @@ export function DeviceControlPanel() {
             label: `${master.masterId} · ${masterStatusLabel(master.reportedStatus)}`,
           }))}
           onChange={(id) => {
+            setFloorPage(1)
             setSelectedMasterId(id)
             setSelectedFloor(null)
             setSelectedSensor(null)
@@ -629,7 +651,7 @@ export function DeviceControlPanel() {
           dataSource={selectedFloors}
           loading={floorsLoading || configsLoading}
           size="small"
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+          pagination={{ current: currentFloorPage, pageSize: 10, showSizeChanger: false, onChange: setFloorPage }}
           scrollX={1015}
           tableLayout="fixed"
           emptyTitle="Chưa cấu hình tầng nào. Nhân viên có thể thiết lập trên mobile app."
@@ -897,7 +919,7 @@ export function DeviceControlPanel() {
               <AutoControlDetailModal
               floor={autoControlFloor}
               open={autoControlFloor !== null}
-              onClose={() => setAutoControlFloor(null)}
+              onClose={closeAutoControlDetails}
               />
             </Suspense>
 

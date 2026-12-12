@@ -9,6 +9,7 @@ import { useShipments } from '../useShipments'
 import { needsReconciliation, shipmentStatusLabel } from '../shipment-status'
 import type { Shipment } from '../shipment.types'
 import { ShipmentDetailDrawer } from './ShipmentDetailDrawer'
+import { ShipmentConfirmationAction } from './ShipmentConfirmationAction'
 
 export function ShipmentManagement() {
   const query = useShipments(true)
@@ -29,8 +30,11 @@ export function ShipmentManagement() {
         { title: 'Đơn vị vận chuyển', dataIndex: 'carrier', render: value => value || 'Chưa cập nhật' },
         { title: 'Trạng thái nội bộ', key: 'status', render: (_, row) => <StatusBadge tone={needsReconciliation(row) ? 'warning' : 'neutral'} label={shipmentStatusLabel(row.status)} /> },
         { title: 'Thực tế từ GHN', key: 'ghn', render: (_, row) => <>{shipmentStatusLabel(row.ghn_raw_status)}{needsReconciliation(row) && <div><Typography.Text type="warning">Cần chốt giao nhận</Typography.Text></div>}</> },
-        { title: 'Thời gian cập nhật', key: 'updated', render: (_, row) => formatVietnamDateTime(row.updated_at || row.ghn_status_at || row.confirmed_at || row.delivered_at || row.shipped_at) },
-        { title: 'Thao tác', key: 'actions', width: 100, render: (_, row) => <ActionButton icon={<EyeOutlined />} label="Chi tiết" onClick={() => setSelected(row)} /> },
+        { title: 'Thời gian cập nhật', key: 'updated', render: (_, row) => formatVietnamDateTime(row.updated_at || row.ghn_status_at || row.confirmed_at || row.receiptConfirmation?.confirmedAt || row.ghn_delivery_reported_at || row.adminConfirmation?.ghnDeliveryReportedAt || row.delivered_at || row.shipped_at) },
+        { title: 'Thao tác', key: 'actions', width: 230, render: (_, row) => <Space orientation="vertical" size={8}>
+          <ActionButton icon={<EyeOutlined />} label="Chi tiết" onClick={() => setSelected(row)} />
+          <ShipmentConfirmationAction shipment={row} />
+        </Space> },
       ]}
     />}
     {selected && <ShipmentDetailDrawer shipment={rows.find(row => row.shipment_id === selected.shipment_id) ?? selected} onClose={() => setSelected(undefined)} />}

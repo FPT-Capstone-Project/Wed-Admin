@@ -19,25 +19,27 @@ export const progressStageOrder = [
   'PINNING', 'YOUNG_FRUITING', 'MATURATION', 'HARVEST_READY', 'HARVESTING', 'COMPLETED',
 ] as const
 export type ProgressStageCode = typeof progressStageOrder[number]
-export type ProgressDrafts = Record<ProgressStageCode, { progressPercent: number | null; isActive: boolean }>
+// Keep legacy codes readable, but exclude them from new configuration changes.
+export const visibleProgressStages = progressStageOrder.filter(stage => stage !== 'MYCELIAL_DEVELOPMENT')
+export type ProgressDrafts = Record<ProgressStageCode, { progressPercent: number | null }>
 export interface ProgressConfigChange { id?: ProgressConfigId; payload: ProgressConfigPayload }
 export function createProgressDrafts(records: CultivationProgressConfig[]): ProgressDrafts {
   return Object.fromEntries(progressStageOrder.map(stage => {
     const record = records.find(item => item.stage_code === stage)
-    return [stage, { progressPercent: record?.progress_percent ?? null, isActive: record?.is_active ?? false }]
+    return [stage, { progressPercent: record?.progress_percent ?? null }]
   })) as ProgressDrafts
 }
 export function getProgressChanges(mushroomTypeId: number, records: CultivationProgressConfig[], drafts: ProgressDrafts): ProgressConfigChange[] {
-  return progressStageOrder.flatMap(stageCode => {
+  return visibleProgressStages.flatMap(stageCode => {
     const record = records.find(item => item.stage_code === stageCode)
     const draft = drafts[stageCode]
-    if (draft.progressPercent === null) return []
-    if (record && record.progress_percent === draft.progressPercent && record.is_active === draft.isActive) return []
-    return [{ id: record?.id, payload: { mushroomTypeId, stageCode, progressPercent: draft.progressPercent, isActive: draft.isActive } }]
+    if (draft?.progressPercent == null) return []
+    if (record && record.progress_percent === draft.progressPercent) return []
+    return [{ id: record?.id, payload: { mushroomTypeId, stageCode, progressPercent: draft.progressPercent, isActive: record?.is_active ?? true } }]
   })
 }
 export const progressStageLabels: Record<string, string> = {
-  PENDING: 'Chờ xử lý', SPAWN_PENDING: 'Chờ chuẩn bị phôi', SPAWN_RESTING: 'Nghỉ phôi',
+  PENDING: 'Chờ xử lý', SPAWN_PENDING: 'Chờ chuẩn bị phôi', SPAWN_RESTING: 'Ủ tơ',
   MYCELIAL_DEVELOPMENT: 'Phát triển hệ sợi', THERMAL_SHOCK: 'Sốc nhiệt',
   READY_FOR_CULTIVATION: 'Sẵn sàng nuôi trồng', CULTIVATING: 'Đang nuôi trồng',
   FRUITING_INITIATION: 'Kích thích tạo quả thể', PINNING: 'Hình thành mầm nấm',

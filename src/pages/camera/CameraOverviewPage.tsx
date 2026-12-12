@@ -11,7 +11,7 @@ import { AutomaticCaptures } from '../../features/cameras/components/AutomaticCa
 import type { TableColumnsType } from 'antd'
 import { CameraStreamModal } from '../../app/router/lazy-modals'
 import { useCameras } from '../../features/cameras/hooks/useCameras'
-import { cameraFloorLabel, useCameraFloorSelection } from '../../features/cameras/hooks/useCameraFloorSelection'
+import { cameraFloorLabel, cameraRoomLabel } from '../../features/cameras/utils/camera-location'
 import {
   CAMERA_STATUSES,
   type Camera,
@@ -43,22 +43,13 @@ function LiveCameraOverview() {
   const [statusFilter, setStatusFilter] = useState<CameraStatus | undefined>()
   const [streamingCamera, setStreamingCamera] = useState<Camera | null>(null)
 
-  const camerasQuery = useCameras(
-    statusFilter ? { status: statusFilter } : {},
-  )
+  const camerasQuery = useCameras({}, { refetchInterval: 45_000 })
 
   const { data: cameras = [], isLoading, isFetching, isError, error, refetch } =
     camerasQuery
 
-  const floorSelections = useCameraFloorSelection(state => state.selections)
   const columns = useMemo<TableColumnsType<Camera>>(
     () => [
-      {
-        title: 'Mã camera',
-        dataIndex: 'id',
-        key: 'id',
-        width: 100,
-      },
       {
         title: 'Tên camera',
         dataIndex: 'cameraName',
@@ -83,15 +74,14 @@ function LiveCameraOverview() {
         dataIndex: 'roomId',
         key: 'roomId',
         width: 80,
-        render: (roomId: number | null) =>
-          roomId ?? <Typography.Text type="secondary">—</Typography.Text>,
+        render: (_: unknown, camera: Camera) => cameraRoomLabel(camera),
       },
       {
         title: 'Tầng',
         key: 'floor',
         width: 100,
         render: (_: unknown, camera: Camera) => {
-          return <MetadataBadge style={{ fontSize: 13, padding: '2px 8px' }} label={cameraFloorLabel(camera, floorSelections)} />
+          return <MetadataBadge style={{ fontSize: 13, padding: '2px 8px' }} label={cameraFloorLabel(camera)} />
         },
       },
       {
@@ -143,12 +133,12 @@ function LiveCameraOverview() {
         ),
       },
     ],
-    [floorSelections],
+    [],
   )
 
   const statusCounts = useMemo(() => {
     const counts: Record<CameraStatus, number> = {
-      ACTIVE: 0,
+      ONLINE: 0,
       INACTIVE: 0,
       OFFLINE: 0,
     }
@@ -190,9 +180,9 @@ function LiveCameraOverview() {
         />
         <StatCard
           title="Hoạt động"
-          value={statusCounts.ACTIVE}
+          value={statusCounts.ONLINE}
           tone="ok"
-          description="Camera đang phát luồng bình thường"
+          description="Camera được kích hoạt và Imou Cloud báo online"
         />
         <StatCard
           title="Ngừng"
@@ -233,7 +223,7 @@ function LiveCameraOverview() {
           `cam-${record.id || record.cameraCode || 'unknown'}`
         }
         columns={columns}
-        dataSource={cameras}
+        dataSource={statusFilter ? cameras.filter(camera => camera.status === statusFilter) : cameras}
         loading={isLoading}
         isFetching={isFetching}
         error={

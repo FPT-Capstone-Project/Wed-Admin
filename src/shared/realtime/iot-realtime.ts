@@ -20,7 +20,7 @@ export function createIotRealtime(client: QueryClient) {
   const order = new TelemetryOrder()
   const sensors = new Map<string, SensorUpdated>()
   const statuses = new Map<string, MasterStatusUpdated>()
-  const pendingSsr = new Set<string>()
+  const pendingRuntimeMasters = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let unsubscribe: (() => void) | undefined
   function apply(key: QueryKey) {
@@ -74,12 +74,12 @@ export function createIotRealtime(client: QueryClient) {
   function flush() {
     timer = undefined
     for (const query of client.getQueryCache().findAll({ queryKey: ['iot'] })) apply(query.queryKey)
-    if (pendingSsr.size) {
+    if (pendingRuntimeMasters.size) {
       const masters = client.getQueryData<IotMaster[]>(['iot', 'masters']) ?? []
       const floors = client.getQueryData<CultivationFloorMapping[]>(['iot', 'floors']) ?? []
-      const ids = new Set(floors.filter(f => masters.some(m => m.id === f.master_id && pendingSsr.has(m.masterId))).map(f => f.floor_id))
+      const ids = new Set(floors.filter(f => masters.some(m => m.id === f.master_id && pendingRuntimeMasters.has(m.masterId))).map(f => f.floor_id))
       void client.invalidateQueries({ predicate: q => q.queryKey[0] === 'iot' && q.queryKey[1] === 'auto-control-status' && ids.has(Number(q.queryKey[2])) })
-      pendingSsr.clear()
+      pendingRuntimeMasters.clear()
     }
   }
   function schedule() { listen(); if (!timer) timer = setTimeout(flush, 100) }
@@ -95,14 +95,23 @@ export function createIotRealtime(client: QueryClient) {
       if (!e.ok && (e.temperature !== null || e.humidity !== null)) return
       const key = `${e.masterId}:sensor:${e.nodeId}:${e.sensorId}`
       if (!order.accept(key, e, true)) return
+      const master = client.getQueryData<IotMaster[]>(['iot', 'masters'])?.find(m => m.masterId === e.masterId)
+      if (!e.retained && master && master.reportedStatus !== 'online' &&
+        timestamp(e.receivedAt) > Math.max(timestamp(master.lastSeenAt), timestamp(master.statusReceivedAt))) {
+        pendingRuntimeMasters.add(e.masterId)
+      }
       sensors.set(key, e); schedule()
     },
     status: (e: MasterStatusUpdated) => {
-      if (e && typeof e.masterId === 'string' && ['online', 'offline'].includes(e.status) && order.accept(`${e.masterId}:status`, e)) { statuses.set(e.masterId, e); schedule() }
+      if (e && typeof e.masterId === 'string' && ['online', 'offline'].includes(e.status) && order.accept(`${e.masterId}:status`, e)) {
+        const master = client.getQueryData<IotMaster[]>(['iot', 'masters'])?.find(m => m.masterId === e.masterId)
+        if (master?.reportedStatus !== e.status) pendingRuntimeMasters.add(e.masterId)
+        statuses.set(e.masterId, e); schedule()
+      }
     },
     ssr: (e: SsrStateUpdated) => {
-      if (e && ['ON', 'OFF'].includes(e.state) && order.accept(`${e.masterId}:ssr:${e.channel}`, e)) { pendingSsr.add(e.masterId); schedule() }
+      if (e && ['ON', 'OFF'].includes(e.state) && order.accept(`${e.masterId}:ssr:${e.channel}`, e)) { pendingRuntimeMasters.add(e.masterId); schedule() }
     },
-    dispose: () => { clearTimeout(timer); timer = undefined; sensors.clear(); statuses.clear(); pendingSsr.clear(); order.clear(); unsubscribe?.(); unsubscribe = undefined },
+    dispose: () => { clearTimeout(timer); timer = undefined; sensors.clear(); statuses.clear(); pendingRuntimeMasters.clear(); order.clear(); unsubscribe?.(); unsubscribe = undefined },
   }
 }

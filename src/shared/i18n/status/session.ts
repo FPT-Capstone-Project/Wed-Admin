@@ -9,7 +9,7 @@ export type MushroomGrowthPhaseKey = SessionStatusKey | SessionGrowthStageKey | 
 /** Canonical labels shared by all feature dictionaries. */
 export const SESSION_WORKFLOW_LABELS = {
   PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận',
-  SPAWN_RESTING: 'Đang ủ tơ', RESTING: 'Đang ủ tơ',
+  SPAWN_RESTING: 'Ủ tơ', RESTING: 'Ủ tơ',
   MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ',
   INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay',
   CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch',

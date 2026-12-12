@@ -6,11 +6,13 @@ import { useImouPlayerToken } from '../hooks/useCameras'
 import { resolveApiErrorMessage } from '../../../shared/api/error-mapper'
 import { ActionButton, EmptyState } from '../../../shared/ui'
 import type { Camera } from '../../../types/camera.types'
+import { cameraFloorLabel, cameraRoomLabel } from '../utils/camera-location'
 import {
   IMOU_API_DOMAIN,
   IMOU_PLAYER_DOM_ID,
   IMOU_WASM_LIB_PATH,
   describeImouPlayerError,
+  isImouDeviceOffline,
   loadImouPlayerSdk,
   readImouPlayerMessage,
   type ImouPlayerInstance,
@@ -26,7 +28,7 @@ interface CameraStreamModalProps {
    * Tiêu đề tuỳ chọn — ghi đè tiêu đề mặc định.
    *
    * Dùng khi modal được mở từ ngữ cảnh khác (vd trang "Thiết bị IoT" mở
-   * camera **theo tầng** ⇒ tiêu đề "Live — Tầng 1 · Camera hành lang").
+   * camera theo tầng với tên tầng thật từ API).
    */
   title?: ReactNode
 }
@@ -97,6 +99,17 @@ export function CameraStreamModal({
     let playbackError = false
     const host = hostRef.current
 
+    const markError = (message: string) => {
+      if (disposed) return
+      playbackError = true
+      setPlayerBooting(false)
+      setPlayerError(message)
+      if (bootTimer !== null) {
+        window.clearTimeout(bootTimer)
+        bootTimer = null
+      }
+    }
+
     const markFrame = () => {
       if (disposed) return
       const firstFrame = lastFrameAt === null
@@ -164,13 +177,14 @@ export function CameraStreamModal({
           WasmLibPath: IMOU_WASM_LIB_PATH,
           dpr: window.devicePixelRatio || 0,
           handleError: (err) => {
-            if (disposed) return
-            playbackError = true
-            setPlayerError(describeImouPlayerError(err))
-            setPlayerBooting(false)
+            markError(describeImouPlayerError(err))
           },
           handleCallBack: (event) => {
             if (disposed) return
+            if (event?.type === 'offline' || isImouDeviceOffline(event?.errMsg || event?.message || '')) {
+              markError('Camera mất kết nối. Vui lòng kiểm tra nguồn điện và mạng của thiết bị.')
+              return
+            }
             // Tắt trạng thái booting ngay khi nhận được frame đầu tiên
             if (event?.type === 'playStart') {
               markFrame()
@@ -192,16 +206,22 @@ export function CameraStreamModal({
 
         playerRef.current = player
         frameTimer = window.setInterval(() => {
+          if (disposed) return
+          // Some SDK failures only update status.message and never call handleError.
+          const sdkMessage = readImouPlayerMessage(player)
+          if (!playbackError && isImouDeviceOffline(sdkMessage)) {
+            markError('Camera mất kết nối. Vui lòng kiểm tra nguồn điện và mạng của thiết bị.')
+          }
           if (disposed || lastFrameAt === null || connectionLost) return
           if (performance.now() - lastFrameAt > FRAME_TIMEOUT_MS) {
             connectionLost = true
             setConnectionLost(true)
             setPlayerBooting(false)
           }
-        }, 1_000)
+        }, 250)
 
         // Hết 30 giây không phát được mới báo lỗi
-        if (lastFrameAt === null) bootTimer = window.setTimeout(() => {
+        if (lastFrameAt === null && !playbackError) bootTimer = window.setTimeout(() => {
           if (disposed) return
           setPlayerBooting(false)
           const sdkMessage = readImouPlayerMessage(player)
@@ -271,6 +291,8 @@ export function CameraStreamModal({
 
   const isLoading =
     open &&
+    !errorMessage &&
+    !isConnectionLost &&
     (isLoadingToken || isFetchingToken || (Boolean(kitToken) && isPlayerBooting))
 
   return (
@@ -279,6 +301,7 @@ export function CameraStreamModal({
         title ?? (
           <span>
             Live — {camera?.cameraName || camera?.cameraCode || 'Camera'}
+            {camera ? ` · ${cameraRoomLabel(camera)} · ${cameraFloorLabel(camera)}` : ''}
           </span>
         )
       }

@@ -54,7 +54,7 @@ function normalizeCamera(raw: unknown): Camera {
   const streamUrl = pickString(obj, 'streamUrl', 'stream_url')
   const status = pickString(obj, 'status')
 
-  // ── Liên kết tầng (BE mở rộng `cameras.floor_id`) ──────────────────────
+  // Liên kết tầng do BE lưu qua cameras.floor_id.
   //
   // Đọc liên kết tầng theo cả camelCase và snake_case.
   const floorId = pickNumber(obj, 'floorId', 'floor_id')
@@ -70,6 +70,10 @@ function normalizeCamera(raw: unknown): Camera {
     cameraCode: cameraCode ?? '',
     cameraName: cameraName ?? '',
     roomId: roomId ?? null,
+    roomName: pickString(obj, 'roomName', 'room_name'),
+    roomCode: pickString(obj, 'roomCode', 'room_code'),
+    configuredStatus: pickString(obj, 'configuredStatus', 'configured_status') === 'INACTIVE' || status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
+    statusCheckedAt: pickString(obj, 'statusCheckedAt', 'status_checked_at'),
     floorId: floorId ?? null,
     floorName: pickString(obj, 'floorName', 'floor_name'),
     floorNumber: floorNumber ?? null,

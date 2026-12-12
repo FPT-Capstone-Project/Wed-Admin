@@ -37,6 +37,8 @@ export interface CultivationRoomListQuery {
   status?: RoomStatus
 }
 
+export type CultivationRoomEditInput = Pick<CultivationRoom, 'room_code' | 'room_name' | 'description' | 'status'>
+
 // ─── Tray (BE schema) ────────────────────────────────────────────────────
 export interface CultivationTray {
   qr_token?: string | null

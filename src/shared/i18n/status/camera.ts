@@ -12,7 +12,7 @@
 import type { StatusDictionary, StatusPresentation } from './types'
 
 /** Trạng thái camera đã đăng ký (`cameras.status`). */
-export type CameraStatusKey = 'ACTIVE' | 'INACTIVE' | 'OFFLINE'
+export type CameraStatusKey = 'ONLINE' | 'INACTIVE' | 'OFFLINE'
 
 /** Trạng thái phiên live stream (Imou `liveStatus`). */
 export type LiveSessionStatusKey = '0' | '1'
@@ -26,8 +26,8 @@ export const CAMERA_STATUS_DICTIONARY: Record<
   CameraStatusKey,
   StatusPresentation
 > = {
-  ACTIVE: { tone: 'ok', label: 'Hoạt động' },
-  INACTIVE: { tone: 'muted', label: 'Ngưng' },
+  ONLINE: { tone: 'ok', label: 'Hoạt động' },
+  INACTIVE: { tone: 'muted', label: 'Ngừng' },
   OFFLINE: { tone: 'danger', label: 'Mất kết nối' },
 }
 

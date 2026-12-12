@@ -13,7 +13,7 @@ test('four growth stages retain distinct exact labels in all shared dictionaries
   }
 })
 test('spawn and session lifecycle labels match the supplied workflow vocabulary', () => {
-  const expected = { PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận', SPAWN_RESTING: 'Đang ủ tơ', RESTING: 'Đang ủ tơ', MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ', INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay', CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch', HARVESTING: 'Đang thu hoạch', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' }
+  const expected = { PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận', SPAWN_RESTING: 'Ủ tơ', RESTING: 'Ủ tơ', MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ', INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay', CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch', HARVESTING: 'Đang thu hoạch', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' }
   assert.deepEqual(SESSION_WORKFLOW_LABELS, expected)
   for (const [key, label] of Object.entries(expected)) {
     assert.equal(SESSION_STATUS_DICTIONARY[key].label, label)

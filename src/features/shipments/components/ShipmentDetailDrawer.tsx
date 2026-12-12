@@ -1,37 +1,22 @@
-import { Alert, App, Button, Descriptions, Drawer, Form, Input, InputNumber, Space, Spin, Timeline, Typography } from 'antd'
-import { extractApiError } from '../../../shared/api/error'
+import { Alert, App, Button, Descriptions, Drawer, Form, Input, InputNumber, Spin, Timeline, Typography } from 'antd'
 import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
 import { resolveStaffName, useStaffNames } from '../../users/hooks/useStaffNames'
 import { formatVietnamDateTime as date } from '../../harvest-requests/utils/harvest-request-format.utils'
 import { useOrderShipments, useShipmentActions } from '../useShipments'
 import { isExternalShipment, needsReconciliation, shipmentStatusLabel as label } from '../shipment-status'
 import type { Shipment, ShipmentDetails } from '../shipment.types'
+import { deliveryResultLabel, receiptConfirmation } from '../shipment-confirmation'
+import { ShipmentConfirmationAction } from './ShipmentConfirmationAction'
 
 export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment; onClose: () => void }) {
   const query = useOrderShipments(shipment.order_id)
   const detail = query.data?.find(row => row.shipment_id === shipment.shipment_id)
   const current = { ...shipment, ...detail }
   const actions = useShipmentActions(shipment.shipment_id)
-  const staff = useStaffNames([current.confirmed_by])
-  const { modal, message } = App.useApp()
-  const busy = actions.details.isPending || actions.confirm.isPending
-  const confirm = () => modal.confirm({
-    title: 'Xác nhận hoàn tất giao nhận?',
-    content: 'Chỉ xác nhận sau khi đã kiểm tra khách hàng nhận đủ hàng và bằng chứng giao hàng. Thao tác này sẽ hoàn tất giao nhận của vận đơn.',
-    okText: 'Xác nhận đã giao hàng', cancelText: 'Quay lại',
-    onOk: async () => {
-      try {
-        await actions.confirm.mutateAsync()
-        message.success('Đã xác nhận hoàn tất giao nhận.')
-      } catch (error) {
-        const apiError = extractApiError(error)
-        message.error(apiError.status === 403
-          ? 'Tài khoản Quản trị viên chưa được Backend cấp quyền xác nhận hoàn tất giao hàng cho API này.'
-          : apiError.message)
-        throw error
-      }
-    },
-  })
+  const receipt = receiptConfirmation(current)
+  const staff = useStaffNames([receipt.confirmedBy])
+  const { message } = App.useApp()
+  const busy = actions.details.isPending
   return <Drawer open title="Chi tiết vận đơn" onClose={onClose} size={600}>
     {query.isLoading && <Spin />}
     {query.isError && <LoadErrorAlert error={query.error} resource="chi tiết vận đơn" onRetry={query.refetch} />}
@@ -43,15 +28,15 @@ export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment
       { key: 'phone', label: 'Điện thoại', children: current.recipient_phone || '—' },
       { key: 'address', label: 'Địa chỉ', children: current.address || '—' },
       { key: 'carrier', label: 'Đơn vị vận chuyển', children: current.carrier || 'Chưa cập nhật' },
-      { key: 'code', label: 'Mã vận đơn', children: current.ghn_order_code || current.tracking_code || 'Chưa cập nhật' },
+      { key: 'code', label: 'Mã vận đơn', children: current.ghn_order_code || current.adminConfirmation?.ghnOrderCode || current.tracking_code || 'Chưa cập nhật' },
       { key: 'fee', label: 'Phí vận chuyển', children: current.shipping_fee != null && Number.isFinite(Number(current.shipping_fee)) ? `${Number(current.shipping_fee).toLocaleString('vi-VN')} ₫` : 'Chưa cập nhật' },
       { key: 'status', label: 'Trạng thái nội bộ', children: label(current.status) },
       { key: 'ghn', label: 'Trạng thái GHN', children: label(current.ghn_raw_status) },
       { key: 'ghn-state', label: 'Tiến trình tạo vận đơn GHN', children: label(current.ghn_order_state) },
-      { key: 'proof', label: 'GHN báo giao thành công', children: date(current.ghn_delivery_reported_at) },
-      { key: 'result', label: 'Kết quả giao hàng', children: label(current.delivery_result) },
-      { key: 'confirmer', label: 'Người xác nhận', children: resolveStaffName(staff, current.confirmed_by) },
-      { key: 'confirmed', label: 'Thời điểm xác nhận', children: date(current.confirmed_at) },
+      { key: 'proof', label: 'GHN báo giao thành công', children: date(current.ghn_delivery_reported_at ?? current.adminConfirmation?.ghnDeliveryReportedAt) },
+      { key: 'result', label: 'Kết quả giao hàng', children: label(deliveryResultLabel(current)) },
+      { key: 'confirmer', label: 'Người xác nhận', children: resolveStaffName(staff, receipt.confirmedBy) },
+      { key: 'confirmed', label: 'Thời điểm xác nhận', children: date(receipt.confirmedAt) },
     ]} />
     <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>Bằng chứng GHN được Backend kiểm tra theo mã vận đơn hiện tại khi xác nhận giao nhận. Thông tin chưa được cung cấp sẽ hiển thị trống.</Typography.Paragraph>
     <Timeline items={[
@@ -71,6 +56,6 @@ export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment
         <Button htmlType="submit" loading={actions.details.isPending} disabled={busy}>Lưu thông tin giao ngoài</Button>
       </Form>
     </>}
-    {current.status === 'SHIPPED' && <Space style={{ marginTop: 20 }}><Button type="primary" disabled={busy || !query.isSuccess} loading={actions.confirm.isPending} onClick={confirm}>Xác nhận đã giao hàng (Hoàn tất đơn)</Button></Space>}
+    <div style={{ marginTop: 20 }}><ShipmentConfirmationAction shipment={current} disabled={busy || !query.isSuccess} /></div>
   </Drawer>
 }

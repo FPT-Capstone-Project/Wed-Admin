@@ -84,3 +84,17 @@ test('floor metadata supplies full dimensions, labels and empty floors without n
   const stale = buildTrayLayout([tray({ row_number: 4 })], [floor(5, 1, 2, 3)])
   assert.equal(stale.grids[0].rows, 4)
 })
+
+test('rectangular floors preserve rows and columns independently', () => {
+  for (const [rows, columns] of [[2, 4], [3, 4], [4, 2]]) {
+    const grid = buildTrayLayout([], [floor(5, 1, rows, columns)]).grids[0]
+    assert.deepEqual([grid.rows, grid.columns], [rows, columns])
+  }
+})
+
+test('missing dimensions use coordinates before the 3 by 3 fallback', () => {
+  const empty = buildTrayLayout([], [floor(5, 1)]).grids[0]
+  assert.deepEqual([empty.rows, empty.columns], [3, 3])
+  const inferred = buildTrayLayout([tray({ row_number: 2, column_number: 4 })], [floor(5, 1)]).grids[0]
+  assert.deepEqual([inferred.rows, inferred.columns], [2, 4])
+})

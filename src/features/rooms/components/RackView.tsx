@@ -4,7 +4,7 @@ import { TrayCodeText } from '../../../shared/ui/TrayCodeText'
 import { trayFloorLabel } from '../../../shared/ui/tray-code.utils'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
 import '../rooms-industrial.css'
-import { CloudOutlined, FireOutlined } from '@ant-design/icons'
+import { CloudOutlined, DeleteOutlined, EditOutlined, FireOutlined } from '@ant-design/icons'
 import { Flex, Tooltip, Typography } from 'antd'
 import { useMemo, useState } from 'react'
 import type { Tier, Tray, TrayStatus } from '../../../types/room.types'
@@ -21,8 +21,13 @@ import { useAllAdminCultivationSessions } from '../../sessions/hooks/useAdminCul
 import { useHasPermission } from '../../auth/hooks/usePermission'
 import { SESSION_MANAGE } from '../../auth/permissions'
 import { TrayStatusLegend } from './TrayStatusLegend'
+import { ActionButton } from '../../../shared/ui/ActionButton'
 
 interface RackViewProps {
+  onEditRoom?: (room: Tier) => void
+  onDeleteRoom?: (room: Tier) => void
+  onRenameFloor?: (floorId: number, label: string) => void
+  onDeleteFloor?: (floorId: number, label: string) => void
   tiers: Tier[]
   floorLayouts?: FloorLayout[]
   selectedTrayId: string | null
@@ -148,7 +153,7 @@ function ClimateChip({ icon, reading, unit, ariaLabel }: ClimateChipProps) {
 function shelfDisplayLabel(grid: TrayGrid): string {
   const label = grid.label.trim()
   const floorNumber = grid.floorNumber
-  return `Tầng ${floorNumber ?? label.match(/Tầng\s*(\d+)/i)?.[1] ?? grid.floorId}`
+  return label || `Tầng ${floorNumber ?? grid.floorId}`
 }
 
 // ── Tray Card ────────────────────────────────────────────────────────────────
@@ -312,6 +317,10 @@ function EmptyTrayGroup({
 
 // ── RackView ─────────────────────────────────────────────────────────────────
 export function RackView({
+  onEditRoom,
+  onDeleteRoom,
+  onRenameFloor,
+  onDeleteFloor,
   tiers,
   floorLayouts = [],
   selectedTrayId,
@@ -449,6 +458,10 @@ export function RackView({
                   unit="%RH"
                   ariaLabel="Độ ẩm"
                 />
+                {onEditRoom && <ActionButton icon={<EditOutlined />} label="Sửa phòng" variant="text" hideLabel
+                  onClick={() => onEditRoom(tier)} />}
+                {onDeleteRoom && <ActionButton icon={<DeleteOutlined />} label="Xóa phòng" variant="dangerText" hideLabel
+                  onClick={() => onDeleteRoom(tier)} />}
               </Flex>
             </Flex>
 
@@ -466,6 +479,7 @@ export function RackView({
                       {/* ── Tầng trên (kệ) ── */}
                       <section className="mcms-rack-shelf" aria-label={shelfLabel}>
                         <div className="mcms-rack-shelf-header">
+                          <Flex align="center" gap={4} style={{ minWidth: 0 }}>
                           <Typography.Title
                             level={4}
                             style={{
@@ -476,6 +490,11 @@ export function RackView({
                           >
                             {shelfLabel}
                           </Typography.Title>
+                          {onRenameFloor && <ActionButton icon={<EditOutlined />} label="Đổi tên tầng" variant="text" hideLabel
+                            onClick={() => onRenameFloor(grid.floorId, shelfLabel)} />}
+                          {onDeleteFloor && <ActionButton icon={<DeleteOutlined />} label="Xóa tầng" variant="dangerText" hideLabel
+                            onClick={() => onDeleteFloor(grid.floorId, shelfLabel)} />}
+                          </Flex>
                           <Tooltip title={`${grid.rows} × ${grid.columns} vị trí · ${occupied}/${total} khay đang dùng`}>
                             <span className="mcms-shelf-occupancy"><span>{occupied}/{total} đang dùng</span><span className="mcms-shelf-occupancy-track"><span style={{ width: '100%', transform: `scaleX(${total ? occupied / total : 0})`, transformOrigin: 'left' }} /></span></span>
                           </Tooltip>
@@ -488,7 +507,7 @@ export function RackView({
                                 gridAutoRows: 'var(--tray-h)',
                                 gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
                                 gap: 12,
-                                minWidth: grid.columns > 6 ? grid.columns * 120 + (grid.columns - 1) * 12 : 0,
+                                minWidth: grid.columns * 120 + (grid.columns - 1) * 12,
                                 width: '100%', marginInline: 'auto',
                               }}
                             >

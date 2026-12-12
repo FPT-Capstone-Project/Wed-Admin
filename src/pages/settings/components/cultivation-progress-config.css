@@ -1,7 +1,7 @@
 .progress-stage-header,
 .progress-stage-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 128px 72px;
+  grid-template-columns: minmax(0, 1fr) 128px;
   align-items: center;
   gap: 16px;
 }
@@ -29,7 +29,7 @@
 .progress-stage-row .ant-form-item { margin-bottom: 0; }
 @media (max-width: 575px) {
   .progress-stage-header { display: none; }
-  .progress-stage-row { grid-template-columns: minmax(0, 1fr) 72px; gap: 12px; }
+  .progress-stage-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .progress-stage-identity { grid-column: 1 / -1; }
   .progress-stage-input { margin-left: 40px; max-width: 160px; }
 }

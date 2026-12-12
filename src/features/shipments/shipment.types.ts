@@ -1,7 +1,19 @@
 import type { paths } from '../../types/api-schema'
 
-// GET responses in generated OpenAPI have no content schema. Optional audit/GHN
-// fields follow migration 046; current GET projections may omit them entirely.
+// GET projections verified against shipment.model.js (7e3b1f5).
+export interface ReceiptConfirmation {
+  confirmed: boolean
+  confirmedBy: number | null
+  confirmedAt: string | null
+  confirmationSource: 'ADMIN_OVERRIDE' | 'FARM_OPERATOR' | 'CUSTOMER' | null
+}
+export interface AdminConfirmation {
+  eligible: boolean
+  reason: string
+  ghnOrderCode: string | null
+  ghnDeliveryReportedAt: string | null
+}
+export interface AdminReceiptPayload { verificationNote: string }
 export interface Shipment {
   shipment_id: number
   order_id: number
@@ -27,6 +39,8 @@ export interface Shipment {
   confirmed_by?: number | null
   confirmed_by_role_id?: number | null
   confirmed_at?: string | null
+  receiptConfirmation?: ReceiptConfirmation | null
+  adminConfirmation?: AdminConfirmation | null
 }
 export type ShipmentDetails = paths['/api/shipments/{id}/details']['patch']['requestBody']['content']['application/json']
 export type ShipmentStatusUpdate = Exclude<'PENDING' | 'SHIPPED' | 'IN_TRANSIT' | 'CANCELLED' | 'RETURNED', 'DELIVERED'>

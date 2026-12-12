@@ -21,7 +21,6 @@ export interface PresenceSnapshot { userIds: number[] }
 export interface PresenceUpdated { userId: number; online: boolean }
 export interface PaymentUpdated { orderId: number; orderStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED'; paymentStatus: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED' }
 export interface ServerToClientEvents {
-  'complaint:updated': (event: Record<string, never>) => void
   'order:updated': (event: OrderUpdated) => void
   'consultation:created': (event: ConsultationCreated) => void
   'iot:auto.updated': (event: AutoUpdated) => void
