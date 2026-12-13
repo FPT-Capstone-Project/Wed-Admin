@@ -2,6 +2,8 @@ import { apiClient } from '../../../shared/api/client'
 import { ensureArray, ensureObject } from '../../../shared/api/response-normalizer'
 import type {
   Camera,
+  CameraHealth,
+  CameraHealthQuery,
   CameraListQuery,
   CameraStatus,
   CreateCameraRequest,
@@ -189,6 +191,20 @@ function normalizeLiveStream(
 }
 
 export const cameraApi = {
+  async checkHealth(cameraId: number, query: CameraHealthQuery = {}, signal?: AbortSignal): Promise<CameraHealth> {
+    const response = await apiClient.get<unknown>(`/api/cameras/${cameraId}/health`, {
+      params: { channelId: query.channelId ?? '0' },
+      signal,
+      skipGlobalErrorToast: true,
+    })
+    const result = ensureObject<CameraHealth>(response.data)
+    if (!result || result.cameraId !== cameraId || typeof result.online !== 'boolean' ||
+      !['ACTIVE', 'OFFLINE', 'INACTIVE'].includes(result.status) ||
+      typeof result.checkedAt !== 'string' || !Number.isFinite(Date.parse(result.checkedAt))) {
+      throw new Error('Chưa nhận được kết quả kiểm tra kết nối hợp lệ. Vui lòng kiểm tra lại.')
+    }
+    return result
+  },
   /** GET /api/cameras — danh sách camera. */
   async list(query: CameraListQuery = {}): Promise<Camera[]> {
     const response = await apiClient.get<unknown>('/api/cameras', {

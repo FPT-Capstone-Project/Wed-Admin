@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { cameraFloorLabel, cameraRoomLabel } from '../src/features/cameras/utils/camera-location.ts'
 import { resolveFloorCamera } from '../src/pages/devices/utils/floor-camera.utils.ts'
+import { ensureArray, ensureObject } from '../src/shared/api/response-normalizer.ts'
 
 function loadModule(file, dependencies = {}, globals = {}) {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8')
@@ -32,6 +33,62 @@ test('locations use API values and never invent a default floor', () => {
   assert.equal(cameraRoomLabel(camera), 'Phòng nuôi A')
   assert.equal(cameraFloorLabel({ ...camera, floorName: null, floorNumber: 3 }), 'Tầng 3')
   assert.equal(cameraFloorLabel({ ...camera, floorName: null, floorId: null }), 'Chưa gán tầng')
+  assert.equal(cameraFloorLabel({ ...camera, floorName: null }), 'Tầng #7')
+  assert.equal(cameraRoomLabel({ ...camera, roomName: 'Room 1', roomCode: 'ROOM001' }), 'Phòng nuôi 1')
+  assert.equal(cameraRoomLabel({ ...camera, roomName: 'Phòng Nuôi 2', roomCode: 'ROOM002' }), 'Phòng Nuôi 2')
+})
+
+function cameraApiWithClient(apiClient) {
+  return loadModule('../src/features/cameras/api/camera.api.ts', {
+    '../../../shared/api/client': { apiClient },
+    '../../../shared/api/response-normalizer': { ensureArray, ensureObject },
+    '../../../types/camera.types': { CAMERA_STATUSES: ['ONLINE', 'OFFLINE', 'INACTIVE'] },
+  }).cameraApi
+}
+
+test('camera health uses the documented GET and default channel, preserving real online/offline results', async () => {
+  const requests = []
+  let health = { cameraId: 1, cameraName: 'Camera A', channelId: '0', online: true, status: 'ACTIVE', checkedAt: '2026-12-13T13:19:07.783Z' }
+  const api = cameraApiWithClient({ get: async (url, config) => {
+    requests.push([url, config.params.channelId])
+    return { data: { data: health } }
+  } })
+  assert.equal((await api.checkHealth(1)).online, true)
+  health = { ...health, online: false, status: 'OFFLINE' }
+  assert.equal((await api.checkHealth(1, { channelId: '2' })).online, false)
+  assert.deepEqual(requests, [['/api/cameras/1/health', '0'], ['/api/cameras/1/health', '2']])
+})
+
+test('health errors and malformed responses cannot become a false offline result', async () => {
+  const unavailable = Object.assign(Error('Imou chưa được cấu hình'), { status: 503 })
+  const api = cameraApiWithClient({ get: async () => { throw unavailable } })
+  await assert.rejects(api.checkHealth(1), error => error === unavailable)
+  for (const result of [null, {}, { cameraId: 1, online: 'false' },
+    { cameraId: 9, online: true, status: 'ACTIVE', checkedAt: '2026-12-13T13:19:07.783Z' }]) {
+    const invalid = cameraApiWithClient({ get: async () => ({ data: { data: result } }) })
+    await assert.rejects(invalid.checkHealth(1), /kết quả kiểm tra kết nối hợp lệ/)
+  }
+})
+
+test('camera assignments use camelCase floorId and explicitly send null to unassign', async () => {
+  const requests = []
+  const api = cameraApiWithClient({ put: async (url, payload) => {
+    requests.push([url, payload])
+    return { data: { data: { camera_id: 1, room_id: 2, floor_id: payload.floorId } } }
+  } })
+  assert.equal((await api.update(1, { floorId: 7 })).floorId, 7)
+  assert.equal((await api.update(1, { floorId: null })).floorId, null)
+  assert.deepEqual(requests, [['/api/cameras/1', { floorId: 7 }], ['/api/cameras/1', { floorId: null }]])
+})
+
+test('connection state comes from health online and keeps inactive distinct from offline', () => {
+  const { cameraConnectionStatus } = loadModule('../src/features/cameras/hooks/useCameraHealthChecks.ts', {
+    '@tanstack/react-query': {}, '../api/camera.api': {}, './useCameras': {},
+  })
+  assert.equal(cameraConnectionStatus(), undefined)
+  assert.equal(cameraConnectionStatus({ online: true, status: 'ACTIVE' }), 'ONLINE')
+  assert.equal(cameraConnectionStatus({ online: false, status: 'OFFLINE' }), 'OFFLINE')
+  assert.equal(cameraConnectionStatus({ online: false, status: 'INACTIVE' }), 'INACTIVE')
 })
 
 test('floor resolution uses real assignments and never assigns a room camera to the first floor', () => {

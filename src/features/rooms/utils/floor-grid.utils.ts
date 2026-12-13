@@ -44,8 +44,8 @@ export function newFloorDefaults(floors: readonly CultivationFloorMapping[], mas
 
 export function expandedFloorInput(floor: CultivationFloorMapping, rows: number, columns: number): FloorGridInput {
   if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(columns) ||
-    rows < Math.max(1, floor.total_rows ?? 1) || columns < Math.max(1, floor.total_columns ?? 1) || rows * columns > 10000) {
-    throw new Error('Kích thước phải là số nguyên dương, không được thu nhỏ lưới và không vượt quá 10.000 khay.')
+    rows < 1 || columns < 1 || rows * columns > 10000) {
+    throw new Error('Kích thước phải là số nguyên dương và không vượt quá 10.000 khay.')
   }
   if (floor.status !== 'ACTIVE' && floor.status !== 'INACTIVE') {
     throw new Error('Tầng thiếu trạng thái hợp lệ. Vui lòng tải lại danh sách trước khi cập nhật.')

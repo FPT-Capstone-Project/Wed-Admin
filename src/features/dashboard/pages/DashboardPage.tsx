@@ -37,6 +37,8 @@ import { PageHeader, StatusBadge } from '../../../shared/ui'
 import { getApiErrorMessage } from '../../../shared/api/error'
 import { useDashboardMetrics } from '../hooks/useDashboardMetrics'
 import { useFarmStructure } from '../hooks/useFarmStructure'
+import { useCultivationRooms } from '../../rooms/hooks/useCultivation'
+import { useMasterList } from '../../devices/hooks/useIoT'
 import { useLiveFloorSummary } from '../hooks/useLiveFloorSummary'
 import {
   toChartFloors,
@@ -91,6 +93,8 @@ export function DashboardPage() {
   // ── Cơ cấu trang trại: 4 request song song, không N+1 ─────────────────
   const structureQuery = useFarmStructure()
   const structure = structureQuery.structure
+  const roomsQuery = useCultivationRooms({}, { staleTime: 60_000 })
+  const mastersQuery = useMasterList({ staleTime: 60_000 })
 
   // ── Môi trường theo tầng: một request cho mọi tầng ───────────────────
   const environmentQuery = useEnvironmentHistory({ background: false })
@@ -306,6 +310,9 @@ export function DashboardPage() {
           ) : environmentData ? (
             <EnvironmentChart
               data={chartFloors}
+              rooms={(roomsQuery.data ?? []).map(room => ({ roomId: Number(room.room_id), roomName: room.room_name }))}
+              floorRooms={(structureQuery.floors ?? []).map(floor => ({ floorId: Number(floor.floor_id), roomId: Number(floor.room_id) }))}
+              masters={mastersQuery.data ?? []}
               from={environmentData?.from}
               to={environmentData?.to}
               bucketMs={environmentData?.bucketMs}

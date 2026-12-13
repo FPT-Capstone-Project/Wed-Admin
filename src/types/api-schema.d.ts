@@ -10418,6 +10418,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cameras/{cameraId}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check whether a camera is operating
+         * @description Requests a real snapshot from Imou. A successful response marks the camera ACTIVE; an Imou 502 response marks it OFFLINE. INACTIVE cameras are not probed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    channelId?: string;
+                };
+                header?: never;
+                path: {
+                    cameraId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Camera health result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid camera ID or channel ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Camera has no Imou device ID */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Imou integration is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cameras/{cameraId}": {
         parameters: {
             query?: never;
@@ -10467,6 +10536,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         roomId?: number;
+                        /** @description Assign a floor in the selected room, or null to unassign it. */
+                        floorId?: number | null;
                         cameraCode?: string;
                         cameraName?: string;
                         streamUrl?: string | null;
@@ -10490,7 +10561,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Camera or room not found */
+                /** @description Camera, room or floor not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12981,6 +13052,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/iot/rooms/{roomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an empty IoT room
+         * @description Remove all floors first. Detaches the masters and clears their room light channels in the same transaction. Requires iot.automation.manage permission.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    roomId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted room_id in data. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid fields, thresholds, ranges or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JWT missing or invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing automation permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Room not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Room still has floors or other linked records. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description MQTT unavailable; OFF remains pending and is retried */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/iot/floors": {
         parameters: {
             query?: never;
@@ -13251,7 +13403,72 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        /**
+         * Delete an unused floor
+         * @description Removes the floor and its empty tray positions. Requires iot.automation.manage permission.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    floorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted floor_id and room_id in data. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid fields, thresholds, ranges or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JWT missing or invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing automation permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Floor not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Floor has trays, configuration, history, active automation or other linked records. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description MQTT unavailable; OFF remains pending and is retried */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -13355,6 +13572,91 @@ export interface paths {
         /**
          * Delete all trays on a floor
          * @description No body required. Returns floor_id and deleted_count. Keeps tray positions for reuse. Stop AUTO and resolve OFF first. Occupied trays or trays referenced by cultivation records return 409 and nothing is deleted. Requires iot.automation.manage permission. Requires iot.automation.manage permission.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    floorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result in {data: ...}. State includes mode, run, runtime, environment, ssr, cooldownRemainingMs and lastDecision. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Invalid fields, thresholds, ranges or pagination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JWT missing or invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing automation permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Floor not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Active run, unresolved OFF, invalid mapping, unhealthy sensors, unapproved profiles or hardware safety gate closed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description MQTT unavailable; OFF remains pending and is retried */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/iot/floors/{floorId}/trays/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Reset all trays and positions on a floor
+         * @description No body required. Deletes all trays and tray positions belonging to this floor, while keeping the floor and room. Returns floor_id, deleted_tray_count and deleted_position_count. Stop AUTO and resolve OFF first. Occupied trays or trays referenced by cultivation records return 409 and nothing is deleted. Requires iot.automation.manage permission. Requires iot.automation.manage permission.
          */
         delete: {
             parameters: {

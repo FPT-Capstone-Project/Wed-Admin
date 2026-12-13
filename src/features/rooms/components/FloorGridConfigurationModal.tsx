@@ -18,8 +18,9 @@ export function FloorGridConfigurationModal({ trays, onClose }: FloorGridConfigu
   const [tab, setTab] = useState('room')
   const [floorForm] = Form.useForm<FloorGridInput>()
   const selectedRoomId = Form.useWatch<number | undefined>('room_id', { form: floorForm, preserve: true })
-  const { data: query, saving, pendingFloorId, pendingRoom, saveError, save, createRoom } = useFloorGridConfiguration(onClose)
-  const disabled = saving || pendingFloorId != null || pendingRoom != null
+  const { data: query, saving, pendingFloorId, pendingFloorUpdate, pendingRoom, saveError, save, createRoom } = useFloorGridConfiguration(onClose)
+  const retryFloor = pendingFloorId != null || pendingFloorUpdate != null
+  const disabled = saving || retryFloor || pendingRoom != null
   const missingMaster = tab === 'create' && mastersForRoom(query.data?.masters ?? [], selectedRoomId).length === 0
   const formId = tab === 'room' ? 'create-floor-grid-room' : tab === 'create' ? 'create-floor-grid' : 'expand-floor-grid'
 
@@ -38,10 +39,10 @@ export function FloorGridConfigurationModal({ trays, onClose }: FloorGridConfigu
     footer={[
       <Button key="cancel" disabled={saving} onClick={onClose}>Đóng</Button>,
       <Button key="save" type="primary" loading={saving} disabled={query.isFetching || query.isError || !query.data || (pendingFloorId == null && missingMaster)}
-        htmlType={pendingFloorId != null || pendingRoom != null ? 'button' : 'submit'}
+        htmlType={retryFloor || pendingRoom != null ? 'button' : 'submit'}
         form={formId}
-        onClick={pendingFloorId != null ? () => void save() : pendingRoom != null ? () => void handleCreateRoom() : undefined}>
-        {pendingFloorId != null ? 'Thử sinh khay lại' : pendingRoom != null ? 'Tải lại phòng & Master' : tab === 'room' ? 'Tạo phòng & gán Master' : tab === 'create' ? 'Tạo tầng & sinh khay' : 'Lưu & sinh bổ sung khay'}
+        onClick={retryFloor ? () => void save() : pendingRoom != null ? () => void handleCreateRoom() : undefined}>
+        {pendingFloorId != null ? 'Thử sinh khay lại' : pendingFloorUpdate != null ? 'Thử cập nhật & sinh khay lại' : pendingRoom != null ? 'Tải lại phòng & Master' : tab === 'room' ? 'Tạo phòng & gán Master' : tab === 'create' ? 'Tạo tầng & sinh khay' : 'Lưu & sinh khay'}
       </Button>,
     ]}>
     {query.isFetching && <div style={{ padding: 24, textAlign: 'center' }}><Spin aria-label="Đang tải danh sách phòng, bộ điều khiển và tầng" /></div>}
@@ -53,7 +54,7 @@ export function FloorGridConfigurationModal({ trays, onClose }: FloorGridConfigu
         children: tab === 'room' && <CreateRoomForm masters={query.data.masters} disabled={disabled} onSave={handleCreateRoom} /> },
       { key: 'create', label: 'Thêm tầng mới', disabled,
         children: tab === 'create' && <CreateFloorForm {...query.data} form={floorForm} disabled={disabled} onSave={input => save(input)} /> },
-      { key: 'expand', label: 'Mở rộng lưới khay', disabled,
+      { key: 'expand', label: 'Điều chỉnh kích thước lưới', disabled,
         children: tab === 'expand' && <ExpandFloorGridForm {...query.data} trays={trays} disabled={disabled} onSave={save} /> },
     ]} />}
   </Modal>

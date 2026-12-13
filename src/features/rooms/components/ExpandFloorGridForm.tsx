@@ -1,4 +1,4 @@
-import { Alert, Form, Select, Typography } from 'antd'
+import { Alert, App, Form, Select, Typography } from 'antd'
 import type { CultivationRoom } from '../../../types/cultivation'
 import type { CultivationFloorMapping } from '../../../types/iot'
 import type { Tray } from '../../../types/room.types'
@@ -12,12 +12,13 @@ interface ExpandFloorGridFormProps {
   floors: CultivationFloorMapping[]
   trays: Tray[]
   disabled: boolean
-  onSave: (input: FloorGridInput, floorId: number) => Promise<void>
+  onSave: (input: FloorGridInput, floorId: number, reset?: boolean) => Promise<void>
 }
 
 interface ExpandValues { floor_id: number; total_rows: number; total_columns: number }
 
 export function ExpandFloorGridForm({ rooms, floors, trays, disabled, onSave }: ExpandFloorGridFormProps) {
+  const { modal } = App.useApp()
   const [form] = Form.useForm<ExpandValues>()
   const floorId = Form.useWatch<number | undefined>('floor_id', form)
   const selectedFloor = floors.find(floor => floor.floor_id === floorId)
@@ -29,9 +30,23 @@ export function ExpandFloorGridForm({ rooms, floors, trays, disabled, onSave }: 
 
   return <Form<ExpandValues> id="expand-floor-grid" form={form} layout="vertical" disabled={disabled}
     onFinish={values => {
-      if (selectedFloor) void onSave(expandedFloorInput(selectedFloor, values.total_rows, values.total_columns), selectedFloor.floor_id)
+      if (!selectedFloor) return
+      const input = expandedFloorInput(selectedFloor, values.total_rows, values.total_columns)
+      if (values.total_rows < current.rows || values.total_columns < current.columns) {
+        modal.confirm({
+          title: 'Xác nhận thu nhỏ lưới khay',
+          content: `Thay đổi từ ${current.rows} × ${current.columns} thành ${values.total_rows} × ${values.total_columns} sẽ xóa toàn bộ khay trống và tọa độ khay của tầng, rồi tạo lại lưới mới. Chỉ thực hiện được khi tầng không có khay đang thuê, không có lịch sử trồng hoặc dữ liệu tham chiếu, đã tắt AUTO và thiết bị đã xác nhận OFF. Thao tác xóa không thể hoàn tác.`,
+          okText: 'Reset & tạo lại lưới',
+          cancelText: 'Hủy',
+          okButtonProps: { danger: true },
+          mask: { closable: false },
+          onOk: () => onSave(input, selectedFloor.floor_id, true),
+        })
+      } else {
+        void onSave(input, selectedFloor.floor_id)
+      }
     }}>
-    <Form.Item name="floor_id" label="Tầng cần mở rộng" rules={[{ required: true, message: 'Vui lòng chọn tầng.' }]}>
+    <Form.Item name="floor_id" label="Tầng cần điều chỉnh" rules={[{ required: true, message: 'Vui lòng chọn tầng.' }]}>
       <Select placeholder="Chọn tầng và phòng nuôi" showSearch optionFilterProp="label"
         onChange={(id: number) => {
           const size = dimensions(id)
@@ -48,9 +63,9 @@ export function ExpandFloorGridForm({ rooms, floors, trays, disabled, onSave }: 
     {selectedFloor && <>
       <Typography.Paragraph>Kích thước hiện tại: <strong>{current.rows} hàng × {current.columns} cột</strong></Typography.Paragraph>
       <Typography.Paragraph type="secondary">
-        Hệ thống chỉ hỗ trợ mở rộng thêm hàng/cột cho tầng đã sinh khay, không hỗ trợ thu nhỏ hơn kích thước đã khai báo.
+        Mở rộng sẽ giữ nguyên các khay hiện có. Giảm số hàng hoặc số cột cần reset toàn bộ khay và tọa độ trước khi tạo lại.
       </Typography.Paragraph>
-      <FloorGridSizeFields minRows={current.rows} minColumns={current.columns} />
+      <FloorGridSizeFields />
     </>}
   </Form>
 }

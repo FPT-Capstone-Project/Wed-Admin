@@ -53,6 +53,8 @@ function managementHook(overrides = {}) {
     '../utils/floor-grid.utils': { renamedFloorInput },
     './useCultivation': { cultivationKeys: { all: ['cultivation'] } },
     '../../devices/hooks/useIoT': { iotKeys: { floors: () => ['iot', 'floors'], masters: () => ['iot', 'masters'] } },
+    '../../cameras/hooks/useCameras': { cameraKeys: { all: ['cameras'] } },
+    '../../dashboard/hooks/useDashboardMetrics': { dashboardKeys: { all: ['dashboard'] } },
     ...overrides,
   })
 }
@@ -156,6 +158,22 @@ test('room deletion uses the IoT API and refreshes masters and creation dropdown
   assert.ok(calls.some(call => call[0] === 'refresh' && call[1].queryKey[1] === 'masters' && call[1].refetchType === 'all'))
   assert.ok(calls.some(call => call[0] === 'refresh' && call[1].queryKey[0] === 'floor-grid-configuration'))
   assert.equal(closed, true)
+})
+
+test('successful room edits invalidate room, floor, dashboard and camera caches', async () => {
+  const refreshed = []
+  const { useRoomManagement } = managementHook({
+    '@tanstack/react-query': { useMutation: options => options, useQueryClient: () => ({
+      invalidateQueries: async options => refreshed.push(options),
+    }) },
+  })
+  const mutation = useRoomManagement(() => {})
+  const input = { kind: 'edit-room', roomId: 7, input: { room_code: 'R7', room_name: 'Phòng nuôi 7', description: null, status: 'ACTIVE' } }
+  await mutation.onSuccess(undefined, input)
+  assert.ok(refreshed.some(query => query.queryKey[0] === 'cultivation'))
+  assert.ok(refreshed.some(query => query.queryKey[0] === 'iot' && query.queryKey[1] === 'floors'))
+  assert.ok(refreshed.some(query => query.queryKey[0] === 'dashboard'))
+  assert.ok(refreshed.some(query => query.queryKey[0] === 'cameras'))
 })
 
 function deletionModal(target, floors, trays = [], fetching = false) {

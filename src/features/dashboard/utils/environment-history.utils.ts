@@ -251,6 +251,8 @@ export interface EnvironmentChartFloor {
   floorId: number
   /** Tên hiển thị trên tiêu đề biểu đồ (vd "Tầng 1"). */
   floorName: string
+  floorNumber: number | null
+  roomId: number | null
   /** Ngưỡng hiện tại của tầng — `null` khi chưa có cấu hình. */
   thresholds: ClimateThresholds | null
   /** Các điểm đã gộp, sắp theo thời gian tăng dần. */
@@ -295,6 +297,8 @@ export function toChartFloors(
       return {
         floorId: floor.floorId,
         floorName: floor.floorName,
+        floorNumber: floor.floorNumber,
+        roomId: floor.roomId,
         thresholds: merged,
         points: floor.points,
       }

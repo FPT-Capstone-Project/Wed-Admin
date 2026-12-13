@@ -1,11 +1,15 @@
 import { ChartFrame, ChartLegend, ChartTooltipSurface } from '../../../shared/ui/charts/ChartPrimitives'
 import { chartTickStyle } from '../../../shared/ui/charts/chart-styles'
-import { memo, useMemo } from 'react'
-import { Card, Col, Empty, Row, Typography } from 'antd'
+import { memo, useMemo, useState } from 'react'
+import { Card, Col, Empty, Row, Segmented, Typography } from 'antd'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartSeries, tones } from '../../../app/theme/tokens'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
 import type { EnvironmentChartFloor } from '../utils/environment-history.utils'
+import { groupEnvironmentFloorsByRoom, roomMasterIdentifiers } from '../utils/environment-chart-groups.utils'
+import type { EnvironmentFloorRoom, EnvironmentRoom } from '../utils/environment-chart-groups.utils'
+import type { IotMaster } from '../../../types/iot'
+import { formatRoomLabel } from '../../../shared/i18n/terms'
 import { resolveEnvironmentDomain } from '../utils/environment-history.utils.ts'
 import { climateAxis } from '../utils/climate-axis.utils'
 
@@ -47,15 +51,34 @@ export interface EnvironmentChartProps {
    *   (BE có thể đổi bucket theo cấu hình ⇒ hardcode 15 phút sẽ lệch).
    */
   bucketMs?: number
+  rooms?: EnvironmentRoom[]
+  floorRooms?: EnvironmentFloorRoom[]
+  masters?: IotMaster[]
 }
 
-export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from, to, bucketMs }: EnvironmentChartProps) {
+export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from, to, bucketMs, rooms = [], floorRooms = [], masters = [] }: EnvironmentChartProps) {
+  const [selectedRoom, setSelectedRoom] = useState<number | null>(null)
+  const groups = useMemo(() => groupEnvironmentFloorsByRoom(data, rooms, floorRooms), [data, rooms, floorRooms])
+  const visibleGroups = selectedRoom == null ? groups : groups.filter(group => group.roomId === selectedRoom)
   if (!data.length) return <Empty description="Chưa có dữ liệu tầng" />
-  return <Row gutter={[12, 12]}>
-    {data.map(floor => <Col xs={24} lg={12} key={floor.floorId}>
-      <FloorChart floor={floor} from={from} to={to} bucketMs={bucketMs} />
-    </Col>)}
-  </Row>
+  return <>
+    {groups.length > 1 && <div style={{ marginBottom: 16, overflowX: 'auto' }}>
+      <Segmented<number | null> aria-label="Lọc biểu đồ theo phòng nuôi" value={selectedRoom}
+        onChange={setSelectedRoom} options={[{ label: 'Tất cả phòng', value: null }, ...groups.map(group => ({ label: formatRoomLabel(group.roomName, null, group.roomId), value: group.roomId }))]} />
+    </div>}
+    {!visibleGroups.length ? <Empty description="Phòng này chưa có dữ liệu tầng" /> : visibleGroups.map(group =>
+      <section key={group.roomId ?? 'unknown-room'} aria-label={group.roomName} style={{ marginBottom: 24 }}>
+        <Typography.Title level={4} style={{ marginBottom: 12 }}>
+          {formatRoomLabel(group.roomName, null, group.roomId)}{roomMasterIdentifiers(group.roomId, masters).map(identifier => ` (${identifier})`).join('')}
+        </Typography.Title>
+        <Row gutter={[12, 12]}>
+          {group.floors.map(floor => <Col xs={24} lg={12} key={floor.floorId}>
+            <FloorChart floor={floor} from={from} to={to} bucketMs={bucketMs} />
+          </Col>)}
+        </Row>
+      </section>,
+    )}
+  </>
 })
 
 function ClimateHistoryTooltip({ active, payload }: {
@@ -110,8 +133,8 @@ const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { flo
     [from, to, bucketMs, points],
   )
 
-  return <Card size="small" className="environment-chart-card" style={{ height: '100%' }}>
-    <Typography.Title level={3} style={{ fontSize: 14 }}>{floor.floorName}</Typography.Title>
+  return <Card size="small" className="environment-chart-card" style={{ height: '100%' }} title={floor.floorName}>
+    {!hasData && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có dữ liệu cảm biến" />}
     {<ChartFrame empty={!hasData} label={`${floor.floorName}: nhiệt độ và độ ẩm trong 24 giờ, trung bình mỗi 15 phút; đường đứt là độ ẩm, khoảng trống là thiếu dữ liệu.`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 12, right: 4, bottom: 4, left: 0 }}>

@@ -1,6 +1,6 @@
 import '../../styles/media-industrial.css'
 import { CameraRegistrationButton, CameraRowActions } from '../../features/cameras/components/CameraAdministration'
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useState } from 'react'
 import {
   CameraOutlined,
   PlayCircleOutlined,
@@ -11,6 +11,8 @@ import { AutomaticCaptures } from '../../features/cameras/components/AutomaticCa
 import type { TableColumnsType } from 'antd'
 import { CameraStreamModal } from '../../app/router/lazy-modals'
 import { useCameras } from '../../features/cameras/hooks/useCameras'
+import { cameraConnectionStatus, useCameraHealthChecks } from '../../features/cameras/hooks/useCameraHealthChecks'
+import { useFloorList } from '../../features/devices/hooks/useIoT'
 import { cameraFloorLabel, cameraRoomLabel } from '../../features/cameras/utils/camera-location'
 import {
   CAMERA_STATUSES,
@@ -44,12 +46,27 @@ function LiveCameraOverview() {
   const [streamingCamera, setStreamingCamera] = useState<Camera | null>(null)
 
   const camerasQuery = useCameras({}, { refetchInterval: 45_000 })
+  const floorsQuery = useFloorList()
 
-  const { data: cameras = [], isLoading, isFetching, isError, error, refetch } =
+  const { data: rawCameras = [], isLoading, isFetching, isError, error, refetch } =
     camerasQuery
+  const floorsById = new Map(floorsQuery.data?.map(floor => [floor.floor_id, floor]))
+  const cameras = rawCameras.map(camera => {
+    const floor = camera.floorId == null ? undefined : floorsById.get(camera.floorId)
+    return floor && floor.room_id === camera.roomId
+      ? { ...camera, floorName: floor.floor_name, floorNumber: floor.floor_number }
+      : camera
+  })
+  const healthQueries = useCameraHealthChecks(cameras)
+  const healthById = new Map(cameras.map((camera, index) => [camera.id, healthQueries[index]]))
+  const checkingHealth = healthQueries.some(query => query.isFetching)
+  const reload = () => {
+    void refetch()
+    void floorsQuery.refetch()
+    healthQueries.forEach(query => { if (!query.isFetching) void query.refetch() })
+  }
 
-  const columns = useMemo<TableColumnsType<Camera>>(
-    () => [
+  const columns: TableColumnsType<Camera> = [
       {
         title: 'Tên camera',
         dataIndex: 'cameraName',
@@ -102,16 +119,29 @@ function LiveCameraOverview() {
           ),
       },
       {
-        title: 'Trạng thái',
+        title: 'Kết nối',
         dataIndex: 'status',
         key: 'status',
         width: 130,
-        render: (status: CameraStatus) => (
-          <StatusBadge
-            {...presentStatus(CAMERA_STATUS_DICTIONARY, status)}
-            style={{ whiteSpace: 'nowrap' }}
-          />
-        ),
+        render: (_: unknown, camera: Camera) => {
+          const query = healthById.get(camera.id)
+          const status = query?.isError ? undefined : cameraConnectionStatus(query?.data)
+          return <Space size={2} direction="vertical">
+            <StatusBadge
+              {...(status ? presentStatus(CAMERA_STATUS_DICTIONARY, status) : {
+                tone: 'muted' as const,
+                label: query?.isFetching ? 'Đang kiểm tra' : 'Chưa xác định',
+              })}
+              title={query?.isError ? resolveApiErrorMessage(query.error, 'kiểm tra kết nối camera')
+                : query?.data ? `Kiểm tra lúc ${new Date(query.data.checkedAt).toLocaleString('vi-VN')}` : 'Chưa có kết quả kiểm tra kết nối'}
+              style={{ whiteSpace: 'nowrap' }}
+            />
+            <ActionButton icon={<ReloadOutlined />} label="Kiểm tra lại" variant="text" size="small"
+              description={`Kiểm tra kết nối ${camera.cameraName || camera.cameraCode}`}
+              loading={query?.isFetching} disabled={camera.id <= 0}
+              onClick={() => void query?.refetch()} />
+          </Space>
+        },
       },
       {
         title: 'Hành động',
@@ -132,23 +162,18 @@ function LiveCameraOverview() {
           </Space>
         ),
       },
-    ],
-    [],
-  )
+    ]
 
-  const statusCounts = useMemo(() => {
-    const counts: Record<CameraStatus, number> = {
+  const statusCounts: Record<CameraStatus, number> = {
       ONLINE: 0,
       INACTIVE: 0,
       OFFLINE: 0,
-    }
-    cameras.forEach((camera) => {
-      if (counts[camera.status] !== undefined) {
-        counts[camera.status] += 1
-      }
-    })
-    return counts
-  }, [cameras])
+  }
+  cameras.forEach(camera => {
+    const query = healthById.get(camera.id)
+    const status = query?.isError ? undefined : cameraConnectionStatus(query?.data)
+    if (status) statusCounts[status] += 1
+  })
 
   return (
     <div>
@@ -161,10 +186,10 @@ function LiveCameraOverview() {
             <ActionButton
               icon={<ReloadOutlined />}
               label="Tải lại"
-              description="Tải lại danh sách camera từ máy chủ."
+              description="Tải lại danh sách và kiểm tra kết nối thực tế của camera."
               variant="default"
-              loading={isFetching && !isLoading}
-              onClick={() => void refetch()}
+              loading={(isFetching && !isLoading) || checkingHealth}
+              onClick={reload}
             />
           </Space>
         }
@@ -223,7 +248,10 @@ function LiveCameraOverview() {
           `cam-${record.id || record.cameraCode || 'unknown'}`
         }
         columns={columns}
-        dataSource={statusFilter ? cameras.filter(camera => camera.status === statusFilter) : cameras}
+        dataSource={statusFilter ? cameras.filter(camera => {
+          const query = healthById.get(camera.id)
+          return !query?.isError && cameraConnectionStatus(query?.data) === statusFilter
+        }) : cameras}
         loading={isLoading}
         isFetching={isFetching}
         error={

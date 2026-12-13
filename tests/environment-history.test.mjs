@@ -7,9 +7,40 @@ import {
   DEFAULT_BUCKET_MS,
   DEFAULT_REFRESH_AFTER_MS,
 } from '../src/features/dashboard/utils/environment-history.utils.ts'
+import { groupEnvironmentFloorsByRoom, roomMasterIdentifiers } from '../src/features/dashboard/utils/environment-chart-groups.utils.ts'
 
 const base = 1767225600000
 const bucket = DEFAULT_BUCKET_MS
+
+test('groups floors with their room names and sorts rooms and floor numbers', () => {
+  const floors = [
+    { floorId: 31, floorName: 'Tầng 2', floorNumber: 2, roomId: 3, points: [] },
+    { floorId: 12, floorName: 'Tầng 1', floorNumber: 1, roomId: 1, points: [] },
+    { floorId: 30, floorName: 'Tầng 1', floorNumber: 1, roomId: 3, points: [] },
+  ]
+  const grouped = groupEnvironmentFloorsByRoom(floors, [
+    { roomId: 3, roomName: 'Phòng Nuôi 2', masterIdentifiers: ['master02'] },
+    { roomId: 1, roomName: 'Phòng nuôi 1', masterIdentifiers: ['master01'] },
+  ])
+  assert.deepEqual(grouped.map(group => group.roomName), ['Phòng nuôi 1', 'Phòng Nuôi 2'])
+  assert.deepEqual(grouped.map(group => group.floors.map(floor => floor.floorId)), [[12], [30, 31]])
+  const unmatched = groupEnvironmentFloorsByRoom(floors, [], [
+    { floorId: 31, roomId: 3 }, { floorId: 12, roomId: 1 }, { floorId: 30, roomId: 3 },
+  ])
+  assert.equal(unmatched.length, 1)
+  assert.equal(unmatched[0].roomName, 'Chưa xác định phòng')
+})
+
+test('room master labels normalize numeric room IDs and include offline assigned masters without room-code fallback', () => {
+  const masters = [
+    { masterId: 'master02', cultivationRoomId: '3', reportedStatus: 'offline' },
+    { masterId: 'master01', cultivationRoomId: 3, reportedStatus: 'online' },
+    { masterId: 'master04', cultivationRoomId: 4, reportedStatus: 'offline' },
+  ]
+  assert.deepEqual(roomMasterIdentifiers(3, masters), ['master01', 'master02'])
+  assert.deepEqual(roomMasterIdentifiers(9, masters), [])
+  assert.deepEqual(roomMasterIdentifiers(null, masters), [])
+})
 
 test('normalizes a full payload and keeps null for missing metrics', () => {
   const result = normalizeEnvironmentHistory({

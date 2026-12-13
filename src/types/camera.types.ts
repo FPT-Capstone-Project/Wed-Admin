@@ -7,6 +7,8 @@
  * Admin đăng ký, cập nhật, xóa camera và quản lý phiên live stream.
  */
 
+import type { paths } from './api-schema'
+
 export const CAMERA_STATUSES = ['ONLINE', 'INACTIVE', 'OFFLINE'] as const
 export type CameraStatus = (typeof CAMERA_STATUSES)[number]
 export type CameraActivationStatus = 'ACTIVE' | 'INACTIVE'
@@ -59,7 +61,22 @@ export interface CreateCameraRequest {
 }
 
 /** Body của `PUT /api/cameras/{cameraId}` — mọi field đều tuỳ chọn. */
-export type UpdateCameraRequest = Partial<CreateCameraRequest>
+export type UpdateCameraRequest = Omit<paths['/api/cameras/{cameraId}']['put']['requestBody']['content']['application/json'], 'status'> & {
+  status?: CameraActivationStatus
+}
+
+export type CameraHealthQuery = NonNullable<paths['/api/cameras/{cameraId}/health']['get']['parameters']['query']>
+
+// The health response is documented in camera-floor-and-tray-reset.md, but has no Swagger response schema.
+export interface CameraHealth {
+  cameraId: number
+  cameraName: string
+  channelId: string
+  online: boolean
+  status: 'ACTIVE' | 'OFFLINE' | 'INACTIVE'
+  checkedAt: string
+  reason?: string | null
+}
 
 /**
  * Thông tin phiên live của một kênh camera.

@@ -8,13 +8,14 @@ import { type Camera, type CreateCameraRequest } from '../../../types/camera.typ
 import { showApiError } from '../../../shared/api/error-mapper'
 import { QueryFeedback } from '../../../shared/ui/QueryFeedback'
 import { ActionButton } from '../../../shared/ui'
+import { formatRoomLabel } from '../../../shared/i18n/terms'
 
 type CameraFormValues = CreateCameraRequest
 
 export function CameraFormModal({ camera, onClose }: { camera: Camera | null; onClose: () => void }) {
   const [form] = Form.useForm<CameraFormValues>()
   const rooms = useCultivationRooms()
-  const roomId = Form.useWatch('roomId', { form, preserve: true }) ?? camera?.roomId
+  const roomId = Form.useWatch<number | undefined>('roomId', { form, preserve: true }) ?? camera?.roomId
   const floors = useFloorList({ enabled: roomId != null })
   const roomFloors = floors.data?.filter(floor => floor.room_id === roomId)
   const floorOptions = roomFloors?.map(floor => ({
@@ -41,9 +42,11 @@ export function CameraFormModal({ camera, onClose }: { camera: Camera | null; on
   return <Modal open title={camera ? 'Cập nhật Camera Imou' : 'Đăng ký Camera Imou'} onCancel={onClose} onOk={() => form.submit()} confirmLoading={pending} cancelButtonProps={{ disabled: pending }} closable={!pending} mask={{ closable: false }} okButtonProps={{ disabled: rooms.isLoading || rooms.isError || floors.isLoading || floors.isError }}>
     <QueryFeedback query={rooms} />
     {roomId != null && <QueryFeedback query={floors} />}
-    <Form form={form} layout="vertical" initialValues={{ ...camera, status: camera?.configuredStatus ?? (camera?.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'), floorId: camera?.floorId ?? null }} onFinish={submit}>
-      <Form.Item name="roomId" label="Phòng" rules={[{ required: true }]}><Select showSearch optionFilterProp="label" onChange={() => form.setFieldValue('floorId', null)} options={rooms.data?.map(room => ({ value: room.room_id, label: `${room.room_code} · ${room.room_name}` }))} /></Form.Item>
-      <Form.Item name="floorId" label="Tầng">
+    <Form form={form} layout="vertical" disabled={pending} initialValues={{ ...camera, status: camera?.configuredStatus ?? (camera?.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'), floorId: camera?.floorId ?? null }} onFinish={submit}>
+      <Form.Item name="roomId" label="Phòng" rules={[{ required: true }]}><Select showSearch optionFilterProp="label" onChange={() => form.setFieldValue('floorId', null)} options={rooms.data?.map(room => ({ value: room.room_id, label: formatRoomLabel(room.room_name, null, room.room_id) }))} /></Form.Item>
+      <Form.Item name="floorId" label="Tầng" extra="Chỉ hiển thị tầng thuộc phòng đã chọn. Xóa lựa chọn để gỡ camera khỏi tầng."
+        rules={[{ validator: (_, value: number | null | undefined) => value == null || roomFloors?.some(floor => floor.floor_id === value)
+          ? Promise.resolve() : Promise.reject(new Error('Vui lòng chọn tầng thuộc phòng hiện tại hoặc xóa lựa chọn.')) }]}>
         <Select allowClear showSearch optionFilterProp="label" placeholder={roomId == null ? 'Chọn phòng trước' : 'Chọn tầng hoặc để trống cho camera toàn phòng'} disabled={roomId == null || floors.isError} loading={floors.isLoading} options={floorOptions} />
       </Form.Item>
       <Form.Item name="cameraCode" label="Imou Device ID" rules={[{ required: true, whitespace: true }]}><Input maxLength={100} /></Form.Item>

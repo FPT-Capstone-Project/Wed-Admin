@@ -62,8 +62,19 @@ test('expansion preserves required mapping and status while excluding read-only 
   assert.doesNotThrow(() => expandedFloorInput(floor, 3, 3))
 })
 
-test('expansion rejects shrinking, fractions, excessive totals and missing status', () => {
-  for (const [rows, columns] of [[2, 4], [4, 2], [3.5, 4], [0, 4], [101, 100]]) {
+test('resizing accepts a reduction of either axis, including mixed shrink and expansion', () => {
+  for (const [rows, columns] of [[2, 3], [3, 2], [2, 4], [4, 2]]) {
+    const input = expandedFloorInput(floor, rows, columns)
+    assert.equal(input.total_rows, rows)
+    assert.equal(input.total_columns, columns)
+    assert.equal(input.master_id, floor.master_id)
+    assert.equal(input.node_address, floor.node_address)
+    assert.equal(input.misting_ssr_channel, floor.misting_ssr_channel)
+  }
+})
+
+test('resizing rejects fractions, nonpositive values, excessive totals and missing status', () => {
+  for (const [rows, columns] of [[3.5, 4], [0, 4], [4, -1], [NaN, 3], [3, Infinity], [101, 100]]) {
     assert.throws(() => expandedFloorInput(floor, rows, columns))
   }
   assert.throws(() => expandedFloorInput({ ...floor, status: undefined }, 3, 4))

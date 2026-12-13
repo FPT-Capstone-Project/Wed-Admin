@@ -1,11 +1,12 @@
 import type { Camera } from '../../../types/camera.types'
+import { formatRoomLabel } from '../../../shared/i18n/terms.ts'
 
 export function cameraFloorLabel(camera: Camera): string {
   return camera.floorName?.trim() ||
-    (camera.floorNumber != null ? `Tầng ${camera.floorNumber}` : 'Chưa gán tầng')
+    (camera.floorNumber != null ? `Tầng ${camera.floorNumber}` : camera.floorId != null ? `Tầng #${camera.floorId}` : 'Chưa gán tầng')
 }
 
 export function cameraRoomLabel(camera: Camera): string {
-  return camera.roomName?.trim() || camera.roomCode?.trim() ||
-    (camera.roomId != null ? `Phòng #${camera.roomId}` : 'Chưa gán phòng')
+  if (camera.roomId == null && !camera.roomName?.trim()) return 'Chưa gán phòng'
+  return formatRoomLabel(camera.roomName, camera.roomCode, camera.roomId)
 }

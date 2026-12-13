@@ -15,6 +15,7 @@ export function useFloorGridConfiguration(onComplete: () => void) {
   const client = useQueryClient()
   const [saving, setSaving] = useState(false)
   const [pendingFloorId, setPendingFloorId] = useState<number | null>(null)
+  const [pendingFloorUpdate, setPendingFloorUpdate] = useState<{ floorId: number; input: FloorGridInput } | null>(null)
   const [pendingRoom, setPendingRoom] = useState<CreatedFloorGridRoom | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const inFlight = useRef(false)
@@ -80,35 +81,56 @@ export function useFloorGridConfiguration(onComplete: () => void) {
     }
   }
 
-  const save = async (input?: FloorGridInput, floorId?: number) => {
+  const save = async (input?: FloorGridInput, floorId?: number, reset = false) => {
     if (inFlight.current) return
     inFlight.current = true
     setSaving(true)
     setSaveError(null)
     let savedId = pendingFloorId
+    let resetCompleted = pendingFloorUpdate != null
+    let resetting = false
     try {
       if (savedId == null) {
+        if (pendingFloorUpdate) {
+          input = pendingFloorUpdate.input
+          floorId = pendingFloorUpdate.floorId
+        }
         if (!input) return
         if (floorId != null) {
+          if (reset && !resetCompleted) {
+            resetting = true
+            await floorGridApi.resetFloorTrays(floorId)
+            resetting = false
+            resetCompleted = true
+            setPendingFloorUpdate({ floorId, input })
+          }
           await floorGridApi.update(floorId, input)
           savedId = floorId
         } else {
           savedId = await floorGridApi.create(input)
         }
         setPendingFloorId(savedId)
+        setPendingFloorUpdate(null)
       }
       const result = await floorGridApi.generate(savedId)
       await refresh()
-      void message.success(`Đã cấu hình tầng và sinh thêm ${result.created_count} khay. Tổng cộng ${result.total} khay.`)
+      void message.success(`Đã cấu hình tầng và sinh ${result.created_count} khay. Tổng cộng ${result.total} khay.`)
       onComplete()
     } catch (error) {
       const detail = extractApiError(error)
       const guidance = detail.status === 409
-        ? ' Kiểm tra trùng số tầng, địa chỉ cảm biến, kênh rơ-le; cần dừng AUTO tưới/quạt và chờ thiết bị tắt hoàn toàn trước khi thử lại.'
+        ? resetting
+          ? ' Không thể reset khi có khay đang thuê, lịch sử trồng hoặc dữ liệu tham chiếu. Cần tắt AUTO và chờ thiết bị xác nhận OFF. Máy chủ từ chối reset nên không xóa khay hay tọa độ.'
+          : ' Kiểm tra trùng số tầng, địa chỉ cảm biến, kênh rơ-le; cần dừng AUTO tưới/quạt và chờ thiết bị tắt hoàn toàn trước khi thử lại.'
         : detail.status === 400
           ? ' Kiểm tra các trường bắt buộc, kích thước lưới và giới hạn tối đa 10.000 khay.'
           : ''
-      setSaveError(`${savedId != null ? 'Tầng đã được lưu, nhưng chưa hoàn tất sinh khay. Bấm “Thử sinh khay lại” để tiếp tục. ' : ''}${getApiErrorMessage(error)}${guidance}`)
+      const progress = savedId != null
+        ? 'Tầng đã được lưu, nhưng chưa hoàn tất sinh khay. Bấm “Thử sinh khay lại” để tiếp tục. '
+        : resetCompleted
+          ? 'Đã reset khay và tọa độ, nhưng chưa cập nhật được kích thước tầng. Bấm “Thử cập nhật & sinh khay lại” để tiếp tục mà không reset lần nữa. '
+          : ''
+      setSaveError(`${progress}${getApiErrorMessage(error)}${guidance}`)
       // Refresh even after a partial success so closing the modal shows saved data.
       await refresh()
     } finally {
@@ -117,5 +139,5 @@ export function useFloorGridConfiguration(onComplete: () => void) {
     }
   }
 
-  return { data, saving, pendingFloorId, pendingRoom, saveError, save, createRoom }
+  return { data, saving, pendingFloorId, pendingFloorUpdate, pendingRoom, saveError, save, createRoom }
 }

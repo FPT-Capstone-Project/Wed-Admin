@@ -10,6 +10,9 @@ export const floorGridApi = {
   async deleteFloorTrays(floorId: number): Promise<void> {
     await apiClient.delete(`/api/iot/floors/${floorId}/trays`)
   },
+  async resetFloorTrays(floorId: number): Promise<void> {
+    await apiClient.delete(`/api/iot/floors/${floorId}/trays/reset`)
+  },
   async deleteFloor(floorId: number): Promise<void> {
     await apiClient.delete(`/api/iot/floors/${floorId}`)
   },

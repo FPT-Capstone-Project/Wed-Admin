@@ -8,6 +8,8 @@ import { floorGridApi } from '../api/floor-grid.api'
 import { renamedFloorInput } from '../utils/floor-grid.utils'
 import { cultivationKeys } from './useCultivation'
 import { iotKeys } from '../../devices/hooks/useIoT'
+import { cameraKeys } from '../../cameras/hooks/useCameras'
+import { dashboardKeys } from '../../dashboard/hooks/useDashboardMetrics'
 
 export type RoomManagementTarget =
   | { kind: 'edit-room'; roomId: number; label: string }
@@ -55,6 +57,8 @@ export function useRoomManagement(onComplete: () => void) {
       client.invalidateQueries({ queryKey: cultivationKeys.all }),
       client.invalidateQueries({ queryKey: iotKeys.floors() }),
       client.invalidateQueries({ queryKey: iotKeys.masters(), refetchType: 'all' }),
+      client.invalidateQueries({ queryKey: cameraKeys.all }),
+      client.invalidateQueries({ queryKey: dashboardKeys.all }),
       client.invalidateQueries({ queryKey: ['floor-grid-configuration'] }),
     ])
   }

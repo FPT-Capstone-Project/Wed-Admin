@@ -41,10 +41,11 @@ test('IoT deletion requests use exact floor and room endpoints with no body', as
   const requests = []
   const api = apiWithPost(async () => {}, async () => {}, async (...args) => requests.push(args))
   await api.deleteFloorTrays(21)
+  await api.resetFloorTrays(21)
   await api.deleteFloor(21)
   await api.deleteRoom(15)
   assert.deepEqual(requests, [
-    ['/api/iot/floors/21/trays'], ['/api/iot/floors/21'], ['/api/iot/rooms/15'],
+    ['/api/iot/floors/21/trays'], ['/api/iot/floors/21/trays/reset'], ['/api/iot/floors/21'], ['/api/iot/rooms/15'],
   ])
 })
 
