@@ -35,7 +35,7 @@ export function useLiveFloorSummary(floors: readonly EnvironmentChartFloor[]) {
   const humidityRange = measurementRange(sensors, 'humidity')
   return toLatestEnvironment(floors).map((fallback, index) => {
     const latest = queries[index]?.data
-    return latest ? { ...fallback, temperatureRange, humidityRange, ...displayEnvironment(latest),
-      receivedAt: latest.receivedAt ?? latest.sensors.map(s => s.lastReceivedAt).filter((t): t is string => !!t).sort().at(-1) ?? null } : { ...fallback, temperatureRange, humidityRange, receivedAt: null }
+    return latest ? { ...fallback, floorId: floors[index].floorId, temperatureRange, humidityRange, ...displayEnvironment(latest),
+      receivedAt: latest.receivedAt ?? latest.sensors.map(s => s.lastReceivedAt).filter((t): t is string => !!t).sort().at(-1) ?? null } : { ...fallback, floorId: floors[index].floorId, temperatureRange, humidityRange, receivedAt: null }
   })
 }

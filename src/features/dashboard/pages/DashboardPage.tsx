@@ -29,7 +29,7 @@ import { summarizeFarmClimate } from '../../rooms/utils/farm-climate.utils'
  * → KHÔNG dùng `useRoomStore` / `useAlertStore` / `useOrderStore` (mock).
  */
 import { CalendarOutlined } from '@ant-design/icons'
-import { Alert, Button, Col, Row, Skeleton, Typography } from 'antd'
+import { Alert, Button, Col, Row, Segmented, Skeleton, Typography } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readOverviewEnvironmentCache, saveOverviewEnvironmentCache } from '../utils/overview-environment-cache'
 import { environmentSessionRevision } from '../utils/environment-history-snapshot'
@@ -52,6 +52,8 @@ import { QuickSummaryStats } from '../components/QuickSummaryStats'
 import { RecentAlertsTable } from '../components/RecentAlertsTable'
 import type { DashboardAnalyticsData } from '../../../types/dashboard'
 import '../dashboard.css'
+import { formatRoomLabel } from '../../../shared/i18n/terms'
+import { roomFloorIds, roomTrayOccupancy } from '../utils/room-overview.utils'
 
 function getFormattedToday() {
   const formattedDate = new Intl.DateTimeFormat('vi-VN', {
@@ -86,6 +88,7 @@ const EMPTY_METRICS: DashboardAnalyticsData = {
 }
 
 export function DashboardPage() {
+  const [selectedRoom, setSelectedRoom] = useState<number | null>(null)
   // ── KPI tổng quan: một request duy nhất ──────────────────────────────
   const metricsQuery = useDashboardMetrics()
   const metrics = metricsQuery.data
@@ -165,6 +168,15 @@ export function DashboardPage() {
   const avgHumidity = syncing ? cachedEnvironment.avgHumidity : humiditySummary.value
   const tempRange = syncing ? cachedEnvironment.tempRange : latestEnvironment[0]?.temperatureRange
   const humidityRange = syncing ? cachedEnvironment.humidityRange : latestEnvironment[0]?.humidityRange
+  const selectedRoomName = (roomsQuery.data ?? []).find(room => Number(room.room_id) === selectedRoom)?.room_name
+  const scopeLabel = selectedRoom == null ? 'Trung bình toàn trang trại' : `Trung bình ${formatRoomLabel(selectedRoomName, null, selectedRoom)}`
+  const scopedFloorIds = useMemo(() => selectedRoom == null ? null : roomFloorIds(selectedRoom, chartFloors, structureQuery.floors ?? []), [selectedRoom, chartFloors, structureQuery.floors])
+  const scopedEnvironment = latestEnvironment.filter(floor => scopedFloorIds == null || scopedFloorIds.has(floor.floorId))
+  const scopedTemp = selectedRoom == null ? avgTemp : summarizeFarmClimate(scopedEnvironment, 'temperature').value
+  const scopedHumidity = selectedRoom == null ? avgHumidity : summarizeFarmClimate(scopedEnvironment, 'humidity').value
+  const occupancy = selectedRoom == null ? structure.trays : roomTrayOccupancy(structureQuery.trays ?? [], selectedRoom, scopedFloorIds!)
+  const scopedMasters = (mastersQuery.data ?? []).filter(master => selectedRoom == null || Number(master.cultivationRoomId) === selectedRoom)
+  const onlineMasters = scopedMasters.filter(master => master.reportedStatus === 'online').length
 
   useEffect(() => {
     if (!environmentData || syncing) return
@@ -235,10 +247,10 @@ export function DashboardPage() {
             </Typography.Text></div>}
           </div>
           <StatusBadge
-            tone={structure.devices.offline > 0 ? 'warning' : 'ok'}
+            tone={scopedMasters.length > onlineMasters ? 'warning' : 'ok'}
             label={
-              structure.devices.total > 0
-                ? `${structure.devices.online}/${structure.devices.total} bộ điều khiển trực tuyến`
+              scopedMasters.length > 0
+                ? `${onlineMasters}/${scopedMasters.length} bộ điều khiển trực tuyến`
                 : 'Chưa có dữ liệu thiết bị'
             }
           />
@@ -250,12 +262,16 @@ export function DashboardPage() {
           </Typography.Paragraph>
         )}
 
+        <div style={{ marginBottom: 16, overflowX: 'auto' }}>
+          <Segmented<number | null> aria-label="Lọc môi trường theo phòng nuôi" value={selectedRoom} onChange={setSelectedRoom}
+            options={[{ label: 'Tất cả phòng', value: null }, ...(roomsQuery.data ?? []).map(room => ({ label: formatRoomLabel(room.room_name, null, Number(room.room_id)), value: Number(room.room_id) }))]} />
+        </div>
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} xl={8}>
             {environmentQuery.isPending && !environmentData ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Nhiệt độ trung bình"
-              target={tempRange ?? 'Trung bình toàn trang trại'}
-              value={avgTemp}
+              target={scopeLabel}
+              value={scopedTemp}
               unit="°C"
               precision={1}
               tone="coral"
@@ -265,8 +281,8 @@ export function DashboardPage() {
           <Col xs={24} sm={12} xl={8}>
             {environmentQuery.isPending && !environmentData ? <Skeleton active paragraph={{ rows: 2 }} /> : <EnvironmentMetricCard
               title="Độ ẩm trung bình"
-              target={humidityRange ?? 'Trung bình toàn trang trại'}
-              value={avgHumidity}
+              target={scopeLabel}
+              value={scopedHumidity}
               unit="%"
               precision={1}
               tone="teal"
@@ -276,17 +292,17 @@ export function DashboardPage() {
           <Col xs={24} xl={8}>
             <EnvironmentMetricCard
               title="Tỷ lệ lấp đầy khay"
-              value={summary.occupancyRate}
+              value={occupancy.occupancyRate}
               unit="%"
               precision={1}
               tone="coral"
               statusTone="ok"
               status={
-                summary.occupancyRate >= 50
+                occupancy.occupancyRate >= 50
                   ? 'Đang khai thác'
                   : 'Còn dư công suất'
               }
-              target={`${summary.activeInUseTrays}/${summary.totalTrays} khay đang thuê`}
+              target={`${occupancy.occupied}/${occupancy.total} khay đang thuê`}
             />
           </Col>
         </Row>
@@ -309,6 +325,7 @@ export function DashboardPage() {
             <Skeleton active paragraph={{ rows: 6 }} />
           ) : environmentData ? (
             <EnvironmentChart
+              selectedRoom={selectedRoom}
               data={chartFloors}
               rooms={(roomsQuery.data ?? []).map(room => ({ roomId: Number(room.room_id), roomName: room.room_name }))}
               floorRooms={(structureQuery.floors ?? []).map(floor => ({ floorId: Number(floor.floor_id), roomId: Number(floor.room_id) }))}

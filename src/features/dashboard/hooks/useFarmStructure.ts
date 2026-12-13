@@ -113,6 +113,7 @@ export function useFarmStructure() {
   return {
     structure,
     floors: floorsQuery.data,
+    trays: traysQuery.data,
     isLoading:
       roomsQuery.isLoading ||
       traysQuery.isLoading ||

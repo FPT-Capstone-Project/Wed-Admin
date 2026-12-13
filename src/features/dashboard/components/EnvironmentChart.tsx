@@ -1,7 +1,7 @@
 import { ChartFrame, ChartLegend, ChartTooltipSurface } from '../../../shared/ui/charts/ChartPrimitives'
 import { chartTickStyle } from '../../../shared/ui/charts/chart-styles'
-import { memo, useMemo, useState } from 'react'
-import { Card, Col, Empty, Row, Segmented, Typography } from 'antd'
+import { memo, useMemo } from 'react'
+import { Card, Col, Empty, Row, Typography } from 'antd'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartSeries, tones } from '../../../app/theme/tokens'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
@@ -54,18 +54,14 @@ export interface EnvironmentChartProps {
   rooms?: EnvironmentRoom[]
   floorRooms?: EnvironmentFloorRoom[]
   masters?: IotMaster[]
+  selectedRoom?: number | null
 }
 
-export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from, to, bucketMs, rooms = [], floorRooms = [], masters = [] }: EnvironmentChartProps) {
-  const [selectedRoom, setSelectedRoom] = useState<number | null>(null)
+export const EnvironmentChart = memo(function EnvironmentChart({ data = [], from, to, bucketMs, rooms = [], floorRooms = [], masters = [], selectedRoom = null }: EnvironmentChartProps) {
   const groups = useMemo(() => groupEnvironmentFloorsByRoom(data, rooms, floorRooms), [data, rooms, floorRooms])
   const visibleGroups = selectedRoom == null ? groups : groups.filter(group => group.roomId === selectedRoom)
   if (!data.length) return <Empty description="Chưa có dữ liệu tầng" />
   return <>
-    {groups.length > 1 && <div style={{ marginBottom: 16, overflowX: 'auto' }}>
-      <Segmented<number | null> aria-label="Lọc biểu đồ theo phòng nuôi" value={selectedRoom}
-        onChange={setSelectedRoom} options={[{ label: 'Tất cả phòng', value: null }, ...groups.map(group => ({ label: formatRoomLabel(group.roomName, null, group.roomId), value: group.roomId }))]} />
-    </div>}
     {!visibleGroups.length ? <Empty description="Phòng này chưa có dữ liệu tầng" /> : visibleGroups.map(group =>
       <section key={group.roomId ?? 'unknown-room'} aria-label={group.roomName} style={{ marginBottom: 24 }}>
         <Typography.Title level={4} style={{ marginBottom: 12 }}>
