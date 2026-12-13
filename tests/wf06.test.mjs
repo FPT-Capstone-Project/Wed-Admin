@@ -6,6 +6,16 @@ import ts from 'typescript'
 import * as normalizers from '../src/features/disease-management/api/issues.normalizers.ts'
 import * as lists from '../src/shared/api/list-response.ts'
 
+test('WF06 report dates accept snake_case and camelCase with creation date fallback', () => {
+  const date = '2026-12-13T01:00:00Z'
+  for (const key of ['reported_at', 'reportedAt', 'created_at', 'createdAt']) {
+    const issue = normalizers.normalizeIssue({ issue_id: 1, [key]: date })
+    assert.equal(issue.reported_at, date)
+    assert.equal(issue.created_at, date)
+  }
+  assert.equal(normalizers.normalizeIssue({}).reported_at, null)
+})
+
 function service(client) {
   const source = readFileSync(new URL('../src/features/disease-management/api/issues.api.ts', import.meta.url), 'utf8')
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 } }).outputText
@@ -96,7 +106,7 @@ test('WF06 exposes only read services and reads wrapped/direct entities safely',
     if (url.endsWith('/treatments')) return { data: { data: [{ treatment_log_id: 3 }] } }
     return { data: { data: [], pagination: { total: 0 } } }
   } })
-  assert.deepEqual(Object.keys(api).sort(), ['consultation', 'consultations', 'detail', 'list', 'treatments'])
+  assert.deepEqual(Object.keys(api).sort(), ['consultation', 'consultations', 'detail', 'list', 'listConsultations', 'treatments'])
   assert.equal((await api.detail(1)).status, 'RESOLVED')
   assert.equal((await api.consultation(7)).expert_name, 'An')
   assert.equal((await api.treatments(7))[0].treatment_log_id, 3)
@@ -110,4 +120,19 @@ test('WF06 discovery deduplicates repeated consultation records before choosing 
   assert.equal(found.items.length, 1)
   assert.equal(found.items[0].consultation_id, 7)
   assert.equal(found.truncated, false)
+})
+
+test('WF06 consultation listing sends Swagger query names and parses snake_case fields', async () => {
+  const controller = new AbortController()
+  const api = service({ get: async (url, config) => {
+    assert.equal(url, '/api/consultations')
+    assert.deepEqual({ ...config.params }, { page: 2, pageSize: 20, status: 'CLOSED' })
+    assert.equal(config.signal, controller.signal)
+    return { data: { data: [{ consultation_id: 8, issue_id: 3, knowledge_id: 12, expert_name: 'An', diagnosis: 'Chẩn đoán', solution: 'Giải pháp', status: 'CLOSED', responded_at: '2026-12-13T01:00:00Z', closed_at: '2026-12-13T01:00:00Z' }], pagination: { page: 2, pageSize: 20, total: 21 } } }
+  } })
+  const result = await api.listConsultations({ page: 2, pageSize: 20, status: 'CLOSED', unused: undefined }, controller.signal)
+  assert.equal(result.pagination.total, 21)
+  assert.equal(result.data[0].knowledge_id, 12)
+  assert.equal(result.data[0].responded_at, '2026-12-13T01:00:00Z')
+  assert.equal(result.data[0].closed_at, '2026-12-13T01:00:00Z')
 })

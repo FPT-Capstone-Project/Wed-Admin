@@ -23,6 +23,7 @@ export type MenuIconName =
   | 'alerts'
   | 'sessions'
   | 'issues'
+  | 'knowledge'
   | 'harvests'
   | 'harvestRequests'
   | 'inventory'
@@ -92,6 +93,12 @@ export const MENU_GROUPS: MenuGroupDef[] = [
         key: '/issues',
         icon: 'issues',
         label: 'Sự cố & Bệnh hại',
+        adminOnly: true,
+      },
+      {
+        key: '/knowledge-base',
+        icon: 'knowledge',
+        label: 'Cẩm nang bệnh & xử lý',
         adminOnly: true,
       },
       {

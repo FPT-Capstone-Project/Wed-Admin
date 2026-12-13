@@ -11,10 +11,11 @@
 import type { StatusDictionary, StatusPresentation } from './types'
 
 export const CONSULTATION_STATUS_DICTIONARY: StatusDictionary = {
-  PENDING: { label: 'Chờ tiếp nhận', tone: 'warning' },
+  NEED_MORE_INFO: { label: 'Cần thêm thông tin', tone: 'warning' },
+  PENDING: { label: 'Chờ chuyên gia tiếp nhận', tone: 'warning' },
   IN_PROGRESS: { label: 'Đang tư vấn', tone: 'info' },
-  ANSWERED: { label: 'Đã có hướng xử lý', tone: 'info' },
-  CLOSED: { label: 'Đã đóng', tone: 'success' },
+  ANSWERED: { label: 'Đã trả lời', tone: 'info' },
+  CLOSED: { label: 'Đã hoàn tất', tone: 'success' },
 }
 export const TREATMENT_REVIEW_DICTIONARY: StatusDictionary = {
   NEEDS_MORE_ACTION: { label: 'Cần xử lý thêm', tone: 'warning' },
@@ -46,12 +47,12 @@ export type MediaStageKey = 'BEFORE' | 'DURING' | 'AFTER'
  */
 export const ISSUE_STATUS_DICTIONARY: Record<IssueStatusKey, StatusPresentation> =
   {
-    OPEN: { label: 'Mới ghi nhận', tone: 'warning' },
+    OPEN: { label: 'Mới báo cáo', tone: 'warning' },
     WAITING_EXPERT: { label: 'Chờ chuyên gia', tone: 'warning' },
     IN_PROGRESS: { label: 'Đang xử lý', tone: 'info' },
-    WAITING_REVIEW: { label: 'Chờ duyệt xử lý', tone: 'warning' },
+    WAITING_REVIEW: { label: 'Chờ đánh giá', tone: 'warning' },
     MONITORING: { label: 'Đang theo dõi', tone: 'info' },
-    RESOLVED: { label: 'Đã xử lý', tone: 'success' },
+    RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
   }
 
 /** Mức độ nghiêm trọng. */

@@ -1,13 +1,20 @@
 import { cleanQueryParams, unwrapListResponse } from '../../../shared/api/list-response'
 import { apiClient } from '../../../shared/api/client'
 import { normalizeConsultation, normalizeIssue, normalizeTreatment, unwrapEntity } from './issues.normalizers'
+import type { paths } from '../../../types/api-schema'
 
 export const ISSUE_STATUSES = ['OPEN', 'WAITING_EXPERT', 'IN_PROGRESS', 'WAITING_REVIEW', 'MONITORING', 'RESOLVED'] as const
-export type IssueStatus = typeof ISSUE_STATUSES[number]
-export type Severity = 'HIGH' | 'MEDIUM' | 'LOW'
-export interface IssueQuery { status?: IssueStatus; severity?: Severity; sessionId?: number; page: number; pageSize: number }
+type IssueFilters = NonNullable<paths['/api/issues']['get']['parameters']['query']>
+export type IssueStatus = NonNullable<IssueFilters['status']>
+export type Severity = NonNullable<IssueFilters['severity']>
+export type IssueQuery = IssueFilters & { page: number; pageSize: number }
+export type ConsultationQuery = NonNullable<paths['/api/consultations']['get']['parameters']['query']>
+export const CONSULTATION_FILTER_STATUSES = ['PENDING', 'IN_PROGRESS', 'ANSWERED', 'CLOSED'] as const satisfies readonly NonNullable<ConsultationQuery['status']>[]
+// These GET responses have content?: never in Swagger. The view models below
+// remain compatibility models until response DTOs are published.
 export interface Evidence { media_id: number; media_url: string; media_type: 'IMAGE' | 'VIDEO'; caption: string | null; media_stage?: string }
 export interface Issue {
+  latest_consultation_id: number | null; issue_type: string | null; reported_at: string | null; session_tray_id: number | null
   issue_id: number; title: string; description: string; severity: Severity; status: IssueStatus; created_at: string | null
   session_id: number | null; tray_id: number | null; reported_by_name: string | null; media: Evidence[]
   consultation_ids: number[]; session_status: string | null; session_start_at: string | null; expected_harvest_date: string | null
@@ -22,6 +29,7 @@ export interface ConversationMessage {
   type: string | null; diagnosis: string | null; solution: string | null
 }
 export interface Consultation {
+  knowledge_id: number | null; responded_at: string | null; closed_at: string | null
   reported_by_name?: string | null; completion_review?: TreatmentReview | null
   consultation_id: number; issue_id: number; expert_id: number | null; expert_name: string | null; question: string
   diagnosis: string | null; solution: string | null; status: string; created_at: string | null; messages: ConversationMessage[]
@@ -34,13 +42,18 @@ export interface Treatment {
 export interface PageResponse<T> { data: T[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } }
 export interface ConsultationLookup { items: Consultation[]; truncated: boolean }
 export const issuesApi = {
-  async list(query: Partial<IssueQuery> = {}): Promise<PageResponse<Issue>> {
-    const response = await apiClient.get<unknown>('/api/issues', { params: cleanQueryParams(query) })
+  async list(query: Partial<IssueQuery> = {}, signal?: AbortSignal): Promise<PageResponse<Issue>> {
+    const response = await apiClient.get<unknown>('/api/issues', { params: cleanQueryParams(query), signal })
     const result = unwrapListResponse<unknown>(response.data, query)
     return { ...result, data: result.data.map(normalizeIssue) }
   },
   async detail(id: number, signal?: AbortSignal) { return normalizeIssue(unwrapEntity((await apiClient.get<unknown>(`/api/issues/${id}`, { signal })).data)) },
   async consultation(id: number, signal?: AbortSignal) { return normalizeConsultation(unwrapEntity((await apiClient.get<unknown>(`/api/consultations/${id}`, { signal })).data)) },
+  async listConsultations(query: ConsultationQuery, signal?: AbortSignal): Promise<PageResponse<Consultation>> {
+    const response = await apiClient.get<unknown>('/api/consultations', { params: cleanQueryParams(query), signal })
+    const result = unwrapListResponse<unknown>(response.data, query)
+    return { ...result, data: result.data.map(normalizeConsultation) }
+  },
   async consultations(issue: Issue, signal?: AbortSignal): Promise<ConsultationLookup> {
     if (issue.consultation_ids.length) return { items: issue.consultation_ids.map(id => normalizeConsultation({ consultation_id: id, issue_id: issue.issue_id })), truncated: false }
     // Swagger has no issueId filter. Bound the legacy fallback and disclose incomplete results.

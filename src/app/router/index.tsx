@@ -1,4 +1,7 @@
 import { LegacySessionRedirect } from '../../features/orders/components/LegacySessionRedirect'
+import { ADMIN_AND_EXPERT, WEB_ROLES } from '../../routes/access-policy'
+import { ExpertScope } from './guards/ExpertScope'
+import { KnowledgeBasePage } from './lazy-pages'
 import { Suspense, type ReactElement } from 'react'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
@@ -64,14 +67,15 @@ export const router = createBrowserRouter([
           → Route con tự quyết định quyền (xem `RoleGuard` bên dưới).
         */}
         <RoleGuard
-          allowedRoles={ADMIN_AND_OPERATOR}
+          allowedRoles={WEB_ROLES}
           unauthorizedBehavior="inline"
         >
-          <AdminLayout />
+          <ExpertScope><AdminLayout /></ExpertScope>
         </RoleGuard>
       </AuthGuard>
     ),
     children: [
+      { path: 'knowledge-base', element: <RoleGuard allowedRoles={ADMIN_AND_EXPERT}>{withSuspense(<KnowledgeBasePage />)}</RoleGuard> },
       {
         path: 'inventory',
         element: <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>{withSuspense(<SpawnInventoryPage />)}</RoleGuard>,

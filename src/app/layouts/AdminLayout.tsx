@@ -34,6 +34,7 @@ const { Content, Header, Sider } = Layout
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Tổng quan trang trại',
+  '/knowledge-base': 'Cẩm nang bệnh & xử lý',
   '/rooms': 'Quản lý khay nấm',
   '/devices': 'Thiết bị IoT',
   '/camera': 'Camera toàn cảnh',
@@ -210,7 +211,7 @@ export function AdminLayout() {
     ? (ROLE_LABELS[currentRole] ?? currentRole)
     : 'Thành viên'
 
-  const menuItems = useMemo(() => buildMenuItems(isAdmin), [isAdmin])
+  const menuItems = useMemo(() => buildMenuItems(isAdmin, currentRole === 'EXPERT'), [isAdmin, currentRole])
 
   // User.fullName là field mới (chuẩn hoá) — fallback an toàn nếu BE chưa trả
   const displayName = user?.fullName ?? 'Quản trị viên MCMS'

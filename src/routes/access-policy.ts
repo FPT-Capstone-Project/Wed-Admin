@@ -26,6 +26,8 @@ import { ROLE_OPTIONS } from '../shared/i18n/status/user'
 
 /** Chỉ Quản trị viên. */
 export const ADMIN_ONLY: readonly UserRole[] = ['ADMIN']
+export const ADMIN_AND_EXPERT: readonly UserRole[] = ['ADMIN', 'EXPERT']
+export const WEB_ROLES: readonly UserRole[] = ['ADMIN', 'OPERATOR', 'EXPERT']
 
 /** Quản trị viên + Vận hành trang trại (Farm Operator). */
 export const ADMIN_AND_OPERATOR: readonly UserRole[] = ['ADMIN', 'OPERATOR']
@@ -39,6 +41,7 @@ export const ADMIN_AND_OPERATOR: readonly UserRole[] = ['ADMIN', 'OPERATOR']
  *   "Nhân viên vận hành").
  */
 export const ROLE_LABELS: Record<UserRole, string> = {
+  EXPERT: 'Chuyên gia nấm',
   ADMIN: ROLE_OPTIONS.find((option) => option.role === 'ADMIN')?.label ?? 'Quản trị viên',
   OPERATOR: ROLE_OPTIONS.find((option) => option.role === 'OPERATOR')?.label ?? 'Nhân viên vận hành',
   CUSTOMER: ROLE_OPTIONS.find((option) => option.role === 'CUSTOMER')?.label ?? 'Khách thuê khay',
@@ -62,6 +65,10 @@ export function normalizeRole(
   // Ưu tiên map từ role string (UPPERCASE)
   if (role) {
     switch (role.toUpperCase()) {
+      case 'EXPERT':
+      case 'MUSHROOM_EXPERT':
+      case 'MUSHROOM EXPERT':
+        return 'EXPERT'
       case 'ADMIN':
         return 'ADMIN'
       case 'OPERATOR':

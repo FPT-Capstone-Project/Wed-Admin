@@ -39,9 +39,10 @@ export function normalizeIssue(value: unknown): Issue {
   for (const c of array(r.consultations)) ids.push(number(field(record(c), 'consultation_id')))
   const snapshot = record(field(r, 'environment_snapshot'))
   return {
+    latest_consultation_id: number(field(r, 'latest_consultation_id')), issue_type: str(r, 'issue_type'), reported_at: str(r, 'reported_at') ?? str(r, 'created_at'), session_tray_id: number(field(r, 'session_tray_id')),
     ...strings, issue_id: number(field(r, 'issue_id')) ?? 0, title: str(r, 'title') ?? 'Chưa ghi nhận', description: str(r, 'description') ?? 'Chưa ghi nhận',
     severity: (str(r, 'severity') ?? '') as Severity, status: (str(r, 'status')?.toUpperCase() ?? '') as IssueStatus,
-    created_at: str(r, 'created_at'), session_id: number(field(r, 'session_id')), tray_id: number(field(r, 'tray_id')), reported_by_name: str(r, 'reported_by_name'), media: media(r),
+    created_at: str(r, 'created_at') ?? str(r, 'reported_at'), session_id: number(field(r, 'session_id')), tray_id: number(field(r, 'tray_id')), reported_by_name: str(r, 'reported_by_name'), media: media(r),
     consultation_ids: [...new Set(ids.filter((id): id is number => id != null && id > 0))], floor_id: number(field(source, 'floor_id')),
     growth_progress: number(progress ? field(progress, 'growth_progress') ?? field(progress, 'progress') : field(source, 'growth_progress')),
     environment_snapshot: Object.keys(snapshot).length ? snapshot : null,
@@ -60,7 +61,7 @@ export function normalizeConsultation(value: unknown): Consultation {
     const m = typeof item === 'string' ? { message: item } : record(item)
     return { sender_id: number(field(m, 'sender_id') ?? field(record(m.sender), 'user_id') ?? record(m.sender).id), sender_role_id: number(field(m, 'sender_role_id') ?? field(m, 'role_id') ?? field(record(m.sender), 'role_id')), sender_role: str(m, 'sender_role') ?? str(m, 'role') ?? str(record(m.sender), 'role'), id: String(field(m, 'message_id') ?? m.id ?? index), sender_name: str(m, 'sender_name') ?? str(m, 'full_name') ?? text(record(m.sender).full_name), created_at: str(m, 'created_at') ?? str(m, 'sent_at') ?? str(m, 'timestamp'), message: str(m, 'message') ?? str(m, 'content') ?? str(m, 'text'), media_url: str(m, 'media_url'), type: str(m, 'type') ?? str(m, 'message_type'), diagnosis: str(m, 'diagnosis'), solution: str(m, 'solution') }
   }).sort((a, b) => timestamp(a.created_at) - timestamp(b.created_at))
-  return { reported_by_name: str(r, 'reported_by_name'), completion_review: field(r, 'completion_review') ? review(field(r, 'completion_review')) : null, consultation_id: number(field(r, 'consultation_id')) ?? 0, issue_id: number(field(r, 'issue_id')) ?? 0, expert_id: number(field(r, 'expert_id') ?? field(expert, 'user_id') ?? expert.id), expert_name: expertName, question: text(question) ?? str(structured, 'original_question') ?? str(structured, 'question') ?? str(structured, 'original') ?? '', diagnosis: str(r, 'diagnosis'), solution: str(r, 'solution'), status: str(r, 'status')?.toUpperCase() ?? '', created_at: str(r, 'created_at'), messages }
+  return { knowledge_id: number(field(r, 'knowledge_id')), responded_at: str(r, 'responded_at'), closed_at: str(r, 'closed_at'), reported_by_name: str(r, 'reported_by_name'), completion_review: field(r, 'completion_review') ? review(field(r, 'completion_review')) : null, consultation_id: number(field(r, 'consultation_id')) ?? 0, issue_id: number(field(r, 'issue_id')) ?? 0, expert_id: number(field(r, 'expert_id') ?? field(expert, 'user_id') ?? expert.id), expert_name: expertName, question: text(question) ?? str(structured, 'original_question') ?? str(structured, 'question') ?? str(structured, 'original') ?? '', diagnosis: str(r, 'diagnosis'), solution: str(r, 'solution'), status: str(r, 'status')?.toUpperCase() ?? '', created_at: str(r, 'created_at'), messages }
 }
 
 export function hasInitialQuestion(consultation: Consultation): boolean {

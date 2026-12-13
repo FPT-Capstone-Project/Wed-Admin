@@ -19,6 +19,7 @@ export interface LoginRequest {
 
 /** User trả về bởi /api/auth/login (AuthResponse.user) — giữ snake_case. */
 export interface BackendUser {
+  role_name?: string
   user_id: number
   role_id: number
   email: string
@@ -114,7 +115,7 @@ export interface MeResponse {
  *
  * Nếu backend sau này trả thẳng `role_name` thì chỉ cần đổi mapper.
  */
-export type UserRole = 'ADMIN' | 'OPERATOR' | 'CUSTOMER'
+export type UserRole = 'ADMIN' | 'OPERATOR' | 'CUSTOMER' | 'EXPERT'
 
 /** UI-friendly User — dùng trong auth.store, RoleGuard, layout. */
 export interface User {
@@ -157,7 +158,7 @@ export function backendUserToUiUser(backend: BackendUser): User {
     phone: backend.phone,
     address: backend.address,
     roleId: backend.role_id,
-    role: backendRoleIdToUiRole(backend.role_id),
+    role: backend.role_name?.toLowerCase().includes('expert') ? 'EXPERT' : backendRoleIdToUiRole(backend.role_id),
     status: backend.status,
     permissions: [...rolePermissionsFor(backend.role_id)],
   }
