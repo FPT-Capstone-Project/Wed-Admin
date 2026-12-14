@@ -350,10 +350,10 @@ test('role normalization maps backend role_id and role strings to UI roles', () 
   assert.equal(resolveUserRole(null), null)
   assert.equal(resolveUserRole({ role: 'OPERATOR', roleId: 2 }), 'OPERATOR')
 })
-test('admin area allows both ADMIN and OPERATOR, but not CUSTOMER', () => {
+test('admin area only allows ADMIN, including legacy policy aliases', () => {
   const { isRoleAllowed, ADMIN_ONLY, ADMIN_AND_OPERATOR } = accessPolicy
   assert.equal(isRoleAllowed(ADMIN_AND_OPERATOR, 'ADMIN'), true)
-  assert.equal(isRoleAllowed(ADMIN_AND_OPERATOR, 'OPERATOR'), true)
+  assert.equal(isRoleAllowed(ADMIN_AND_OPERATOR, 'OPERATOR'), false)
   assert.equal(isRoleAllowed(ADMIN_AND_OPERATOR, 'CUSTOMER'), false)
   assert.equal(isRoleAllowed(ADMIN_ONLY, 'ADMIN'), true)
   assert.equal(isRoleAllowed(ADMIN_ONLY, 'OPERATOR'), false)
@@ -446,10 +446,10 @@ test('env sample files document the required production variable', () => {
     assert.match(content, /VITE_API_BASE_URL=https:\/\/<your-backend-domain>\/api/, `${file} phải mô tả VITE_API_BASE_URL`)
   }
 })
-test('router parent guard opens the admin area for OPERATOR and blocks CUSTOMER inline', () => {
+test('router parent and child guards only allow ADMIN', () => {
   const source = readFileSync(new URL('../src/app/router/index.tsx', import.meta.url), 'utf8')
   // Route cha phải cho phép ADMIN + OPERATOR (không còn chặn ở cổng vào).
-  assert.ok(/<RoleGuard\s+allowedRoles=\{ADMIN_AND_OPERATOR\}/.test(source), 'route cha phải dùng ADMIN_AND_OPERATOR')
+  assert.ok(/<RoleGuard\s+allowedRoles=\{ADMIN_ONLY\}/.test(source), 'route cha phải dùng ADMIN_ONLY')
   // Route cha dùng inline 403 → không có vòng lặp redirect vô hạn.
   assert.ok(/unauthorizedBehavior="inline"/.test(source), 'route cha phải chặn inline')
   // Route ADMIN-only phải được bọc RoleGuard ADMIN_ONLY.
@@ -459,7 +459,7 @@ test('router parent guard opens the admin area for OPERATOR and blocks CUSTOMER 
   }
   // Route ADMIN + OPERATOR.
   for (const path of ['devices']) {
-    const pattern = new RegExp(`path: '${path}'[\\s\\S]{0,200}?allowedRoles=\\{ADMIN_AND_OPERATOR\\}`)
-    assert.ok(pattern.test(source), `route "${path}" phải cho phép ADMIN_AND_OPERATOR`)
+    const pattern = new RegExp(`path: '${path}'[\\s\\S]{0,200}?allowedRoles=\\{ADMIN_ONLY\\}`)
+    assert.ok(pattern.test(source), `route "${path}" phải giới hạn ADMIN_ONLY`)
   }
 })

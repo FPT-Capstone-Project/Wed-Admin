@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { WEB_ACCESS_DENIED_MESSAGE } from '../../../routes/access-policy'
 import { clearEnvironmentSnapshot } from '../../dashboard/utils/environment-history-snapshot'
 import { useNotificationStore } from '../../notifications/store/notification.store'
 import { authApi } from '../api/auth.api'
@@ -102,6 +103,7 @@ interface AuthState {
 
   login: (credentials: LoginRequest & { rememberMe?: boolean }) => Promise<void>
   logout: () => void
+  rejectWebAccess: () => void
   /**
    * Gọi `/api/users/me` để xác thực lại session sau khi F5.
    * - Trả về `true` nếu còn phiên hợp lệ.
@@ -148,27 +150,54 @@ function ensureUpperCaseRole(user: User): User {
   }
 }
 
-export const useAuthStore = create<AuthState>((set) => {
-  const cachedToken = tokenStorage.getAccessToken()
+export const useAuthStore = create<AuthState>((set, get) => {
+  let cachedToken = tokenStorage.getAccessToken()
   const cachedUser = readUserCache()
+  const rejectedCache = Boolean(cachedToken && cachedUser && ensureUpperCaseRole(cachedUser).role !== 'ADMIN')
+  if (rejectedCache) {
+    tokenStorage.clear()
+    removeKeyEverywhere(USER_CACHE_KEY)
+    clearEnvironmentSnapshot()
+    cachedToken = null
+  }
+  // Cache không thay thế việc xác thực /users/me khi tải lại trang.
+  let sessionRevision = 0
+  const clearSession = (lastError: string | null = null) => {
+    sessionRevision += 1
+    tokenStorage.clear()
+    removeKeyEverywhere(USER_CACHE_KEY)
+    clearEnvironmentSnapshot()
+    useNotificationStore.getState().reset()
+    resetErrorToastCache()
+    set({ user: null, accessToken: null, isAuthenticated: false, isHydrating: false, lastError })
+  }
   return {
-    user: cachedToken ? cachedUser : null,
+    user: null,
     accessToken: cachedToken,
-    isAuthenticated: Boolean(cachedToken),
+    isAuthenticated: false,
     isHydrating: false,
     rememberedEmail: readRememberedEmail(),
-    lastError: null,
+    lastError: rejectedCache ? WEB_ACCESS_DENIED_MESSAGE : null,
+
+    rejectWebAccess: () => clearSession(WEB_ACCESS_DENIED_MESSAGE),
 
     login: async ({ email, password, rememberMe = false }) => {
-    set({ lastError: null })
+    const revision = ++sessionRevision
+    set({ lastError: null, isHydrating: false })
     try {
       const response = await authApi.login({ email, password })
+      if (revision !== sessionRevision) throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng thử lại.')
       if (!response) {
         throw new Error('Đăng nhập thất bại. Vui lòng thử lại.')
       }
 
       // Chuẩn hóa role về UPPERCASE để RoleGuard so sánh chính xác
       const user = ensureUpperCaseRole(backendUserToUiUser(response.user))
+
+      if (user.role !== 'ADMIN') {
+        get().rejectWebAccess()
+        throw new Error(WEB_ACCESS_DENIED_MESSAGE)
+      }
 
       /*
        * ⚠ **Access token** — BE có 2 shape:
@@ -222,7 +251,9 @@ export const useAuthStore = create<AuthState>((set) => {
       //   "Request failed with status code 401" (quá kỹ thuật, không giúp
       //   ích người dùng). Hàm này ưu tiên `response.data.message`/`detail`
       //   rồi fallback sang "Email hoặc mật khẩu không chính xác...".
-      const text = extractLoginErrorMessage(cause)
+      const text = cause instanceof Error && cause.message === WEB_ACCESS_DENIED_MESSAGE
+        ? WEB_ACCESS_DENIED_MESSAGE
+        : extractLoginErrorMessage(cause)
       set({ lastError: text })
       // Giữ `cause` để giữ nguyên stack gốc khi debug ở Error Boundary.
       throw new Error(text, { cause })
@@ -251,39 +282,33 @@ export const useAuthStore = create<AuthState>((set) => {
         .catch(() => undefined)
     }
 
-    tokenStorage.clear()
-    writeUserCache(null)
-    // Badge thông báo thuộc về user trước → phải xoá, nếu không user sau
-    // sẽ thấy số chưa đọc của người khác.
-    useNotificationStore.getState().reset()
-    resetErrorToastCache()
-    set({
-      user: null,
-      accessToken: null,
-      isAuthenticated: false,
-      lastError: null,
-    })
+    clearSession()
   },
 
   hydrate: async () => {
+    if (get().isHydrating) return false
+    const revision = sessionRevision
     const token = tokenStorage.getAccessToken()
     if (!token) {
-      writeUserCache(null)
-      set({ isAuthenticated: false, user: null })
+      clearSession()
       return false
     }
 
     set({ isHydrating: true })
     try {
       const response = await authApi.me()
+      if (revision !== sessionRevision) return false
       if (!response) {
-        writeUserCache(null)
-        set({ isAuthenticated: false, user: null, isHydrating: false })
+        clearSession()
         return false
       }
 
       // Chuẩn hóa role về UPPERCASE để RoleGuard so sánh chính xác
       const user = ensureUpperCaseRole(backendUserToUiUser(response.user))
+      if (user.role !== 'ADMIN') {
+        get().rejectWebAccess()
+        return false
+      }
       writeUserCache(user)
       set({
         user,
@@ -299,14 +324,7 @@ export const useAuthStore = create<AuthState>((set) => {
       })
       return true
     } catch {
-      // Interceptor đã clear token + dispatch event rồi.
-      writeUserCache(null)
-      set({
-        user: null,
-        accessToken: null,
-        isAuthenticated: false,
-        isHydrating: false,
-      })
+      if (revision === sessionRevision) clearSession()
       return false
     }
   },

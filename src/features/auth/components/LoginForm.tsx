@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Checkbox, Form, Input, Typography } from 'ant
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../store/auth.store'
+import { WEB_ACCESS_DENIED_MESSAGE } from '../../../routes/access-policy'
 import type { LoginCredentials } from '../types/auth.types'
 import { extractApiError, INVALID_CREDENTIALS_MESSAGE } from '../../../shared/api/error'
 
@@ -50,6 +51,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       messageApi.success('Đăng nhập thành công.')
       onSuccess?.()
     } catch (error) {
+      if (useAuthStore.getState().lastError === WEB_ACCESS_DENIED_MESSAGE) {
+        setErrorType('error')
+        setErrorMessage(WEB_ACCESS_DENIED_MESSAGE)
+        messageApi.error(WEB_ACCESS_DENIED_MESSAGE)
+        return
+      }
       // The auth store wraps the original AxiosError in Error.cause.
       let cause: unknown = error
       for (let depth = 0; depth < 5 && cause instanceof Error && cause.cause; depth += 1) {

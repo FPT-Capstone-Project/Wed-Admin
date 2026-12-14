@@ -26,11 +26,14 @@ import { ROLE_OPTIONS } from '../shared/i18n/status/user'
 
 /** Chỉ Quản trị viên. */
 export const ADMIN_ONLY: readonly UserRole[] = ['ADMIN']
-export const ADMIN_AND_EXPERT: readonly UserRole[] = ['ADMIN', 'EXPERT']
-export const WEB_ROLES: readonly UserRole[] = ['ADMIN', 'OPERATOR', 'EXPERT']
+export const ADMIN_AND_EXPERT = ADMIN_ONLY
+export const WEB_ROLES = ADMIN_ONLY
 
 /** Quản trị viên + Vận hành trang trại (Farm Operator). */
-export const ADMIN_AND_OPERATOR: readonly UserRole[] = ['ADMIN', 'OPERATOR']
+export const ADMIN_AND_OPERATOR = ADMIN_ONLY
+
+export const WEB_ACCESS_DENIED_MESSAGE =
+  'Tài khoản này không có quyền truy cập Web Quản trị. Vui lòng sử dụng ứng dụng di động.'
 
 /**
  * Nhãn hiển thị cho từng vai trò — dùng ở header & trang 403.
@@ -115,6 +118,6 @@ export function isRoleAllowed(
   allowedRoles: readonly UserRole[],
   role: UserRole | null,
 ): boolean {
-  if (!role) return false
+  if (role !== 'ADMIN') return false
   return allowedRoles.map((r) => r.toUpperCase()).includes(role)
 }

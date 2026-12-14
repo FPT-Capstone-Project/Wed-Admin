@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Result, Spin } from 'antd'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../features/auth/store/auth.store'
@@ -50,6 +50,14 @@ export function RoleGuard({
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrating = useAuthStore((state) => state.isHydrating)
   const authUser = useAuthStore((state) => state.user)
+  const rejectWebAccess = useAuthStore(state => state.rejectWebAccess)
+  const rejected = (isAuthenticated || authUser !== null) && resolveUserRole(authUser) !== 'ADMIN'
+
+  useEffect(() => {
+    if (rejected) rejectWebAccess()
+  }, [rejected, rejectWebAccess])
+
+  if (rejected) return <Navigate to="/login" replace state={{ from: location }} />
 
   // ── Chưa login hoặc đang hydrate → chờ ──────────────────────────────
   if (!isAuthenticated || isHydrating) {

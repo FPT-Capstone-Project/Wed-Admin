@@ -1,6 +1,4 @@
 import { LegacySessionRedirect } from '../../features/orders/components/LegacySessionRedirect'
-import { ADMIN_AND_EXPERT, WEB_ROLES } from '../../routes/access-policy'
-import { ExpertScope } from './guards/ExpertScope'
 import { KnowledgeBasePage } from './lazy-pages'
 import { Suspense, type ReactElement } from 'react'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
@@ -9,7 +7,6 @@ import { AdminLayout } from '../layouts/AdminLayout'
 import { AuthGuard } from './guards/AuthGuard'
 import { RoleGuard } from '../../routes/RoleGuard'
 import {
-  ADMIN_AND_OPERATOR,
   ADMIN_ONLY,
 } from '../../routes/access-policy'
 import { PageFallback } from './PageFallback'
@@ -60,25 +57,21 @@ export const router = createBrowserRouter([
     element: (
       <AuthGuard>
         {/*
-          ⚠ Route CHA phải cho phép CẢ ADMIN lẫn OPERATOR.
-          Trước đây route cha chỉ mở `['ADMIN']` ⇒ Farm Operator bị chặn
-          ngay ở cổng vào dù các route con (devices,
-          sessions) đã cho phép OPERATOR ⇒ không bao giờ tới được.
-          → Route con tự quyết định quyền (xem `RoleGuard` bên dưới).
+          Chỉ ADMIN được vào layout. Tất cả route con kế thừa cổng này.
         */}
         <RoleGuard
-          allowedRoles={WEB_ROLES}
+          allowedRoles={ADMIN_ONLY}
           unauthorizedBehavior="inline"
         >
-          <ExpertScope><AdminLayout /></ExpertScope>
+          <AdminLayout />
         </RoleGuard>
       </AuthGuard>
     ),
     children: [
-      { path: 'knowledge-base', element: <RoleGuard allowedRoles={ADMIN_AND_EXPERT}>{withSuspense(<KnowledgeBasePage />)}</RoleGuard> },
+      { path: 'knowledge-base', element: <RoleGuard allowedRoles={ADMIN_ONLY}>{withSuspense(<KnowledgeBasePage />)}</RoleGuard> },
       {
         path: 'inventory',
-        element: <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>{withSuspense(<SpawnInventoryPage />)}</RoleGuard>,
+        element: <RoleGuard allowedRoles={ADMIN_ONLY}>{withSuspense(<SpawnInventoryPage />)}</RoleGuard>,
       },
       // ── ADMIN ONLY ────────────────────────────────────────────────────
       // Quản lý sự cố & bệnh hại (gán chuyên gia, đóng hồ sơ) — chỉ Admin.
@@ -108,7 +101,7 @@ export const router = createBrowserRouter([
       {
         path: 'harvest-requests',
         element: (
-          <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>
+          <RoleGuard allowedRoles={ADMIN_ONLY}>
             {withSuspense(<HarvestRequestManagementPage />)}
           </RoleGuard>
         ),
@@ -165,7 +158,7 @@ export const router = createBrowserRouter([
       {
         path: 'devices',
         element: (
-          <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>
+          <RoleGuard allowedRoles={ADMIN_ONLY}>
             {withSuspense(<DeviceManagementPage />)}
           </RoleGuard>
         ),
@@ -183,7 +176,7 @@ export const router = createBrowserRouter([
         // Customer không được truy cập — RoleGuard chặn trước khi gọi API.
         path: 'sessions/:sessionId?',
         element: (
-          <RoleGuard allowedRoles={ADMIN_AND_OPERATOR}>
+          <RoleGuard allowedRoles={ADMIN_ONLY}>
             <LegacySessionRedirect />
           </RoleGuard>
         ),

@@ -4,8 +4,6 @@ import {
   RadarChartOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/auth.store'
-import { resolveUserRole } from '../../../routes/access-policy'
 import loginBg from '../../../assets/Login.jpg'
 import { LoginForm } from '../components/LoginForm'
 import '../styles/auth.css'
@@ -24,7 +22,7 @@ export function LoginPage() {
   const navigate = useNavigate()
 
   const handleLoginSuccess = () => {
-    navigate(resolveUserRole(useAuthStore.getState().user) === 'EXPERT' ? '/knowledge-base' : '/', { replace: true })
+    navigate('/', { replace: true })
   }
 
   return (

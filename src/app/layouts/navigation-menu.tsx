@@ -28,9 +28,9 @@ const ICONS: Record<MenuIconName, ReactNode> = {
 }
 
 /** Dựng menu theo vai trò; bỏ nhóm rỗng sau khi lọc. */
-export function buildMenuItems(isAdmin: boolean, isExpert = false): MenuProps['items'] {
-  const groups = isExpert ? MENU_GROUPS.map(g => ({ ...g, items: g.items.filter(i => i.key === '/knowledge-base').map(i => ({ ...i, adminOnly: false })) })) : MENU_GROUPS.map(g => ({ ...g, items: g.items.filter(i => i.key !== '/knowledge-base' || isAdmin) }))
-  return filterMenuGroups(groups, isAdmin).map((group) => ({
+export function buildMenuItems(isAdmin: boolean): MenuProps['items'] {
+  if (!isAdmin) return []
+  return filterMenuGroups(MENU_GROUPS, isAdmin).map((group) => ({
     type: 'group' as const,
     label: group.label,
     children: group.items.map((item) => ({

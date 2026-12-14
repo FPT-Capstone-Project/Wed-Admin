@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../../features/auth/store/auth.store'
+import { resolveUserRole } from '../../../routes/access-policy'
 
 interface AuthGuardProps {
   children: ReactNode
@@ -24,14 +25,19 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const accessToken = useAuthStore((state) => state.accessToken)
   const isHydrating = useAuthStore((state) => state.isHydrating)
   const hydrate = useAuthStore((state) => state.hydrate)
+  const user = useAuthStore(state => state.user)
+  const rejectWebAccess = useAuthStore(state => state.rejectWebAccess)
+  const rejected = (isAuthenticated || user !== null) && resolveUserRole(user) !== 'ADMIN'
 
   useEffect(() => {
-    if (accessToken && !isAuthenticated && !isHydrating) {
+    if (rejected) {
+      rejectWebAccess()
+    } else if (accessToken && !isAuthenticated && !isHydrating) {
       void hydrate()
     }
-  }, [accessToken, isAuthenticated, isHydrating, hydrate])
+  }, [accessToken, isAuthenticated, isHydrating, hydrate, rejected, rejectWebAccess])
 
-  if (!accessToken) {
+  if (!accessToken || rejected) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 

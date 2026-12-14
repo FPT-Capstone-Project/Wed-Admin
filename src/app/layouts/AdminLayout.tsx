@@ -211,7 +211,7 @@ export function AdminLayout() {
     ? (ROLE_LABELS[currentRole] ?? currentRole)
     : 'Thành viên'
 
-  const menuItems = useMemo(() => buildMenuItems(isAdmin, currentRole === 'EXPERT'), [isAdmin, currentRole])
+  const menuItems = useMemo(() => buildMenuItems(isAdmin), [isAdmin])
 
   // User.fullName là field mới (chuẩn hoá) — fallback an toàn nếu BE chưa trả
   const displayName = user?.fullName ?? 'Quản trị viên MCMS'
