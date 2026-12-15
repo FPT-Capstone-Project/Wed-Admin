@@ -30,7 +30,6 @@ import { useFloorCameraMap } from '../../../features/cameras/hooks/useFloorCamer
 import {
 TELEMETRY_POLL_INTERVAL_MS,
 useAutoControlConfigList,
-useAutoControlStatusList,
 iotKeys,
 useFloorList,
 useMasterList,
@@ -64,7 +63,7 @@ FLOOR_CAMERA_UNAVAILABLE_MESSAGES,
 type FloorCameraUnavailableReason,
 } from '../utils/floor-camera.utils'
 import { SensorHistoryPanel } from './SensorHistoryPanel'
-import { floorMasterState, floorOperationStatus } from '../utils/floor-operation-status'
+import { floorMasterState } from '../utils/floor-operation-status'
 
 /** Tab của card "Cảm biến môi trường". */
 type SensorTab = 'realtime' | 'history'
@@ -166,9 +165,6 @@ export function DeviceControlPanel() {
     floor.floor_id, floorMasterState(masters.find(master => master.id === floor.master_id)),
   ])), [selectedFloors, masters])
   const currentFloorPage = Math.min(floorPage, Math.max(1, Math.ceil(selectedFloors.length / 10)))
-  const visibleFloorIds = selectedFloors.slice((currentFloorPage - 1) * 10, currentFloorPage * 10)
-    .map(floor => floor.floor_id)
-  const { statusByFloorId } = useAutoControlStatusList(visibleFloorIds)
   const isMasterOnline = selectedMaster?.reportedStatus === 'online'
   const onlineCount = masters.filter((master) => master.reportedStatus === 'online').length
   const onlineTone = onlineCount === 0 ? 'danger' : onlineCount === masters.length ? 'ok' : 'warning'
@@ -186,7 +182,13 @@ export function DeviceControlPanel() {
     useMasterSensors(selectedMaster?.masterId ?? null, {
       refetchInterval: isRealtimeTab ? undefined : false,
     })
-  const sensors = sensorsResponse?.sensors ?? []
+  // Sort a copy so polling/realtime cache order and invalid readings cannot move rows.
+  const sensors = useMemo(
+    () => [...(sensorsResponse?.sensors ?? [])].sort(
+      (a, b) => a.nodeId - b.nodeId || a.sensorId - b.sensorId,
+    ),
+    [sensorsResponse?.sensors],
+  )
 
   // ── Detail drawers (chỉ xem) ─────────────────────────────────────────
   const [selectedFloor, setSelectedFloor] =
@@ -368,7 +370,7 @@ export function DeviceControlPanel() {
        */
       title: 'Tầng',
       key: 'floor',
-      width: 110,
+      width: 140,
       render: (_, record) => (
         <Tooltip title="Xem môi trường thực tế của tầng">
           <Button
@@ -398,7 +400,7 @@ export function DeviceControlPanel() {
     {
       title: 'Bộ điều khiển',
       key: 'master',
-      width: 150,
+      width: 180,
       render: (_, record) => {
         const masterState = masterStateByFloorId.get(record.floor_id)
         const master = masterState?.master
@@ -426,7 +428,7 @@ export function DeviceControlPanel() {
       dataIndex: 'node_address',
       key: 'node_address',
       className: 'mcms-iot-mono',
-      width: 110,
+      width: 150,
       align: 'center',
       render: (addr: number) => (
         <MetadataBadge  label={<>Cụm {addr}</>} />
@@ -437,7 +439,7 @@ export function DeviceControlPanel() {
       dataIndex: 'misting_ssr_channel',
       key: 'misting_ssr_channel',
       className: 'mcms-iot-mono',
-      width: 110,
+      width: 140,
       align: 'center',
       // ⚠ Chỉ hiển thị **số kênh** cấu hình của tầng. Trạng thái ON/OFF
       //   thật của rơ-le đã được gỡ khỏi trang (không gọi
@@ -449,28 +451,9 @@ export function DeviceControlPanel() {
       ),
     },
     {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 145,
-      align: 'center',
-      render: (_, record) => (
-        <StatusBadge
-          {...floorOperationStatus(record.status, masterStateByFloorId.get(record.floor_id)?.isOnline ?? false,
-            statusByFloorId.get(record.floor_id)?.autoStatus)}
-          title="Trạng thái tưới tự động theo cấu hình tầng, kết nối bộ điều khiển và phiên AUTO hiện tại"
-          /*
-           * ⚠ `white-space: nowrap` ⇒ "Đang hoạt động" hiển thị trên **1 hàng**,
-           *   không gãy dòng ("Đang hoạt" / "động") làm hàng bị cao lệch.
-           */
-          style={{ whiteSpace: 'nowrap' }}
-        />
-      ),
-    },
-    {
       title: 'Chế độ / Điều kiện kích hoạt',
       key: 'triggerCondition',
-      width: 210,
+      width: 240,
       ellipsis: true,
       render: (_, record) => {
         const config = configByFloorId.get(record.floor_id)
@@ -503,8 +486,8 @@ export function DeviceControlPanel() {
     {
       title: 'Thời lượng phun',
       key: 'pulseDuration',
-      width: 110,
-      align: 'right',
+      width: 150,
+      align: 'center',
       render: (_, record) => {
         const config = configByFloorId.get(record.floor_id)
         const duration = formatDurationMs(config?.misting_pulse_ms)
@@ -531,10 +514,10 @@ export function DeviceControlPanel() {
       //   2. "Xem camera"    → modal live stream ImouPlayer của tầng đó.
       //
       // ⚠ Cả 2 nút đều **icon-only** (đồng bộ bảng Accounts / Orders) ⇒
-      //   cột này chỉ cần 70px thay vì 240px ⇒ bảng vừa khít 1 màn hình.
+      //   giữ độ rộng gọn cho hai nút và tiêu đề cột.
       title: 'Hành động',
       key: 'actions',
-      width: 70,
+      width: 120,
       align: 'center',
       render: (_, record) => {
         const resolution = floorCameraMap.byFloorId.get(record.floor_id)
@@ -698,7 +681,7 @@ export function DeviceControlPanel() {
               <section key={floor.floor_id} aria-label={floor.floor_name || `Tầng ${floor.floor_number}`}>
                 <Typography.Title level={4}>{floor.floor_name || `Tầng ${floor.floor_number}`}</Typography.Title>
           <DataTable<IotSensor>
-            rowKey={(row) => `${row.nodeId}-${row.sensorId}`}
+            rowKey={(row) => `${row.masterId}-${row.nodeId}-${row.sensorId}`}
             columns={sensorColumns}
             dataSource={sensors.filter(sensor => sensor.nodeId === floor.node_address)}
             loading={sensorsLoading}
@@ -710,7 +693,7 @@ export function DeviceControlPanel() {
               </section>
             ))}
             {sensors.some(sensor => !selectedFloors.some(floor => floor.node_address === sensor.nodeId)) && (
-              <DataTable<IotSensor> title="Cảm biến chưa gán tầng" rowKey={row => `${row.nodeId}-${row.sensorId}`}
+              <DataTable<IotSensor> title="Cảm biến chưa gán tầng" rowKey={row => `${row.masterId}-${row.nodeId}-${row.sensorId}`}
                 columns={sensorColumns} dataSource={sensors.filter(sensor => !selectedFloors.some(floor => floor.node_address === sensor.nodeId))} />
             )}
             {!selectedFloors.length && !sensors.length && <Empty description="Chưa có dữ liệu tầng" />}
