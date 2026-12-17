@@ -1,5 +1,6 @@
 import { Alert, App, Form, Select, Typography } from 'antd'
 import type { CultivationRoom } from '../../../types/cultivation'
+import { formatRoomLabel } from '../../../shared/i18n/terms'
 import type { CultivationFloorMapping } from '../../../types/iot'
 import type { Tray } from '../../../types/room.types'
 import type { FloorGridInput } from '../types/floor-grid.types'
@@ -52,11 +53,14 @@ export function ExpandFloorGridForm({ rooms, floors, trays, disabled, onSave }: 
           const size = dimensions(id)
           form.setFieldsValue({ total_rows: size.rows, total_columns: size.columns })
         }}
-        options={floors.map(floor => ({
-          value: floor.floor_id,
-          label: `${rooms.find(room => room.room_id === floor.room_id)?.room_name || `Phòng ${floor.room_id}`} · ${floor.floor_name || `Tầng ${floor.floor_number}`}`,
-          disabled: floor.status !== 'ACTIVE' && floor.status !== 'INACTIVE',
-        }))} />
+        options={floors.map(floor => {
+          const room = rooms.find(room => room.room_id === floor.room_id)
+          return {
+            value: floor.floor_id,
+            label: `${formatRoomLabel(room?.room_name, room?.room_code, floor.room_id)} · ${floor.floor_name || `Tầng ${floor.floor_number}`}`,
+            disabled: floor.status !== 'ACTIVE' && floor.status !== 'INACTIVE',
+          }
+        })} />
     </Form.Item>
     <Alert type="warning" showIcon style={{ marginBottom: 16 }}
       title="Cần tắt chế độ tưới/quạt tự động (AUTO) của tầng trước khi cập nhật kích thước lưới." />

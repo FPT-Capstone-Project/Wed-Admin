@@ -1,5 +1,6 @@
 import { Alert, Form, Input, InputNumber, Select, type FormInstance } from 'antd'
 import type { CultivationRoom } from '../../../types/cultivation'
+import { formatRoomLabel } from '../../../shared/i18n/terms'
 import type { CultivationFloorMapping } from '../../../types/iot'
 import type { FloorGridInput, FloorGridMaster } from '../types/floor-grid.types'
 import { mastersForRoom, newFloorDefaults, suggestMasterResources, usedMasterResources } from '../utils/floor-grid.utils'
@@ -29,7 +30,7 @@ export function CreateFloorForm({ form, rooms, masters, floors, disabled, onSave
     onFinish={values => void onSave({ ...values, floor_name: values.floor_name.trim(), status: 'ACTIVE' })}>
     <Form.Item name="room_id" label="Phòng nuôi" rules={[{ required: true, message: 'Vui lòng chọn phòng nuôi.' }]}>
       <Select placeholder="Chọn phòng nuôi" onChange={selectRoom} showSearch optionFilterProp="label"
-        options={rooms.map(room => ({ value: room.room_id, label: room.room_name || room.room_code || `Phòng ${room.room_id}` }))} />
+        options={rooms.map(room => ({ value: room.room_id, label: formatRoomLabel(room.room_name, room.room_code, room.room_id) }))} />
     </Form.Item>
     {roomId != null && availableMasters.length === 0 && <Alert type="warning" showIcon style={{ marginBottom: 16 }}
       title="Phòng này chưa có bộ điều khiển trung tâm (Master) được gán trong hệ thống IoT. Vui lòng gán Master cho phòng trước khi tạo tầng." />}
