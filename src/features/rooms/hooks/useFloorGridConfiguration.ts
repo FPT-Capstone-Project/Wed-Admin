@@ -7,6 +7,7 @@ import { extractApiError, getApiErrorMessage } from '../../../shared/api/error'
 import { cultivationRoomApi } from '../api/cultivation-room.api'
 import { floorGridApi } from '../api/floor-grid.api'
 import { cultivationKeys } from './useCultivation'
+import { ENVIRONMENT_HISTORY_KEY } from '../../dashboard/utils/environment-history-snapshot'
 import type { CreatedFloorGridRoom, CreateFloorGridRoomInput, FloorGridInput } from '../types/floor-grid.types'
 import { mastersForRoom, newFloorDefaults } from '../utils/floor-grid.utils'
 
@@ -38,6 +39,7 @@ export function useFloorGridConfiguration(onComplete: () => void) {
       client.invalidateQueries({ queryKey: cultivationKeys.all }),
       client.invalidateQueries({ queryKey: iotKeys.floors() }),
       client.invalidateQueries({ queryKey: iotKeys.masters() }),
+      client.invalidateQueries({ queryKey: ENVIRONMENT_HISTORY_KEY }),
       client.invalidateQueries({ queryKey: ['floor-grid-configuration'], refetchType: 'none' }),
     ])
   }

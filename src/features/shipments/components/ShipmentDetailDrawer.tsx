@@ -7,6 +7,7 @@ import { isExternalShipment, needsReconciliation, shipmentStatusLabel as label }
 import type { Shipment, ShipmentDetails } from '../shipment.types'
 import { deliveryResultLabel, receiptConfirmation } from '../shipment-confirmation'
 import { ShipmentConfirmationAction } from './ShipmentConfirmationAction'
+import { estimatedShippingFee } from '../shipment-fee'
 
 export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment; onClose: () => void }) {
   const query = useOrderShipments(shipment.order_id)
@@ -17,6 +18,7 @@ export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment
   const staff = useStaffNames([receipt.confirmedBy])
   const { message } = App.useApp()
   const busy = actions.details.isPending
+  const estimatedFee = estimatedShippingFee(current)
   return <Drawer open title="Chi tiết vận đơn" onClose={onClose} size={600}>
     {query.isLoading && <Spin />}
     {query.isError && <LoadErrorAlert error={query.error} resource="chi tiết vận đơn" onRetry={query.refetch} />}
@@ -29,7 +31,7 @@ export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment
       { key: 'address', label: 'Địa chỉ', children: current.address || '—' },
       { key: 'carrier', label: 'Đơn vị vận chuyển', children: current.carrier || 'Chưa cập nhật' },
       { key: 'code', label: 'Mã vận đơn', children: current.ghn_order_code || current.adminConfirmation?.ghnOrderCode || current.tracking_code || 'Chưa cập nhật' },
-      { key: 'fee', label: 'Phí vận chuyển', children: current.shipping_fee != null && Number.isFinite(Number(current.shipping_fee)) ? `${Number(current.shipping_fee).toLocaleString('vi-VN')} ₫` : 'Chưa cập nhật' },
+      { key: 'fee', label: 'Phí vận chuyển', children: estimatedFee != null ? `${estimatedFee.toLocaleString('vi-VN')} ₫` : 'Chưa cập nhật' },
       { key: 'status', label: 'Trạng thái nội bộ', children: label(current.status) },
       { key: 'ghn', label: 'Trạng thái GHN', children: label(current.ghn_raw_status) },
       { key: 'ghn-state', label: 'Tiến trình tạo vận đơn GHN', children: label(current.ghn_order_state) },
@@ -38,7 +40,6 @@ export function ShipmentDetailDrawer({ shipment, onClose }: { shipment: Shipment
       { key: 'confirmer', label: 'Người xác nhận', children: resolveStaffName(staff, receipt.confirmedBy) },
       { key: 'confirmed', label: 'Thời điểm xác nhận', children: date(receipt.confirmedAt) },
     ]} />
-    <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>Bằng chứng GHN được Backend kiểm tra theo mã vận đơn hiện tại khi xác nhận giao nhận. Thông tin chưa được cung cấp sẽ hiển thị trống.</Typography.Paragraph>
     <Timeline items={[
       { content: `Bàn giao vận chuyển: ${date(current.shipped_at)}` },
       { content: `GHN cập nhật: ${date(current.ghn_status_at)} — ${label(current.ghn_raw_status)}` },

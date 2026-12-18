@@ -103,7 +103,7 @@ test('absent thresholds become null rather than an all-null object', () => {
   })
 })
 
-test('chart floors drop floors without points and map thresholds to domain shape', () => {
+test('chart floors keep empty floors and map thresholds to domain shape', () => {
   const data = normalizeEnvironmentHistory({
     floors: [
       { floorId: 1, floorName: 'Tầng 1', thresholds: { temperature_min: 20, temperature_max: 28 },
@@ -112,11 +112,36 @@ test('chart floors drop floors without points and map thresholds to domain shape
     ],
   })
   const floors = toChartFloors(data)
-  assert.equal(floors.length, 1)
+  assert.equal(floors.length, 2)
   assert.equal(floors[0].floorName, 'Tầng 1')
   assert.deepEqual(floors[0].thresholds, {
     tempMin: 20, tempMax: 28, humidityMin: null, humidityMax: null,
   })
+})
+
+test('new third floor appears in room 1 even when cached history only contains two floors', () => {
+  const history = normalizeEnvironmentHistory({ floors: [
+    { floorId: 11, floorName: 'Tầng 1', roomId: 1, floorNumber: 1,
+      points: [{ timestamp: base, temperature: 29, humidity: 58 }] },
+    { floorId: 12, floorName: 'Tầng 2', roomId: 1, floorNumber: 2, points: [] },
+    { floorId: 21, floorName: 'Tầng 1', roomId: 2, floorNumber: 1, points: [] },
+  ] })
+  const currentFloors = [
+    { floor_id: 11, room_id: 1, floor_number: 1, floor_name: 'Tầng 1' },
+    { floor_id: 12, room_id: 1, floor_number: 2, floor_name: 'Tầng 2' },
+    { floor_id: 13, room_id: 1, floor_number: 3, floor_name: 'Tầng 3' },
+    { floor_id: 21, room_id: 2, floor_number: 1, floor_name: 'Tầng 1' },
+  ].map(floor => ({ ...floor, master_id: floor.room_id, node_address: floor.floor_number, status: 'ACTIVE' }))
+  const floors = toChartFloors(history, undefined, currentFloors)
+  const groups = groupEnvironmentFloorsByRoom(floors, [
+    { roomId: 1, roomName: 'Phòng 1' }, { roomId: 2, roomName: 'Phòng 2' },
+  ])
+  assert.deepEqual(groups[0].floors.map(floor => floor.floorId), [11, 12, 13])
+  assert.deepEqual(groups[1].floors.map(floor => floor.floorId), [21])
+  assert.equal(floors.find(floor => floor.floorId === 11).points[0].temperature, 29)
+  assert.deepEqual(floors.find(floor => floor.floorId === 13).points, [])
+  assert.equal(toChartFloors(undefined, undefined, currentFloors).length, 4)
+  assert.equal(toChartFloors(history, undefined, currentFloors.map(floor => ({ ...floor, status: 'INACTIVE' }))).length, 0)
 })
 
 test('latest environment uses the newest non-null reading, not the last bucket', () => {

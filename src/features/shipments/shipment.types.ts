@@ -23,6 +23,8 @@ export interface Shipment {
   recipient_name?: string | null
   recipient_phone?: string | null
   shipping_fee?: number | string | null
+  estimated_shipping_fee?: number | string | null
+  approved_estimated_fee?: number | string | null
   carrier?: string | null
   tracking_code?: string | null
   harvest_request_id?: number | null

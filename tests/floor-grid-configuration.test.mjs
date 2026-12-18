@@ -12,6 +12,7 @@ function harness() {
   const slots = []
   let index = 0
   const calls = []
+  const invalidations = []
   const room = { room_id: 15, room_code: 'master02', room_name: 'Phòng B', masterId: 'master02' }
   const master = { id: 2, masterId: 'master02', cultivationRoomId: 15 }
   let data = { rooms: [], masters: [], floors: [] }
@@ -34,7 +35,7 @@ function harness() {
         setQueryData: (key, value) => {
           if (key[0] === 'floor-grid-configuration') data = typeof value === 'function' ? value(data) : value
         },
-        invalidateQueries: async () => {},
+        invalidateQueries: async options => { invalidations.push(options) },
       }),
     },
     '../../devices/api/iot.api': {
@@ -66,6 +67,7 @@ function harness() {
       },
     } },
     './useCultivation': { cultivationKeys: { all: ['cultivation'] } },
+    '../../dashboard/utils/environment-history-snapshot': { ENVIRONMENT_HISTORY_KEY: ['dashboard', 'environment-history'] },
     '../utils/floor-grid.utils': { mastersForRoom, newFloorDefaults },
   }
   const exports = {}
@@ -75,7 +77,7 @@ function harness() {
   } })
   return {
     render: () => { index = 0; return exports.useFloorGridConfiguration(() => { completed++ }) },
-    calls, data: () => data, completed: () => completed,
+    calls, invalidations, data: () => data, completed: () => completed,
     failReload: value => { reloadFails = value }, failGenerate: value => { generateFails = value },
     failReset: value => { resetFails = value }, failUpdate: value => { updateFails = value },
   }
@@ -114,6 +116,7 @@ test('floor generation follows saving and retries only generation after partial 
   await h.render().save()
   assert.deepEqual(h.calls.filter(call => ['create-floor', 'generate'].includes(call[0])).map(call => call[0]), ['create-floor', 'generate', 'generate'])
   assert.equal(h.completed(), 1)
+  assert.ok(h.invalidations.some(options => options.queryKey.join('/') === 'dashboard/environment-history'))
 })
 
 test('grid expansion updates the selected floor before generating additional trays', async () => {

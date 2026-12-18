@@ -1,6 +1,7 @@
 import { climateThresholdsFromConfig } from '../../rooms/utils/farm-climate.utils.ts'
 import type { ClimateThresholds } from '../../rooms/utils/tray-climate.utils.ts'
 import type { TemperatureBounds } from './temperature-threshold.utils.ts'
+import type { CultivationFloorMapping } from '../../../types/iot'
 import type {
   EnvironmentHistoryData,
   EnvironmentHistoryFloor,
@@ -262,7 +263,7 @@ export interface EnvironmentChartFloor {
 /**
  * Chuẩn hoá payload của BE về shape dùng cho biểu đồ.
  *
- * - Bỏ các tầng không có điểm nào ⇒ không dựng card rỗng.
+ * - Ghép danh sách tầng hiện tại theo floor_id để tầng mới vẫn có card khi lịch sử chưa cập nhật.
  * - Chuyển `thresholds` (shape BE) → `ClimateThresholds` (shape domain) qua
  *   `climateThresholdsFromConfig` — hàm dùng chung với trang Quản lý thiết bị
  *   để hai nơi không lệch cách hiểu ngưỡng.
@@ -273,8 +274,29 @@ export interface EnvironmentChartFloor {
 export function toChartFloors(
   data: EnvironmentHistoryData | undefined,
   fallbackTemperatureBounds?: ReadonlyMap<number, TemperatureBounds>,
+  currentFloors: readonly CultivationFloorMapping[] = [],
 ): EnvironmentChartFloor[] {
-  return (data?.floors ?? [])
+  const floors = new Map((data?.floors ?? []).map(floor => [floor.floorId, floor]))
+  for (const floor of currentFloors) {
+    if (floor.status && floor.status !== 'ACTIVE') {
+      floors.delete(floor.floor_id)
+      continue
+    }
+    const history = floors.get(floor.floor_id)
+    floors.set(floor.floor_id, {
+      ...history,
+      floorId: floor.floor_id,
+      floorName: floor.floor_name?.trim() || history?.floorName || `Tầng ${floor.floor_number}`,
+      floorNumber: floor.floor_number,
+      roomId: floor.room_id,
+      masterDbId: floor.master_id,
+      masterId: history?.masterId ?? null,
+      nodeId: floor.node_address,
+      thresholds: history?.thresholds ?? null,
+      points: history?.points ?? [],
+    })
+  }
+  return [...floors.values()]
     .map(floor => {
       const thresholds = climateThresholdsFromConfig(floor.thresholds)
       const fallback = fallbackTemperatureBounds?.get(floor.floorId)
@@ -303,7 +325,6 @@ export function toChartFloors(
         points: floor.points,
       }
     })
-    .filter(floor => floor.points.length > 0)
 }
 
 /**

@@ -130,7 +130,6 @@ const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { flo
   )
 
   return <Card size="small" className="environment-chart-card" style={{ height: '100%' }} title={floor.floorName}>
-    {!hasData && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có dữ liệu cảm biến" />}
     {<ChartFrame empty={!hasData} label={`${floor.floorName}: nhiệt độ và độ ẩm trong 24 giờ, trung bình mỗi 15 phút; đường đứt là độ ẩm, khoảng trống là thiếu dữ liệu.`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 12, right: 4, bottom: 4, left: 0 }}>
@@ -149,7 +148,7 @@ const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { flo
               name="Nhiệt độ (°C)"
               stroke={chartSeries.temperature}
               type="monotone"
-              dot={false}
+              dot={{ r: 2 }}
               activeDot={{ r: 4 }}
               strokeWidth={2}
               connectNulls={false}
@@ -162,7 +161,7 @@ const FloorChart = memo(function FloorChart({ floor, from, to, bucketMs }: { flo
               stroke={chartSeries.humidity}
               strokeDasharray="4 4"
               type="monotone"
-              dot={false}
+              dot={{ r: 2 }}
               activeDot={{ r: 4 }}
               strokeWidth={2}
               connectNulls={false}

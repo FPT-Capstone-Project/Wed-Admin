@@ -144,8 +144,8 @@ export function DashboardPage() {
   const fallbackTemperatureBounds = useFloorTemperatureThresholds(floorIds)
 
   const chartFloors = useMemo(
-    () => toChartFloors(environmentData, fallbackTemperatureBounds),
-    [environmentData, fallbackTemperatureBounds],
+    () => toChartFloors(environmentData, fallbackTemperatureBounds, structureQuery.floors),
+    [environmentData, fallbackTemperatureBounds, structureQuery.floors],
   )
   const latestEnvironment = useLiveFloorSummary(chartFloors)
   const liveReadingAt = Math.max(...latestEnvironment.map(floor => floor.receivedAt ? Date.parse(floor.receivedAt) : 0).filter(Number.isFinite), 0)
@@ -321,9 +321,9 @@ export function DashboardPage() {
               }
             />
           )}
-          {environmentQuery.isPending && !environmentData ? (
+          {environmentQuery.isPending && !environmentData && !chartFloors.length ? (
             <Skeleton active paragraph={{ rows: 6 }} />
-          ) : environmentData ? (
+          ) : environmentData || chartFloors.length ? (
             <EnvironmentChart
               selectedRoom={selectedRoom}
               data={chartFloors}
