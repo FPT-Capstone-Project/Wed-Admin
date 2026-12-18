@@ -46,6 +46,13 @@ export function RoomListPage() {
   )
 
   const tiersError = isError
+  const selectedFloorName = useMemo(() => {
+    const tray = tiers.flatMap(tier => tier.trays).find(tray => tray.id === id)
+    if (!tray) return null
+    return floorLayouts.find(floor => floor.floor_id === tray.floorId && floor.room_id === tray.tierId)
+      ?.floor_name?.trim() || tray.floorName?.trim() || null
+  }, [tiers, floorLayouts, id])
+
   const tiersErrorMessage: string | null = isError
     ? getApiErrorMessage(error)
     : null
@@ -255,6 +262,7 @@ export function RoomListPage() {
             <Suspense fallback={null}>
               <TrayDetailDrawer
               trayId={id}
+              floorName={selectedFloorName}
               onClose={() => navigate('/rooms', { replace: true })}
               />
             </Suspense>

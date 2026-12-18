@@ -120,6 +120,7 @@ export function toUiTray(be: CultivationTray): Tray {
   return {
     id: String(be.tray_id),
     code: be.tray_code as Tray['code'],
+    name: be.tray_name ?? null,
     tierId: be.room_id as TierId,
     floorId: be.floor_id ?? null,
     floorNumber: be.floor_number ?? null,

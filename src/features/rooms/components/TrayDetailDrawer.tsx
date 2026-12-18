@@ -42,6 +42,7 @@ import { TrayStatusTag } from './TrayStatusTag'
 
 interface TrayDetailDrawerProps {
   trayId: string | null
+  floorName?: string | null
   onClose: () => void
   currentDate?: Date
 }
@@ -58,6 +59,7 @@ interface TrayDetailDrawerProps {
  */
 export function TrayDetailDrawer({
   trayId,
+  floorName,
   onClose,
   currentDate,
 }: TrayDetailDrawerProps) {
@@ -144,11 +146,10 @@ export function TrayDetailDrawer({
     [trayRental, effectiveCurrentDate],
   )
 
-  const drawerTitle = useMemo(() => {
-    if (apiTray) return `${apiTray.code} · Tầng ${apiTray.tierId}`
-    if (trayId) return `Khay ${trayId}`
-    return 'Thông tin vận hành'
-  }, [apiTray, trayId])
+  const trayDisplayName = apiTray?.name?.trim() || (trayId ? `Khay ${trayId}` : 'Thông tin khay')
+  const floorDisplayName = floorName?.trim() || apiTray?.floorName?.trim() || 'Chưa có thông tin tầng'
+  const drawerTitle = `${trayDisplayName} · ${floorDisplayName}`
+  const trayInfoSubtitle = `${floorDisplayName} · ${trayDisplayName}`
 
   const isOpen = Boolean(trayId && apiTray)
 
@@ -179,7 +180,7 @@ export function TrayDetailDrawer({
           <InfoCard
 
             title="Thông tin khay"
-            subtitle={`Tầng ${apiTray.tierId} · ${apiTray.code}`}
+            subtitle={trayInfoSubtitle}
           >
             <Flex align="center" gap={8}>
               <TrayStatusTag status={apiTray.status} />
@@ -217,7 +218,7 @@ export function TrayDetailDrawer({
           <InfoCard
 
             title="Thông tin khay"
-            subtitle={`Tầng ${apiTray.tierId} · ${apiTray.code}`}
+            subtitle={trayInfoSubtitle}
           >
             <Flex align="center" gap={8} wrap>
               <TrayStatusTag status={apiTray.status} />
@@ -386,7 +387,7 @@ export function TrayDetailDrawer({
         <InfoCard
 
           title="Thông tin khay"
-          subtitle={`Tầng ${apiTray.tierId} · ${apiTray.code}`}
+          subtitle={trayInfoSubtitle}
         >
           <Flex align="center" gap={8}>
             <TrayStatusTag status={apiTray.status} />

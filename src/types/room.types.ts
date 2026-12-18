@@ -93,6 +93,7 @@ export interface Tray {
   lastCleanedAt?: string | null
   id: string
   code: TrayCode
+  name?: string | null
   tierId: TierId
   /** ID tầng (floor) mà khay thuộc về — `null` nếu BE chưa gán. */
   floorId?: number | null
