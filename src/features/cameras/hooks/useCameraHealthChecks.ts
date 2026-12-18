@@ -9,12 +9,12 @@ export function cameraConnectionStatus(health?: CameraHealth): CameraStatus | un
   return health.online ? 'ONLINE' : 'OFFLINE'
 }
 
-export function useCameraHealthChecks(cameras: Camera[]) {
+export function useCameraHealthChecks(cameras: Camera[], enabled = true) {
   return useQueries({
     queries: cameras.map(camera => ({
       queryKey: [...cameraKeys.all, 'health', camera.id, camera.configuredStatus],
       queryFn: ({ signal }: { signal: AbortSignal }) => cameraApi.checkHealth(camera.id, {}, signal),
-      enabled: camera.id > 0,
+      enabled: enabled && camera.id > 0,
       staleTime: 30_000,
       retry: false,
       refetchOnWindowFocus: false,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AppstoreOutlined, CameraOutlined, SettingOutlined } from '@ant-design/icons'
 import './automatic-captures.css'
 import { Alert, App, Button, Descriptions, Drawer, Form, Image, Input, Select, Space, Spin, Switch, Typography } from 'antd'
@@ -80,6 +80,113 @@ export function AutomaticCaptures() {
   const logs = useCaptureLogs(filters)
   const test = useTestCapture()
   const { message } = App.useApp()
+  const [manualRefreshing, setManualRefreshing] = useState(false)
+  const pollingRequest = useRef(false)
+  const logsRefetch = useRef(logs.refetch)
+  const configsRef = useRef(configs.data)
+  const panelRef = useRef(panel)
+  useEffect(() => { panelRef.current = panel }, [panel])
+  useEffect(() => { logsRefetch.current = logs.refetch }, [logs.refetch])
+  useEffect(() => { configsRef.current = configs.data }, [configs.data])
+
+  const burst = useRef<{ targetMs: number; baselineIds: Set<number> } | null>(null)
+  const completedBurstTarget = useRef(0)
+  const nextTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const localParts = (date: Date, timezone: string) => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date)
+      return Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)])) as Record<string, number>
+    } catch { return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(), hour: date.getUTCHours(), minute: date.getUTCMinutes() } }
+  }
+
+  const zonedTime = (parts: { year: number; month: number; day: number; hour: number; minute: number }, timezone: string) => {
+    let candidate = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+    for (let i = 0; i < 2; i += 1) {
+      const actual = localParts(new Date(candidate), timezone)
+      candidate += Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - Date.UTC(actual.year, actual.month - 1, actual.day, actual.hour, actual.minute)
+    }
+    return candidate
+  }
+
+  const nextCaptureAt = (nowMs: number) => {
+    const now = new Date(nowMs)
+    let nearest: number | null = null
+    for (const config of configsRef.current ?? []) {
+      if (!config.is_enabled || config.status !== 'ACTIVE') continue
+      const timezone = config.timezone || 'Asia/Ho_Chi_Minh'
+      const current = localParts(now, timezone)
+      for (const value of config.capture_times ?? []) {
+        const match = /^(\d{1,2}):(\d{2})/.exec(value)
+        if (!match) continue
+        const today = zonedTime({ ...current, hour: Number(match[1]), minute: Number(match[2]) }, timezone)
+        const candidates = [today, today + 86_400_000]
+        for (const candidate of candidates) {
+          if (candidate <= nowMs - 180_000 || candidate <= completedBurstTarget.current) continue
+          if (nearest == null || candidate < nearest) nearest = candidate
+        }
+      }
+    }
+    return nearest
+  }
+
+  useEffect(() => {
+    let disposed = false
+    const refresh = () => {
+      if (disposed || document.visibilityState !== 'visible' || panelRef.current || pollingRequest.current) return
+      pollingRequest.current = true
+      void logsRefetch.current().finally(() => { pollingRequest.current = false })
+    }
+    const schedule = () => {
+      if (disposed) return
+      const now = Date.now()
+      const active = burst.current
+      if (active) {
+        const elapsed = now - active.targetMs
+        if (elapsed >= 180_000) burst.current = null
+        else {
+          if (elapsed >= 0) refresh()
+          nextTimer.current = setTimeout(schedule, elapsed < 60_000 ? 2_500 : 10_000)
+          return
+        }
+      }
+      const target = nextCaptureAt(now)
+      if (target == null) { nextTimer.current = setTimeout(schedule, 30_000); return }
+      if (target <= now) {
+        burst.current = { targetMs: target, baselineIds: new Set((logs.data?.data ?? []).map(row => row.log_id)) }
+        refresh()
+        nextTimer.current = setTimeout(schedule, 2_500)
+      } else {
+        const untilWake = target + 2_000 - now
+        nextTimer.current = setTimeout(schedule, untilWake > 0 && untilWake < 30_000 ? untilWake : Math.min(30_000, target - now))
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') { refresh(); schedule() }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    schedule()
+    return () => {
+      disposed = true
+      if (nextTimer.current) clearTimeout(nextTimer.current)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    const active = burst.current
+    if (!active) return
+    const found = (logs.data?.data ?? []).some(row => !active.baselineIds.has(row.log_id) && new Date(row.scheduled_at).getTime() >= active.targetMs - 2_000 && new Date(row.scheduled_at).getTime() <= active.targetMs + 180_000)
+    if (found) {
+      completedBurstTarget.current = active.targetMs
+      burst.current = null
+    }
+  }, [logs.data])
+
+  const reloadLogs = async () => {
+    setManualRefreshing(true)
+    try { await logs.refetch() } finally { setManualRefreshing(false) }
+  }
   return <Space className="automatic-captures" orientation="vertical" size={20} style={{ width: '100%', minWidth: 0 }}>
     <Typography.Title level={4}>Cấu hình chụp theo camera</Typography.Title>
     <Failure error={configs.error} />
@@ -103,7 +210,7 @@ export function AutomaticCaptures() {
     <Space wrap>
       <Select aria-label="Lọc camera" placeholder="Tất cả camera" allowClear style={{ width: 220 }} value={filters.cameraId} options={configs.data?.map(c => ({ value: c.camera_id, label: c.camera_name }))} onChange={cameraId => setFilters(f => ({ ...f, cameraId, page: 1 }))} />
       <Select aria-label="Lọc trạng thái" placeholder="Tất cả trạng thái" allowClear style={{ width: 220 }} value={filters.status} options={Object.entries(labels).map(([value, label]) => ({ value, label }))} onChange={status => setFilters(f => ({ ...f, status, page: 1 }))} />
-      <Button onClick={() => void logs.refetch()} loading={logs.isFetching}>Tải lại lịch sử</Button>
+      <Button onClick={() => void reloadLogs()} loading={manualRefreshing}>Tải lại lịch sử</Button>
     </Space>
     <Failure error={logs.error} />
     <DataTable className="automatic-capture-table" scrollX={805} tableLayout="fixed" size="small" rowKey="log_id" loading={logs.isPending} isFetching={logs.isFetching} dataSource={logs.data?.data ?? []}

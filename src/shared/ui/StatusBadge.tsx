@@ -100,7 +100,7 @@ export function StatusBadge({
         lineHeight: 'var(--mcms-badge-line-height)',
         minWidth: 0,
         maxWidth: '100%',
-        whiteSpace: 'normal',
+        whiteSpace: 'nowrap',
         ...style,
       }}
     >
@@ -119,7 +119,7 @@ export function StatusBadge({
       <span
         style={{
           minWidth: 0,
-          overflowWrap: 'anywhere',
+          overflowWrap: 'normal',
           ...(labelWrap ? { whiteSpace: labelWrap } : null),
         }}
       >
@@ -144,13 +144,13 @@ export function MetadataBadge({ label, title, className, style }: MetadataBadgeP
     <span
       className={['mcms-metadata-badge', className].filter(Boolean).join(' ')}
       tabIndex={title ? 0 : undefined}
-      style={style}
+      style={{ whiteSpace: 'nowrap', ...style }}
     >
 
       <span
         style={{
           minWidth: 0,
-          overflowWrap: 'anywhere',
+          overflowWrap: 'normal',
           ...(labelWrap ? { whiteSpace: labelWrap } : null),
         }}
       >

@@ -14,7 +14,7 @@ import {
 import { presentStatus, selectOptions } from '../../../shared/i18n/status/registry'
 import { calculateHarvestMetrics } from '../api/harvest-metrics'
 import { Suspense, useMemo, useState } from 'react'
-import { Descriptions, DatePicker, Flex, InputNumber, Select, Tooltip, Typography } from 'antd'
+import { Descriptions, DatePicker, Flex, Input, Select, Tooltip, Typography } from 'antd'
 import { PageHeader, StatCard, StatGrid, StatusBadge, ActionButton } from '../../../shared/ui'
 import { QueryFeedback } from '../../../shared/ui/QueryFeedback'
 import { auditDate, auditWeight } from '../../../shared/ui/audit-format'
@@ -35,6 +35,7 @@ const HARVEST_STATUS_FILTER_VALUES = ['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CA
 
 export function HarvestManagementPage() {
   const [filters, setFilters] = useState<HarvestQuery>({})
+  const [orderCode, setOrderCode] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
   const query = useHarvests(filters)
   const mushrooms = useMushroomTypes()
@@ -53,12 +54,17 @@ export function HarvestManagementPage() {
   const staffNames = useHarvestStaffNames(staffIds)
   const staffName = (id: number | null | undefined, inlineName?: string | null) =>
     inlineName?.trim() || resolveStaffName(staffNames, id)
+  const applyOrderFilter = (value: string) => {
+    const normalized = value.trim().toUpperCase().replace(/^ORD[-\s]*/, '')
+    const orderId = normalized && /^\d+$/.test(normalized) ? Number(normalized) : undefined
+    setFilters({ ...filters, orderId })
+  }
 
   return <div style={{ fontVariantNumeric: 'tabular-nums' }}><PageHeader title="Quản lý Thu hoạch" description="Đối soát sản lượng và bàn giao. Tỷ lệ thương phẩm tính từ khối lượng thương phẩm trên tổng khối lượng thu hoạch theo bộ lọc." />
     <Flex gap={12} wrap style={{ marginBottom: 16 }}>
       <Select aria-label="Trạng thái thu hoạch" allowClear placeholder="Trạng thái" style={{ width: 180 }} options={selectOptions(HARVEST_STATUS_DICTIONARY, HARVEST_STATUS_FILTER_VALUES)} onChange={status => setFilters({ ...filters, status })} />
       <Select aria-label="Loại nấm" allowClear placeholder="Loại nấm" style={{ width: 190 }} loading={mushrooms.isLoading} options={mushrooms.data?.map(m => ({ value: m.mushroom_type_id, label: m.name }))} onChange={mushroomTypeId => setFilters({ ...filters, mushroomTypeId })} />
-      <InputNumber aria-label="Mã đơn hàng" min={1} precision={0} placeholder="Mã đơn" onChange={value => setFilters({ ...filters, orderId: value == null ? undefined : Number(value) })} />
+      <Input aria-label="Mã đơn hàng" allowClear value={orderCode} placeholder="Mã đơn (ORD-55)" style={{ minWidth: 150, width: 170 }} onChange={e => setOrderCode(e.target.value)} onPressEnter={() => applyOrderFilter(orderCode)} onBlur={() => applyOrderFilter(orderCode)} />
       <DatePicker.RangePicker aria-label="Khoảng ngày thu hoạch" onChange={dates => setFilters({ ...filters, fromDate: dates?.[0]?.format('YYYY-MM-DD'), toDate: dates?.[1]?.format('YYYY-MM-DD') })} />
     </Flex>
     {mushrooms.isError && <QueryFeedback query={mushrooms} />}
@@ -85,18 +91,18 @@ export function HarvestManagementPage() {
       { title: 'Thương phẩm (kg)', dataIndex: 'usable_weight_kg', width: 120, align: 'right', render: auditWeight },
       {
         title: 'Thu hoạch / Bàn giao',
-        width: 140,
+        width: 205,
         render: (_, h) => (
-          <Flex vertical gap={4} style={{ minWidth: 0 }}>
+          <Flex vertical gap={4} align="start" style={{ minWidth: 0, overflow: 'visible' }}>
             <StatusBadge
               {...presentStatus(HARVEST_STATUS_DICTIONARY, h.status)}
               title="Trạng thái vụ thu hoạch"
-              style={{ whiteSpace: 'nowrap' }}
+              style={{ whiteSpace: 'nowrap', height: 'auto', maxHeight: 'none', lineHeight: 1.45, padding: '3px 10px', overflow: 'visible' }}
             />
             <StatusBadge
               {...presentStatus(HARVEST_REQUEST_STATUS_DICTIONARY, h.harvest_request_status, 'Chưa có yêu cầu')}
               title="Trạng thái bàn giao (yêu cầu thu hoạch)"
-              style={{ whiteSpace: 'nowrap' }}
+              style={{ whiteSpace: 'nowrap', height: 'auto', maxHeight: 'none', lineHeight: 1.45, padding: '3px 10px', overflow: 'visible' }}
             />
           </Flex>
         ),

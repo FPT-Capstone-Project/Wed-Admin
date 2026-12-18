@@ -15,6 +15,7 @@ import { LoadErrorAlert } from '../../../shared/ui/LoadErrorAlert'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { CultivationBatchCard } from '../components/CultivationBatchCard'
 import { useCultivationBatches } from '../hooks/useCultivationBatches'
+import { useFallbackInterval } from '../../../shared/realtime/use-fallback-interval'
 import {
 GROWTH_STAGE_META,
 type CultivationBatch,
@@ -56,7 +57,8 @@ export function CultivationManagementPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [galleryBatch, setGalleryBatch] = useState<CultivationBatch | null>(null)
 
-  const { data, isLoading, isError, error, refetch } = useCultivationBatches()
+  const fallbackInterval = useFallbackInterval(60_000)
+  const { data, isLoading, isError, error, refetch } = useCultivationBatches({ refetchInterval: galleryBatch ? false : fallbackInterval, refetchIntervalInBackground: false })
 
   const batches = useMemo(() => data?.batches ?? [], [data])
   const stats = data?.stats

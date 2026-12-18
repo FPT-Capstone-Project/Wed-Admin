@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchEnvironmentHistory } from '../api/environment-history.api'
 import { retryApiErrors } from '../../../shared/api/retry-policy'
 import { toChartFloors, toLatestEnvironment } from '../utils/environment-history.utils'
@@ -22,10 +22,11 @@ export function useEnvironmentHistory({ enabled = true, background = true } = {}
     enabled: enabled && background,
     initialData: () => readEnvironmentSnapshot()?.data,
     initialDataUpdatedAt: () => readEnvironmentSnapshot()?.savedAt,
+    placeholderData: keepPreviousData,
     staleTime: ENVIRONMENT_REFRESH_MS,
     gcTime: 30 * 60 * 1000,
     refetchInterval: enabled && background ? ENVIRONMENT_REFRESH_MS : false,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

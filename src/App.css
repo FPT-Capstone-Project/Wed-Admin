@@ -260,6 +260,7 @@ textarea {
 
 .ant-tag {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -5365,3 +5366,4 @@ textarea {
 .mcms-header {
   box-shadow: var(--mcms-shadow-xs);
 }
+

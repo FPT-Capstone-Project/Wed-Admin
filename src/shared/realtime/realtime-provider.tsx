@@ -10,6 +10,8 @@ import { createSessionRealtime, refreshNotifications } from './session-realtime'
 import { applyPresenceSnapshot, applyPresenceUpdate, resetRealtimeState, useRealtimeState } from './realtime-state'
 import type { PresenceSnapshot, PresenceUpdated } from './socket-events'
 import type { ConsultationUpdated, RoomSubscriptionAck } from './socket-events'
+import { cultivationKeys } from '../../features/cultivation/hooks/useCultivationBatches'
+import { alertKeys } from '../../features/alerts/hooks/useOperationalAlerts'
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
@@ -23,6 +25,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const iot = createIotRealtime(client)
     const sessions = createSessionRealtime(client)
     const notification = () => { void refreshNotifications(client) }
+    const notificationUpdated = () => { notification(); void client.invalidateQueries({ queryKey: ['notifications'] }); void client.invalidateQueries({ queryKey: alertKeys.all }) }
+    const cultivationUpdated = (event: Parameters<typeof sessions.updated>[0]) => { sessions.updated(event); void client.invalidateQueries({ queryKey: cultivationKeys.all }); void client.invalidateQueries({ queryKey: ['harvests'] }) }
     const snapshot = (event: PresenceSnapshot) => { if (useAuthStore.getState().user?.roleId === 1) applyPresenceSnapshot(event) }
     const presence = (event: PresenceUpdated) => { if (useAuthStore.getState().user?.roleId === 1) applyPresenceUpdate(event) }
     function disconnected() { resetRealtimeState() }
@@ -64,17 +68,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       else socket.connect()
     }
     function payment() {
-      void client.invalidateQueries({ predicate: query => ['orders', 'admin-orders', 'customer-orders', 'admin-cultivation-sessions', 'shipments'].includes(String(query.queryKey[0])) })
+      void client.invalidateQueries({ predicate: query => ['orders', 'admin-orders', 'customer-orders', 'admin-cultivation-sessions', 'shipments', 'harvests'].includes(String(query.queryKey[0])) })
     }
     socket.on('payment:status.updated', payment)
-    const consultationCreated = () => { void client.invalidateQueries({ queryKey: ['issues'] }) }
+    const consultationCreated = () => { void client.invalidateQueries({ queryKey: ['issues'] }); void client.invalidateQueries({ queryKey: alertKeys.all }) }
     socket.on('order:updated', payment)
     socket.on('consultation:created', consultationCreated)
     socket.on('iot:auto.updated', iot.auto)
     socket.on('connect', connect)
     socket.on('disconnect', disconnected)
-    socket.on('cultivation:session.updated', sessions.updated)
-    socket.on('notification:new', notification)
+    socket.on('cultivation:session.updated', cultivationUpdated)
+    socket.on('notification:new', notificationUpdated)
     socket.on('user:presence.snapshot', snapshot)
     socket.on('user:presence.updated', presence)
     socket.on('room:subscription:error', subscriptionResult)
@@ -93,8 +97,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       socket.off('consultation:created', consultationCreated)
       socket.off('iot:auto.updated', iot.auto)
       socket.off('disconnect', disconnected)
-      socket.off('cultivation:session.updated', sessions.updated)
-      socket.off('notification:new', notification)
+      socket.off('cultivation:session.updated', cultivationUpdated)
+      socket.off('notification:new', notificationUpdated)
       socket.off('user:presence.snapshot', snapshot)
       socket.off('user:presence.updated', presence)
       socket.off('connect', connect)

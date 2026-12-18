@@ -1,0 +1,22 @@
+.knowledge-base-table .ant-table-container {
+  overflow-x: hidden;
+}
+
+.knowledge-base-table .ant-table-cell {
+  padding: 10px 8px !important;
+  overflow: visible;
+  word-break: break-word;
+}
+
+.knowledge-base-table .mcms-status-badge {
+  height: auto;
+  max-height: none;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .knowledge-base-table .ant-table-container {
+    overflow-x: auto;
+  }
+}

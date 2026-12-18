@@ -1,25 +1,36 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Flex, Form, Input, Popconfirm, Select, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Flex, Form, Input, Popconfirm, Select, Space, Typography } from 'antd'
+import { EditOutlined } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DataTable, PageHeader, StatusBadge } from '../../shared/ui'
 import { QueryFeedback } from '../../shared/ui/QueryFeedback'
 import { useAuthStore } from '../auth/store/auth.store'
 import { resolveUserRole } from '../../routes/access-policy'
-import { knowledgeApi, type Knowledge, type KnowledgeFilters, type MatchInput } from './knowledge.api'
+import { knowledgeApi, type Knowledge, type KnowledgeFilters, type MatchInput, type KnowledgeInput } from './knowledge.api'
 import { KnowledgeForm } from './KnowledgeForm'
 import { OverviewError } from '../disease-management/components/IssueDetailDrawer'
 import { presentStatus } from '../../shared/i18n/status/registry'
 import { ISSUE_SEVERITY_DICTIONARY } from '../../shared/i18n/status/issue'
+import './knowledge-base.css'
 
 const approvalLabels = { PENDING_REVIEW: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' }
 export function KnowledgeBasePage() {
   const [filters, setFilters] = useState<KnowledgeFilters>({ page: 1, pageSize: 20 })
   const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [inlineEditing, setInlineEditing] = useState<number | null>(null)
+  const [inlineSolution, setInlineSolution] = useState('')
   const user = useAuthStore(s => s.user)
   const admin = resolveUserRole(user) === 'ADMIN'
   const client = useQueryClient()
   const query = useQuery({ queryKey: ['knowledge', filters], queryFn: ({ signal }) => knowledgeApi.list(filters, signal), placeholderData: keepPreviousData })
   const action = useMutation({ mutationFn: ({ id, operation }: { id: number; operation: 'approve' | 'inactive' }) => knowledgeApi.action(id, operation), onSuccess: () => client.invalidateQueries({ queryKey: ['knowledge'] }) })
+  const inlineSave = useMutation({
+    mutationFn: ({ item, solution }: { item: Knowledge; solution: string }) => {
+      const input: KnowledgeInput = { issueType: item.issue_type, problemTitle: item.problem_title, problemDescription: item.problem_description ?? undefined, keywords: item.keywords ?? [], diagnosis: item.diagnosis ?? undefined, solution: solution.trim(), severity: item.severity ?? undefined }
+      return knowledgeApi.save(input, item.knowledge_id)
+    },
+    onSuccess: () => { setInlineEditing(null); void client.invalidateQueries({ queryKey: ['knowledge'] }) },
+  })
   const match = useMutation({ mutationFn: (input: MatchInput) => knowledgeApi.match(input) })
   const filter = (patch: Partial<KnowledgeFilters>) => setFilters(f => ({ ...f, ...patch, page: 1 }))
   return <div><PageHeader title="Cẩm nang bệnh & xử lý" description="Quản lý cẩm nang bệnh và hướng dẫn xử lý từ chuyên gia." actions={<Button type="primary" onClick={() => setEditing('new')}>Thêm cẩm nang xử lý</Button>} />
@@ -31,16 +42,16 @@ export function KnowledgeBasePage() {
     </Flex>
     <QueryFeedback query={query} />
     {action.isError && <OverviewError error={action.error} retry={() => action.variables && action.mutate(action.variables)} />}
-    <DataTable<Knowledge> rowKey="knowledge_id" size="small" loading={query.isFetching} dataSource={query.data?.data} pagination={{ current: filters.page, pageSize: filters.pageSize, total: query.data?.pagination.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: (page, pageSize) => setFilters(f => ({ ...f, page, pageSize: Math.min(pageSize, 100) })) }} columns={[
-      { title: 'Mã', dataIndex: 'knowledge_id', width: 60 }, { title: 'Loại vấn đề', dataIndex: 'issue_type' }, { title: 'Tiêu đề', dataIndex: 'problem_title' },
-      { title: 'Từ khóa', dataIndex: 'keywords', render: (keywords?: string[]) => keywords?.map(k => <Tag key={k}>{k}</Tag>) },
-      { title: 'Mức độ', dataIndex: 'severity', render: value => <StatusBadge {...presentStatus(ISSUE_SEVERITY_DICTIONARY, value)} /> },
-      { title: 'Duyệt', dataIndex: 'approval_status', render: (value: Knowledge['approval_status']) => <StatusBadge label={approvalLabels[value] ?? 'Chưa ghi nhận'} tone={value === 'APPROVED' ? 'success' : 'warning'} /> },
-      { title: 'Sử dụng', dataIndex: 'is_active', render: value => <StatusBadge label={value ? 'Đang sử dụng' : 'Ngừng sử dụng'} tone={value ? 'success' : 'neutral'} /> },
-      { title: 'Hành động', render: (_, item) => <Flex wrap><Button type="link" onClick={() => setEditing(item.knowledge_id)}>Sửa</Button>{admin && <>
+    <DataTable<Knowledge> className="knowledge-base-table" rowKey="knowledge_id" size="small" scrollX={null} tableLayout="fixed" loading={query.isFetching} dataSource={query.data?.data} pagination={{ current: filters.page, pageSize: filters.pageSize, total: query.data?.pagination.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: (page, pageSize) => setFilters(f => ({ ...f, page, pageSize: Math.min(pageSize, 100) })) }} columns={[
+      { title: 'Mã', dataIndex: 'knowledge_id', width: 48 }, { title: 'Loại vấn đề', dataIndex: 'issue_type', width: 105 }, { title: 'Tiêu đề', dataIndex: 'problem_title', width: 135 },
+      { title: 'Giải pháp', dataIndex: 'solution', width: 250, render: (solution: string, item: Knowledge) => inlineEditing === item.knowledge_id ? <Space.Compact direction="vertical" style={{ width: '100%' }}><Input.TextArea autoFocus rows={3} value={inlineSolution} onChange={e => setInlineSolution(e.target.value)} /><Space><Button size="small" type="primary" loading={inlineSave.isPending} onClick={() => inlineSave.mutate({ item, solution: inlineSolution })}>Lưu</Button><Button size="small" onClick={() => setInlineEditing(null)}>Hủy</Button></Space></Space.Compact> : <Space align="start" size={4}><Typography.Paragraph ellipsis={{ rows: 3, tooltip: solution }} style={{ margin: 0, maxWidth: 220 }}>{solution}</Typography.Paragraph><Button type="text" size="small" icon={<EditOutlined />} aria-label="Sửa giải pháp" onClick={() => { setInlineEditing(item.knowledge_id); setInlineSolution(solution) }} /></Space> },
+      { title: 'Mức độ', dataIndex: 'severity', width: 94, render: value => <StatusBadge {...presentStatus(ISSUE_SEVERITY_DICTIONARY, value)} style={{ fontSize: 12, padding: '2px 8px', whiteSpace: 'nowrap' }} /> },
+      { title: 'Duyệt', dataIndex: 'approval_status', width: 88, render: (value: Knowledge['approval_status']) => <StatusBadge label={approvalLabels[value] ?? 'Chưa ghi nhận'} tone={value === 'APPROVED' ? 'success' : 'warning'} style={{ fontSize: 12, padding: '2px 8px', whiteSpace: 'nowrap' }} /> },
+      { title: 'Sử dụng', dataIndex: 'is_active', width: 106, render: value => <StatusBadge label={value ? 'Đang sử dụng' : 'Ngừng sử dụng'} tone={value ? 'success' : 'neutral'} style={{ fontSize: 12, padding: '2px 8px', whiteSpace: 'nowrap' }} /> },
+      { title: 'Hành động', width: 140, render: (_, item) => <Space size={0} wrap={false} style={{ whiteSpace: 'nowrap' }}><Button type="link" style={{ color: '#1677ff', paddingInline: 4, fontSize: 12.5 }} onClick={() => setEditing(item.knowledge_id)}>Sửa</Button>{admin && <>
         {item.approval_status !== 'APPROVED' && <Popconfirm title="Duyệt cẩm nang xử lý này?" okText="Duyệt" cancelText="Hủy" onConfirm={() => action.mutateAsync({ id: item.knowledge_id, operation: 'approve' })}><Button type="link" disabled={action.isPending}>Duyệt</Button></Popconfirm>}
-        {item.is_active && <Popconfirm title="Ngừng sử dụng cẩm nang xử lý này?" okText="Xác nhận" cancelText="Hủy" onConfirm={() => action.mutateAsync({ id: item.knowledge_id, operation: 'inactive' })}><Button type="link" disabled={action.isPending}>Ngừng sử dụng</Button></Popconfirm>}
-      </>}</Flex> },
+        {item.is_active && <Popconfirm title="Ngừng sử dụng cẩm nang xử lý này?" okText="Xác nhận" cancelText="Hủy" onConfirm={() => action.mutateAsync({ id: item.knowledge_id, operation: 'inactive' })}><Button type="link" danger disabled={action.isPending}>Ngừng sử dụng</Button></Popconfirm>}
+      </>}</Space> },
     ]} />
     <Card title="Kiểm tra khớp nhanh" style={{ marginTop: 16 }}>
       <Form<Pick<MatchInput, 'problemText'>> layout="vertical" onFinish={input => match.mutate({ problemText: input.problemText.trim() })}>

@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, type UseQueryOptions } from '@tanstack/react-query'
 import { fetchCultivationBatches, type BuiltBatches } from '../api/cultivation.api'
 
 /**
@@ -24,6 +24,7 @@ export function useCultivationBatches(
     queryKey: cultivationKeys.list(),
     queryFn: fetchCultivationBatches,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     ...options,
   })
 }
