@@ -53,3 +53,5 @@ swagger-ui-init.js
 .DS_Store
 Thumbs.db
 temp-swagger.json
+.cursorrules
+AGENTS.md
