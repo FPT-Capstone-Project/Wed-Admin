@@ -3,6 +3,7 @@ import { buildTrayLayout, type FloorLayout, type TrayGrid } from '../utils/tray-
 import { TrayCodeText } from '../../../shared/ui/TrayCodeText'
 import { trayFloorLabel } from '../../../shared/ui/tray-code.utils'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 import '../rooms-industrial.css'
 import { CloudOutlined, DeleteOutlined, EditOutlined, FireOutlined } from '@ant-design/icons'
 import { Flex, Tooltip, Typography } from 'antd'
@@ -103,7 +104,7 @@ function MushroomThumbnail({ src, name, empty = false }: { src?: string | null; 
   const [failed, setFailed] = useState<string | null>(null)
   const url = src?.trim()
   return !empty && url && failed !== url
-    ? <img className="mcms-tray-thumbnail" src={url} alt={name} loading="lazy" onError={() => setFailed(url)} />
+    ? <img className="mcms-tray-thumbnail" src={browserImageUrl(url)} alt={name} loading="lazy" onError={() => setFailed(url)} />
     : <span className="mcms-tray-thumbnail mcms-tray-thumbnail-placeholder" role="img" aria-label={name}>{empty
       ? <svg aria-hidden="true" width={22} height={22} viewBox="0 0 24 24"><path d="M3 13a9 9 0 0 1 18 0H3Zm6 0v7h6v-7" fill="none" stroke="currentColor" strokeWidth={1.5} /></svg>
       : Array.from(name.trim())[0] || '?'}</span>

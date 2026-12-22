@@ -7,9 +7,9 @@ export function browserImageUrl(src: string): string {
     const marker = '/image/upload/'
     const index = url.pathname.indexOf(marker)
     if (index < 0) return src
-    const insertAt = index + marker.length
-    // Signed delivery URLs cannot be changed without generating a new signature.
-    if (url.pathname.slice(insertAt).startsWith('s--')) return src
+    const deliveryPath = url.pathname.slice(index + marker.length)
+    // Do not alter signed delivery URLs or URLs already requesting JPEG.
+    if (deliveryPath.startsWith('s--') || /(^|\/)f_jpg(?:,|\/|$)/i.test(deliveryPath)) return src
     return src.replace(marker, `${marker}f_jpg/`)
   } catch {
     return src

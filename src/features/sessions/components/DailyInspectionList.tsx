@@ -9,6 +9,7 @@ import { TRAY_CONDITION_DICTIONARY } from '../../../shared/i18n/status/issue'
 import { presentStatus, statusLabel } from '../../../shared/i18n/status/registry'
 import type { DailyInspection } from '../types/session-inspection.types'
 import { formatSessionProgress } from '../utils/session-progress.utils'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 
 /**
@@ -111,7 +112,7 @@ export function DailyInspectionCard({ inspection }: DailyInspectionCardProps) {
             return (
               <Tooltip key={image.image_id ?? url} title={alt}>
                 <Image
-                  src={url}
+                  src={browserImageUrl(url)}
                   alt={alt}
                   width={72}
                   height={72}

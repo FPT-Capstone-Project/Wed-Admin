@@ -193,6 +193,25 @@ export async function fetchAllSessionEnvironmentRecords(
   })
   if (!first) return []
 
+  // Một số dữ liệu lịch sử cũ có timestamp không đồng nhất timezone ở BE.
+  // Khi truy vấn cửa sổ from/to trả rỗng, lấy lại toàn bộ session rồi lọc
+  // bằng epoch ở FE để không làm mất biểu đồ dù DB vẫn có bản ghi.
+  if (
+    first.records.length === 0 &&
+    (options.from != null || options.to != null)
+  ) {
+    const allRecords = await fetchAllSessionEnvironmentRecords(sessionId, {
+      pageSize,
+      maxPages,
+    })
+    const from = options.from ?? Number.NEGATIVE_INFINITY
+    const to = options.to ?? Number.POSITIVE_INFINITY
+    return allRecords.filter((record) => {
+      const timestamp = Date.parse(record.period_start ?? '')
+      return Number.isFinite(timestamp) && timestamp >= from && timestamp < to
+    })
+  }
+
   const collected: SessionEnvironmentRecord[] = [...first.records]
   const totalPages = Math.min(first.pagination.totalPages, maxPages)
   if (totalPages <= 1) return collected
@@ -263,31 +282,34 @@ export async function fetchNewestSessionEnvironmentRecords(
   }
 
   // Số bản ghi nằm ở trang cuối (trang cuối có thể **không đầy**).
-  const lastPageCount = total - (totalPages - 1) * pageSize
-  let neededPages = 1
-  let collected = lastPageCount
-  while (collected < limit && neededPages < totalPages) {
-    neededPages += 1
-    collected += pageSize
+  const records: SessionEnvironmentRecord[] = []
+  // Quét từ trang cuối về đầu. Bucket rỗng vẫn được lưu bởi backend, nên
+  // không thể lấy page cuối làm anchor nếu toàn bộ page đó không có metric.
+  for (let page = totalPages; page >= 1; page -= 1) {
+    const result = page === 1
+      ? first
+      : await fetchSessionEnvironmentHistory(sessionId, { page, pageSize })
+    records.push(...(result?.records ?? []))
+
+    const hasValidMetric = records.some(
+      (record) => record.temperature_avg != null || record.humidity_avg != null,
+    )
+    if (hasValidMetric && records.length >= limit) break
   }
 
-  const startPage = Math.max(1, totalPages - neededPages + 1)
-  const targetPages = Array.from(
-    { length: totalPages - startPage + 1 },
-    (_, index) => startPage + index,
+  const sorted = sortRecordsByPeriodDesc(records)
+  const limited = sorted.slice(0, limit)
+  const latestValid = sorted.find(
+    (record) => record.temperature_avg != null || record.humidity_avg != null,
   )
-
-  const results = await Promise.all(
-    targetPages.map((page) =>
-      fetchSessionEnvironmentHistory(sessionId, { page, pageSize }),
-    ),
-  )
-
-  const records: SessionEnvironmentRecord[] = []
-  for (const result of results) records.push(...(result?.records ?? []))
+  // Luôn giữ anchor hợp lệ trong payload dù các bucket NULL mới hơn đã lấp
+  // đầy giới hạn 200 dòng.
+  if (latestValid && !limited.includes(latestValid)) {
+    limited[limited.length - 1] = latestValid
+  }
 
   return {
-    records: sortRecordsByPeriodDesc(records).slice(0, limit),
+    records: limited,
     pagination: first.pagination,
   }
 }

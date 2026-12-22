@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Flex, Typography } from 'antd'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 export function InventoryMushroomThumbnail({ name, imageUrl, size = 40 }: {
   name: string; imageUrl?: string | null; size?: number
@@ -14,7 +15,7 @@ export function InventoryMushroomThumbnail({ name, imageUrl, size = 40 }: {
     overflow: 'hidden', color: 'var(--mcms-primary)', fontWeight: 600,
   }
   return src && failedUrl !== src
-    ? <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setFailedUrl(src)} style={{ ...style, objectFit: 'cover' }} />
+    ? <img src={browserImageUrl(src)} alt={name} loading="lazy" decoding="async" onError={() => setFailedUrl(src)} style={{ ...style, objectFit: 'cover' }} />
     : <span role="img" aria-label={name} style={style}>{Array.from(name.trim())[0]?.toLocaleUpperCase('vi-VN') || '?'}</span>
 }
 

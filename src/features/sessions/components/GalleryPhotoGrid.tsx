@@ -5,6 +5,7 @@ import { Flex, Image, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { tokens } from '../../../app/theme/tokens'
 import type { SessionGalleryPhoto } from '../types/session-gallery.types'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 interface GalleryPhotoGridProps {
   photos: readonly SessionGalleryPhoto[]
@@ -42,7 +43,7 @@ export function GalleryPhotoGrid({
 
         const content = (
           <Image
-            src={photo.url}
+            src={browserImageUrl(photo.url)}
             alt={title || 'Ảnh kiểm tra'}
             width={84}
             height={84}

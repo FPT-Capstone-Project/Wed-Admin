@@ -5,6 +5,7 @@ import type { SpawnInspection } from '../types/farm.types'
 import { SPAWN_CONDITION_DICTIONARY } from '../../../shared/i18n/status/session'
 import { presentStatus } from '../../../shared/i18n/status/registry'
 import { translateProgressNote } from '../../../shared/i18n/progress-notes'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 const DATE_FMT = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit',
@@ -90,7 +91,7 @@ export function SpawnInspectionCard({ inspection }: SpawnInspectionCardProps) {
             return (
               <Tooltip key={image.image_id ?? url} title={alt}>
                 <Image
-                  src={url}
+                  src={browserImageUrl(url)}
                   alt={alt}
                   width={72}
                   height={72}

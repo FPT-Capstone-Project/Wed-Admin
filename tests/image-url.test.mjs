@@ -16,5 +16,6 @@ test('ordinary images, other hosts, raw assets and signed URLs remain unchanged'
     'https://example.com/image/upload/photo.heic',
     'https://res.cloudinary.com/demo/raw/upload/photo.heic',
     'https://res.cloudinary.com/demo/image/upload/s--signature--/photo.heic',
+    'https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto/v123/photo.heic',
   ]) assert.equal(browserImageUrl(src), src)
 })

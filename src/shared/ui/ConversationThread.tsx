@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { formatDate } from '../utils/date'
 import { UserAvatar } from './UserAvatar'
 import './conversation-thread.css'
+import { browserImageUrl } from '../utils/image-url'
 
 export interface ConversationEntry {
   id: string
@@ -31,7 +32,7 @@ export function ConversationThread({ messages }: { messages: ConversationEntry[]
               <div className="mcms-message-bubble">
                 {message.content}
                 {!!message.images?.length && <Image.PreviewGroup><div className="mcms-message-images">
-                  {message.images.map((url, imageIndex) => <Image key={`${url}-${imageIndex}`} src={url} width={180} alt={`Ảnh trao đổi ${imageIndex + 1}`} />)}
+                  {message.images.map((url, imageIndex) => <Image key={`${url}-${imageIndex}`} src={browserImageUrl(url)} width={180} alt={`Ảnh trao đổi ${imageIndex + 1}`} />)}
                 </div></Image.PreviewGroup>}
               </div>
               <time className="mcms-message-time">{formatDate(message.createdAt)}</time>

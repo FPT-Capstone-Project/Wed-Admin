@@ -224,3 +224,36 @@ test('unknown growth stages are rejected instead of being forced into a known on
   })
   assert.equal(record.growth_stage, null)
 })
+
+test('newest history scans backwards past empty tail pages to find the latest valid bucket', async () => {
+  const valid = {
+    session_id: 35,
+    floor_id: 1,
+    period_start: '2026-12-12T07:20:00Z',
+    period_end: '2026-12-12T07:30:00Z',
+    temperature_avg: 24.75,
+    humidity_avg: 56.93,
+  }
+  const empty = (page) => ({
+    session_id: 35,
+    floor_id: 1,
+    period_start: `2026-12-${String(14 - Math.floor((16 - page) / 6)).padStart(2, '0')}T00:00:00Z`,
+    period_end: `2026-12-${String(14 - Math.floor((16 - page) / 6)).padStart(2, '0')}T00:10:00Z`,
+    temperature_avg: null,
+    humidity_avg: null,
+  })
+  const { api, apiClient } = loadEnvironmentApi(async (_url, config) => {
+    const page = Number(config.params.page)
+    return {
+      data: page === 13 ? [valid] : page >= 14 ? Array.from({ length: 100 }, () => empty(page)) : [],
+      pagination: { page, pageSize: 100, total: 1600, totalPages: 16 },
+    }
+  })
+
+  const result = await api.fetchNewestSessionEnvironmentRecords(35, { limit: 200 })
+  assert.equal(result.records.some((record) => record.temperature_avg === 24.75), true)
+  assert.deepEqual(
+    apiClient.calls.map((call) => call.params.page),
+    [1, 16, 15, 14, 13],
+  )
+})

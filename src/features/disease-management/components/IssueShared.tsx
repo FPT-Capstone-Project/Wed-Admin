@@ -6,10 +6,11 @@ import { SESSION_STATUS_DICTIONARY, SESSION_PROGRESS_STAGE_DICTIONARY, SPAWN_CON
 import type { Evidence, Issue } from '../api/issues.api'
 import { dateText, missing, show } from './issue-display'
 import { number } from '../api/issues.normalizers'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 export function EvidenceGallery({ media }: { media: Evidence[] }) {
   return <Image.PreviewGroup><Flex gap={12} wrap>{media.map((item, i) => <div key={`${item.media_id}-${i}`} style={{ maxWidth: '100%' }}>
     {item.media_stage && <StatusBadge {...presentStatus(MEDIA_STAGE_DICTIONARY, item.media_stage, missing)} />}
-    <div>{item.media_type === 'VIDEO' ? <video src={item.media_url} controls preload="none" style={{ width: 220, maxWidth: '100%' }} aria-label={item.caption ?? 'Video điều trị'} /> : <Image width={140} src={item.media_url} alt={item.caption ?? 'Ảnh bằng chứng'} />}</div>
+    <div>{item.media_type === 'VIDEO' ? <video src={item.media_url} controls preload="none" style={{ width: 220, maxWidth: '100%' }} aria-label={item.caption ?? 'Video điều trị'} /> : <Image width={140} src={browserImageUrl(item.media_url)} alt={item.caption ?? 'Ảnh bằng chứng'} />}</div>
     {item.caption && <Typography.Paragraph style={{ overflowWrap: 'anywhere' }}>{item.caption}</Typography.Paragraph>}
   </div>)}</Flex></Image.PreviewGroup>
 }

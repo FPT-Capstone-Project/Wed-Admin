@@ -6,6 +6,7 @@ import { DataTable, StatusBadge } from '../../../shared/ui'
 import { resolveApiErrorMessage } from '../../../shared/api/error-mapper'
 import { formatDate } from '../../../shared/utils/date'
 import { useCaptureConfigs, useCaptureConfig, useCaptureTrays, useCaptureLog, useCaptureLogs, useSaveCaptureConfig, useTestCapture, type CaptureConfigRequest, type CaptureLogQuery, type CaptureTestResult } from '../api/automatic-capture.api'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 const labels = { PROCESSING: 'Đang xử lý', SUCCESS: 'Thành công', PARTIAL_SUCCESS: 'Thành công một phần', FAILED: 'Thất bại' }
 const stateBadge = (status: keyof typeof labels) => <StatusBadge tone={status === 'SUCCESS' ? 'ok' : status === 'FAILED' ? 'danger' : 'warning'} label={labels[status] ?? 'Chưa xác định'} />
@@ -54,7 +55,7 @@ function LogViewer({ id, close, testResult }: { id: number; close: () => void; t
   return <Drawer rootClassName="automatic-capture-drawer" title="Chi tiết lần chụp" open onClose={close} size={650}>
     <Failure error={query.error} />
     {query.isPending ? <Spin /> : log && <Space orientation="vertical" style={{ width: '100%' }}>
-      {log.image_url && <Image src={log.image_url} alt="Ảnh chụp tự động của camera" width="100%" />}
+      {log.image_url && <Image src={browserImageUrl(log.image_url)} alt="Ảnh chụp tự động của camera" width="100%" />}
       <Descriptions className="automatic-capture-summary" column={2} layout="vertical" size="small" colon={false} items={[
         { key: 'camera', label: 'Camera', children: log.camera_name },
         { key: 'status', label: 'Kết quả', children: stateBadge(log.status) },

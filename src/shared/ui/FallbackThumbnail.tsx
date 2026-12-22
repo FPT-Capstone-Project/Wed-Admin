@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { PictureOutlined } from '@ant-design/icons'
+import { browserImageUrl } from '../utils/image-url'
 
 export interface FallbackThumbnailProps {
   /** URL ảnh. Rỗng / hỏng → hiện khung đại diện. */
@@ -31,10 +32,11 @@ export function FallbackThumbnail({
   style,
 }: FallbackThumbnailProps) {
   const trimmed = src?.trim() ?? ''
+  const imageSrc = browserImageUrl(trimmed)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
-  const isBroken = Boolean(trimmed && failedUrl === trimmed)
-  const shouldRenderImage = trimmed.length > 0 && !isBroken
+  const isBroken = Boolean(imageSrc && failedUrl === imageSrc)
+  const shouldRenderImage = imageSrc.length > 0 && !isBroken
 
   const containerStyle: CSSProperties = {
     width: size,
@@ -83,11 +85,11 @@ export function FallbackThumbnail({
       style={containerStyle}
     >
       <img
-        src={trimmed}
+        src={imageSrc}
         alt=""
         loading="lazy"
         decoding="async"
-        onError={() => setFailedUrl(trimmed)}
+        onError={() => setFailedUrl(imageSrc)}
         style={{
           width: '100%',
           height: '100%',

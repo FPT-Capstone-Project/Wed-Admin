@@ -45,6 +45,29 @@ import type {
 const NEWEST_RECORDS_LIMIT = 200
 
 /**
+ * Giữ dữ liệu của đúng session khi metadata tầng cũ bị lệch.
+ *
+ * Endpoint environment-history đã giới hạn theo session_id. Vì vậy
+ * floor filter chỉ là bộ lọc bổ sung; nếu nó loại hết bản ghi thì
+ * không được biến một session có dữ liệu thành trống.
+ */
+function filterSessionRecordsWithFallback(
+  records: readonly SessionEnvironmentRecord[],
+  scope: SessionFloorScopeOptions | undefined,
+): SessionEnvironmentRecord[] {
+  const scoped = filterRecordsBySessionFloorScope(
+    records,
+    {
+      floorIds: scope?.floorIds ?? new Set<number>(),
+      floorNumbers: scope?.floorNumbers ?? new Set<number>(),
+    },
+    scope?.floorNumberByFloorId ?? new Map<number, number>(),
+  )
+
+  return scoped.length > 0 || records.length === 0 ? scoped : [...records]
+}
+
+/**
  * **Phạm vi tầng** dùng để lọc bản ghi cảm biến của 1 phiên.
  *
  * ⚠ `floorIds` = khoá kỹ thuật trong DB; `floorNumbers` = số tầng thực tế.
@@ -214,11 +237,7 @@ export function useNewestSessionEnvironmentRecords(
     staleTime: 30_000,
     ...options,
     select: (records) => sortEnvironmentRecordsByTimeDesc(
-      filterRecordsBySessionFloorScope(
-        records,
-        { floorIds: scope?.floorIds ?? new Set<number>(), floorNumbers: scope?.floorNumbers ?? new Set<number>() },
-        scope?.floorNumberByFloorId ?? new Map<number, number>(),
-      ),
+      filterSessionRecordsWithFallback(records, scope),
     ),
     enabled: Boolean(sessionId && sessionId > 0) && (options?.enabled ?? true),
   })
@@ -262,11 +281,7 @@ export function useSessionEnvironmentChart(
     },
     // Metadata changes reselect cached records without another HTTP request.
     select: (records) => environmentRecordsToClimatePoints(
-      filterRecordsBySessionFloorScope(
-        records,
-        { floorIds: scope?.floorIds ?? new Set<number>(), floorNumbers: scope?.floorNumbers ?? new Set<number>() },
-        scope?.floorNumberByFloorId ?? new Map<number, number>(),
-      ),
+      filterSessionRecordsWithFallback(records, scope),
       floorLabels,
     ),
     placeholderData: keepPreviousData,

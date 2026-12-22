@@ -300,7 +300,14 @@ export function SessionIoTHistoryTab({
   )
 
   /** Bản ghi mới nhất **của đúng tầng của phiên** — dùng cho hộp chỉ số. */
-  const latestRecord = newestRecords?.[0] ?? null
+  // Bỏ qua bucket mới nhất nhưng không có sensor hợp lệ.
+  // Job backend vẫn có thể ghi bucket NULL khi không nhận được reading;
+  // dùng bucket đó làm mốc neo sẽ làm cửa sổ 24 giờ trống dù các bucket
+  // ngay trước vẫn có dữ liệu.
+  const latestRecord =
+    newestRecords?.find(
+      (record) => record.temperature_avg != null || record.humidity_avg != null,
+    ) ?? newestRecords?.[0] ?? null
 
   /**
    * ⚠ **Mốc neo của biểu đồ** — phiên đã kết thúc thì lùi về cuối phiên.
