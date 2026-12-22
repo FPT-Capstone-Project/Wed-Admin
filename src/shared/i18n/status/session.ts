@@ -1,7 +1,7 @@
 /** Shared presentation of lifecycle and biological stages; API codes remain unchanged. */
 import type { StatusDictionary, StatusPresentation } from './types'
 
-export type SessionStatusKey = 'PENDING' | 'RECEIVED' | 'INCUBATING' | 'SPAWN_RESTING' | 'MYCELIAL_DEVELOPMENT' | 'READY_FOR_CULTIVATION' | 'CULTIVATING' | 'HARVEST_READY' | 'HARVESTING' | 'COMPLETED' | 'CANCELLED'
+export type SessionStatusKey = 'PENDING' | 'RECEIVED' | 'INCUBATING' | 'SPAWN_RESTING' | 'MYCELIAL_DEVELOPMENT' | 'THERMAL_SHOCK' | 'READY_FOR_CULTIVATION' | 'CULTIVATING' | 'HARVEST_READY' | 'HARVESTING' | 'COMPLETED' | 'CANCELLED'
 export type SessionStatusGroupKey = 'CULTIVATING' | 'PENDING' | 'FINISHED'
 export type SessionGrowthStageKey = 'PREPARATION' | 'FRUITING_INITIATION' | 'PINNING' | 'YOUNG_FRUITING' | 'MATURATION'
 export type MushroomGrowthPhaseKey = SessionStatusKey | SessionGrowthStageKey | 'SPAWNING' | 'RUNNING' | 'FRUITING' | 'RECEIVED' | 'INCUBATING'
@@ -11,6 +11,7 @@ export const SESSION_WORKFLOW_LABELS = {
   PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận',
   SPAWN_RESTING: 'Ủ tơ', RESTING: 'Ủ tơ',
   MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ',
+  THERMAL_SHOCK: 'Sốc nhiệt',
   INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay',
   CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch',
   HARVESTING: 'Đang thu hoạch', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy',
@@ -25,6 +26,7 @@ export const MUSHROOM_GROWTH_PHASE_DICTIONARY: Record<MushroomGrowthPhaseKey, St
   PENDING: { tone: 'warning', label: SESSION_WORKFLOW_LABELS.PENDING },
   SPAWN_RESTING: { tone: 'info', label: SESSION_WORKFLOW_LABELS.SPAWN_RESTING },
   MYCELIAL_DEVELOPMENT: { tone: 'info', label: SESSION_WORKFLOW_LABELS.MYCELIAL_DEVELOPMENT },
+  THERMAL_SHOCK: { tone: 'info', label: SESSION_WORKFLOW_LABELS.THERMAL_SHOCK },
   READY_FOR_CULTIVATION: { tone: 'info', label: SESSION_WORKFLOW_LABELS.READY_FOR_CULTIVATION },
   CULTIVATING: { tone: 'ok', label: SESSION_WORKFLOW_LABELS.CULTIVATING },
   HARVEST_READY: { tone: 'warning', label: SESSION_WORKFLOW_LABELS.HARVEST_READY },
@@ -57,7 +59,7 @@ export function resolveGrowthPhase(stage: string | null | undefined, status: str
   if (key === 'COMPLETED' || key === 'CANCELLED') return key
   if (key === 'HARVESTING') return 'HARVESTING'
   if (key === 'HARVEST_READY' || harvestReady) return 'HARVEST_READY'
-  if (['PENDING', 'RECEIVED', 'INCUBATING', 'SPAWN_RESTING', 'MYCELIAL_DEVELOPMENT', 'READY_FOR_CULTIVATION'].includes(key)) return key as SessionStatusKey
+  if (['PENDING', 'RECEIVED', 'INCUBATING', 'SPAWN_RESTING', 'MYCELIAL_DEVELOPMENT', 'THERMAL_SHOCK', 'READY_FOR_CULTIVATION'].includes(key)) return key as SessionStatusKey
   return resolveGrowthPhaseFromStage(stage) ?? resolveGrowthPhaseFromStatus(status)
 }
 

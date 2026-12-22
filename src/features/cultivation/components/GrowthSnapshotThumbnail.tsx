@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { PictureOutlined } from '@ant-design/icons'
 import { tokens } from '../../../app/theme/tokens'
+import { browserImageUrl } from '../../../shared/utils/image-url'
 
 interface GrowthSnapshotThumbnailProps {
   /** URL ảnh thực tế trên Cloudinary hoặc rỗng (khi chưa tới ngày chụp) */
@@ -33,7 +34,8 @@ export function GrowthSnapshotThumbnail({
   loading = 'lazy',
   decoding = 'async',
 }: GrowthSnapshotThumbnailProps) {
-  const [hasError, setHasError] = useState(false)
+  const imageSrc = browserImageUrl(src)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
   // Ảnh rỗng (chưa tới ngày) → render placeholder, không cần <img>
   if (!src) {
@@ -47,7 +49,7 @@ export function GrowthSnapshotThumbnail({
   }
 
   // Ảnh đã lỗi (Cloudinary 404 hoặc network error) → placeholder xám
-  if (hasError) {
+  if (failedSrc === imageSrc) {
     return (
       <div
         className={['growth-snapshot-placeholder', 'is-error', className]
@@ -65,12 +67,13 @@ export function GrowthSnapshotThumbnail({
 
   return (
     <img
-      src={src}
+      key={imageSrc}
+      src={imageSrc}
       alt={alt}
       className={['mcms-growth-snapshot', className].filter(Boolean).join(' ')}
       loading={loading}
       decoding={decoding}
-      onError={() => setHasError(true)}
+      onError={() => setFailedSrc(imageSrc)}
     />
   )
 }

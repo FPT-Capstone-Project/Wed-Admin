@@ -13,7 +13,7 @@ test('four growth stages retain distinct exact labels in all shared dictionaries
   }
 })
 test('spawn and session lifecycle labels match the supplied workflow vocabulary', () => {
-  const expected = { PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận', SPAWN_RESTING: 'Ủ tơ', RESTING: 'Ủ tơ', MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ', INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay', CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch', HARVESTING: 'Đang thu hoạch', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' }
+  const expected = { PENDING: 'Chưa ủ tơ', RECEIVED: 'Phôi đã được tiếp nhận', SPAWN_RESTING: 'Ủ tơ', RESTING: 'Ủ tơ', MYCELIAL_DEVELOPMENT: 'Phát triển tơ', DEVELOPING: 'Phát triển tơ', THERMAL_SHOCK: 'Sốc nhiệt', INCUBATING: 'Ủ tơ', READY_FOR_CULTIVATION: 'Chờ gán khay', CULTIVATING: 'Đang trồng', HARVEST_READY: 'Sẵn sàng thu hoạch', HARVESTING: 'Đang thu hoạch', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' }
   assert.deepEqual(SESSION_WORKFLOW_LABELS, expected)
   for (const [key, label] of Object.entries(expected)) {
     assert.equal(SESSION_STATUS_DICTIONARY[key].label, label)
@@ -30,7 +30,7 @@ test('maturation never implies harvest readiness; explicit lifecycle/flag takes 
   assert.equal(resolveGrowthPhase('RUNNING', 'READY_FOR_CULTIVATION'), 'READY_FOR_CULTIVATION')
 })
 test('system progress notes translate lifecycle aliases and all backend default messages', () => {
-  for (const stage of ['SPAWN_RESTING', 'MYCELIAL_DEVELOPMENT', 'READY_FOR_CULTIVATION', 'RESTING', 'DEVELOPING']) assert.equal(translateProgressNote(`Spawn stage changed to ${stage}`), `Chuyển trạng thái phôi sang ${SESSION_WORKFLOW_LABELS[stage]}`)
+  for (const stage of ['SPAWN_RESTING', 'MYCELIAL_DEVELOPMENT', 'THERMAL_SHOCK', 'READY_FOR_CULTIVATION', 'RESTING', 'DEVELOPING']) assert.equal(translateProgressNote(`Spawn stage changed to ${stage}`), `Chuyển trạng thái phôi sang ${SESSION_WORKFLOW_LABELS[stage]}`)
   const messages = [
     ['Cultivation started after tray assignment', 'Bắt đầu trồng sau khi gán khay'],
     ['Spawn allocated after payment; awaiting farm acceptance', 'Đã cấp phôi sau thanh toán, chờ nông trại tiếp nhận'],
