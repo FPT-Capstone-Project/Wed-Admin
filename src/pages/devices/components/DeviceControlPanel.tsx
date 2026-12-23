@@ -182,12 +182,18 @@ export function DeviceControlPanel() {
     useMasterSensors(selectedMaster?.masterId ?? null, {
       refetchInterval: isRealtimeTab ? undefined : false,
     })
-  // Sort a copy so polling/realtime cache order and invalid readings cannot move rows.
+  // The sensor DTO has no floorId: resolve it through the selected master's node mapping.
+  // Keep only sensors assigned to a loaded floor, regardless of reading validity.
+  const assignedNodeIds = useMemo(
+    () => new Set(selectedFloors.map(floor => floor.node_address)),
+    [selectedFloors],
+  )
+  // Filter before sorting/grouping; never mutate the polling/realtime cache.
   const sensors = useMemo(
-    () => [...(sensorsResponse?.sensors ?? [])].sort(
-      (a, b) => a.nodeId - b.nodeId || a.sensorId - b.sensorId,
-    ),
-    [sensorsResponse?.sensors],
+    () => (sensorsResponse?.sensors ?? [])
+      .filter(sensor => assignedNodeIds.has(sensor.nodeId))
+      .sort((a, b) => a.nodeId - b.nodeId || a.sensorId - b.sensorId),
+    [sensorsResponse?.sensors, assignedNodeIds],
   )
 
   // ── Detail drawers (chỉ xem) ─────────────────────────────────────────
@@ -692,11 +698,9 @@ export function DeviceControlPanel() {
           />
               </section>
             ))}
-            {sensors.some(sensor => !selectedFloors.some(floor => floor.node_address === sensor.nodeId)) && (
-              <DataTable<IotSensor> title="Cảm biến chưa gán tầng" rowKey={row => `${row.masterId}-${row.nodeId}-${row.sensorId}`}
-                columns={sensorColumns} dataSource={sensors.filter(sensor => !selectedFloors.some(floor => floor.node_address === sensor.nodeId))} />
-            )}
-            {!selectedFloors.length && !sensors.length && <Empty description="Chưa có dữ liệu tầng" />}
+            {!selectedFloors.length && <Empty description={floorsLoading || sensorsLoading
+              ? 'Đang tải dữ liệu cảm biến...'
+              : 'Chưa có cảm biến được gán vào tầng hợp lệ.'} />}
           </Flex>
         ) : (
           /*
