@@ -9,6 +9,7 @@ import type {
   SessionEnvironmentLatestResult,
   SessionEnvironmentPagination,
   SessionEnvironmentRecord,
+  SessionEnvironmentReport,
   SessionDailyAveragesData,
 } from '../types/session-environment-history.types'
 
@@ -40,6 +41,52 @@ import type {
 
 /** Base endpoint nhóm Environment History. */
 export const ENVIRONMENT_HISTORY_URL = '/api/environment-history'
+
+/** GET `/api/environment-history/sessions/{sessionId}/report` (one full-session request). */
+export async function fetchSessionEnvironmentReport(
+  sessionId: number,
+): Promise<SessionEnvironmentReport | null> {
+  try {
+    const response = await apiClient.get<unknown>(
+      `${ENVIRONMENT_HISTORY_URL}/sessions/${sessionId}/report`,
+    )
+    const body = ensureObject<Record<string, unknown>>(response.data)
+    const report = body?.data && typeof body.data === 'object'
+      ? body.data as Record<string, unknown>
+      : body
+    if (!report) return null
+    const points = Array.isArray(report.points) ? report.points : []
+    const asNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null
+    const asString = (value: unknown) => typeof value === 'string' ? value : null
+    const thresholds = (report.thresholds && typeof report.thresholds === 'object' ? report.thresholds : {}) as Record<string, unknown>
+    const summary = (report.summary && typeof report.summary === 'object' ? report.summary : {}) as Record<string, unknown>
+    return {
+      sessionId: Number(report.sessionId ?? sessionId),
+      startAt: asString(report.startAt),
+      endAt: asString(report.endAt),
+      thresholds: {
+        temperatureMin: asNumber(thresholds.temperatureMin), temperatureMax: asNumber(thresholds.temperatureMax),
+        humidityMin: asNumber(thresholds.humidityMin), humidityMax: asNumber(thresholds.humidityMax),
+      },
+      summary: {
+        averageTemperature: asNumber(summary.averageTemperature), averageHumidity: asNumber(summary.averageHumidity),
+        temperatureExceedanceCount: asNumber(summary.temperatureExceedanceCount), humidityExceedanceCount: asNumber(summary.humidityExceedanceCount),
+        exceededBucketCount: asNumber(summary.exceededBucketCount), bucketCount: asNumber(summary.bucketCount) ?? points.length,
+      },
+      points: points.map((value) => {
+        const point = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+        return {
+          period_start: asString(point.period_start), period_end: asString(point.period_end),
+          growth_stage: typeof point.growth_stage === 'string' ? point.growth_stage as SessionEnvironmentRecord['growth_stage'] : null,
+          temperature_avg: asNumber(point.temperature_avg), humidity_avg: asNumber(point.humidity_avg),
+        }
+      }),
+    }
+  } catch (error) {
+    if (isNotFoundError(error)) return null
+    throw error
+  }
+}
 
 /** The Azure schema declares this path, but leaves its 200 body unspecified. */
 export async function fetchSessionDailyAverages(sessionId: number, signal?: AbortSignal): Promise<SessionDailyAveragesData> {

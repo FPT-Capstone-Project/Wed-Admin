@@ -120,6 +120,27 @@ export interface SessionEnvironmentPagination {
  */
 export type SessionEnvironmentLatestResult = SessionEnvironmentRecord | null
 
+export interface SessionEnvironmentReport {
+  sessionId: number
+  startAt: string | null
+  endAt: string | null
+  thresholds: {
+    temperatureMin: number | null
+    temperatureMax: number | null
+    humidityMin: number | null
+    humidityMax: number | null
+  }
+  summary: {
+    averageTemperature: number | null
+    averageHumidity: number | null
+    temperatureExceedanceCount: number | null
+    humidityExceedanceCount: number | null
+    exceededBucketCount: number | null
+    bucketCount: number
+  }
+  points: Array<Omit<SessionEnvironmentRecord, 'session_id' | 'floor_id'>>
+}
+
 /** Daily buckets are Vietnam midnight serialized as UTC ISO timestamps. */
 export interface SessionDailyAveragePoint {
   date: string

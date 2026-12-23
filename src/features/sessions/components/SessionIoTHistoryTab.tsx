@@ -20,14 +20,8 @@ import { DataTable } from '../../../shared/ui/DataTable'
 import { formatMeasurement } from '../../../shared/utils/measurement-format'
 import { SESSION_GROWTH_STAGE_DICTIONARY } from '../../../shared/i18n/status/session'
 import { statusLabel } from '../../../shared/i18n/status/registry'
-import {
-  useNewestSessionEnvironmentRecords,
-  useSessionEnvironmentChart,
-  useSessionDailyAverages,
-} from '../hooks/useSessionEnvironmentHistory'
-import {
-  useSessionClimateThresholds,
-} from '../hooks/useSessionClimateThresholds'
+import { useSessionEnvironmentReport } from '../hooks/useSessionEnvironmentHistory'
+import { filterReportRecords, reportRecords, reportClimatePoints, reportDailyAverages, REPORT_FLOOR_LABEL } from '../utils/session-report.utils'
 import {
   useSessionDeviceCycles,
   useSessionFloorMappings,
@@ -36,8 +30,6 @@ import type { SessionEnvironmentRecord } from '../types/session-environment-hist
 import type { CultivationSessionStatus } from '../types/session.types'
 import {
   buildFloorLabelMap,
-  buildFloorNumberMap,
-  buildSessionFloorScope,
   collectMappedFloorIds,
   filterSessionFloorMappings,
   type SessionFloorKey,
@@ -61,7 +53,7 @@ type IoTHistoryView = 'sensors' | 'commands'
  *   bản ghi ⇒ không còn rủi ro "hàng trăm nghìn" như khi đọc dữ liệu thô.
  *   Ta vẫn giới hạn ở **200 bản ghi mới nhất** cho bảng để dễ đọc.
  */
-const MAX_SENSOR_TABLE_RECORDS = 200
+
 
 const VIEW_OPTIONS: Array<{ value: IoTHistoryView; label: string }> = [
   { value: 'sensors', label: 'Cảm biến' },
@@ -184,7 +176,7 @@ export function SessionIoTHistoryTab({
     sessionStatus === 'COMPLETED' || sessionStatus === 'CANCELLED'
   const timeRange = rangeSelection?.sessionId === sessionId ? rangeSelection.range : sessionEnded ? 'session' : '24h'
   const setTimeRange = (range: SessionSensorTimeRange | 'session') => setRangeSelection({ sessionId, range })
-  const dailyQuery = useSessionDailyAverages(sessionId, view === 'sensors' && timeRange === 'session')
+  const reportQuery = useSessionEnvironmentReport(sessionId, view === 'sensors')
 
   /**
    * ⚠ **Tầng dùng cho biểu đồ** — lấy từ `trays[].floor_id` của endpoint quản
@@ -196,7 +188,6 @@ export function SessionIoTHistoryTab({
    *   Ta vẫn giữ danh sách này để (1) gắn **nhãn tầng** cho tooltip biểu đồ và
    *   (2) làm căn cứ lấy nhật ký thiết bị ở sub-tab "Lệnh thiết bị".
    */
-  const chartFloorIds = fallbackFloorIds
 
   // ─── Tầng đã map của hệ thống ──────────────────────────────────────────
   /*
@@ -230,130 +221,25 @@ export function SessionIoTHistoryTab({
       ...floorKeys,
     ])
 
-    // Fallback cuối cùng: tầng có `floor_id` nhưng không có bất kỳ metadata nào.
-    for (const id of chartFloorIds) {
-      if (!labels.has(id)) labels.set(id, `Tầng ${id}`)
-    }
-
     return labels
-  }, [chartFloorIds, floorMappings, floorKeys])
+  }, [floorMappings, floorKeys])
 
-  /**
-   * ⚠ **Phạm vi tầng của phiên** — nguồn chuẩn để lọc bản ghi cảm biến.
-   *
-   *   Gồm **cả** `floor_id` (khoá kỹ thuật) **và** `floor_number` (số tầng
-   *   thực tế) của các khay được gán cho phiên.
-   *
-   *   ⇒ Mọi bản ghi cảm biến của **tầng khác** (dữ liệu cũ còn sót) sẽ bị
-   *   loại khỏi biểu đồ, hộp "Chỉ số môi trường mới nhất" và bảng chi tiết.
-   */
-  const floorScope = useMemo(
-    () => buildSessionFloorScope(floorKeys),
-    [floorKeys],
-  )
+  // A single report supplies all sensor views. Range changes only select cached buckets.
+  const allRecords = useMemo(() => reportRecords(reportQuery.data), [reportQuery.data])
+  const latestRecord = allRecords.find(record => record.temperature_avg != null || record.humidity_avg != null) ?? allRecords[0] ?? null
+  const chartAnchorEnd = useMemo(() => resolveSessionChartAnchor({ sessionEnded, sessionEnd, latestRecord }), [sessionEnded, sessionEnd, latestRecord])
+  const newestLoading = reportQuery.isLoading
+  const newestFailed = reportQuery.isError
+  const newestError = reportQuery.error
+  const chartLoading = reportQuery.isLoading
+  const chartFetching = reportQuery.isFetching
+  const chartFailed = reportQuery.isError
+  const chartError = reportQuery.error
+  const chartReady = !reportQuery.isPending
+  const selectedRecords = useMemo(() => filterReportRecords(allRecords, timeRange, chartAnchorEnd, new Date()), [allRecords, timeRange, chartAnchorEnd])
+  const chartPoints = useMemo(() => reportClimatePoints(selectedRecords), [selectedRecords])
+  const dailyData = useMemo(() => reportDailyAverages(sessionId ?? -1, allRecords), [sessionId, allRecords])
 
-  /**
-   * ⚠ **Map `floor_id` → `floor_number`** — dùng để **suy ra số tầng thực tế**
-   *   của 1 bản ghi cảm biến từ `floor_id` ⇒ mới lọc được theo "đúng tầng".
-   *
-   *   Gộp **cả** BE map (`/api/iot/floors`) lẫn tầng của các khay được gán
-   *   (`floorKeys`) ⇒ luôn map được.
-   */
-  const floorNumberByFloorId = useMemo(
-    () =>
-      buildFloorNumberMap([
-        ...(floorMappings ?? []),
-        ...floorKeys,
-      ]),
-    [floorMappings, floorKeys],
-  )
-
-  // ─── Cảm biến (biểu đồ) ────────────────────────────────────────────────
-  /**
-   * ⚠ **Nguồn dữ liệu DUY NHẤT** cho hộp "Chỉ số môi trường mới nhất" **và**
-   *   bảng "Dữ liệu cảm biến chi tiết".
-   *
-   *   Lý do: BE sắp xếp `ORDER BY period_start ASC` ⇒ trang 1 là bản ghi **CŨ
-   *   NHẤT**; hộp "chỉ số mới nhất" lại lấy từ endpoint `/latest` (bản ghi mới
-   *   nhất **của mọi tầng**) ⇒ 2 nơi này có thể lệch nhau (hộp báo Tầng 3
-   *   trong khi bảng đang ở Tầng 2).
-   *
-   *   ⇒ Ta lấy **1 lô** bản ghi mới nhất → **lọc** theo đúng tầng của phiên →
-   *     **sort giảm dần** ⇒ dùng chung cho cả hộp (`records[0]`) và bảng ⇒
-   *     **luôn khớp nhau** (khớp cả biểu đồ).
-   */
-  const {
-    data: newestRecords,
-    isLoading: newestLoading,
-    isPending: newestPending,
-    isError: newestFailed,
-    error: newestError,
-    refetch: refetchNewest,
-  } = useNewestSessionEnvironmentRecords(
-    sessionId,
-    {
-      floorIds: floorScope.floorIds,
-      floorNumbers: floorScope.floorNumbers,
-      floorNumberByFloorId,
-    },
-    { enabled: view === 'sensors' },
-  )
-
-  /** Bản ghi mới nhất **của đúng tầng của phiên** — dùng cho hộp chỉ số. */
-  // Bỏ qua bucket mới nhất nhưng không có sensor hợp lệ.
-  // Job backend vẫn có thể ghi bucket NULL khi không nhận được reading;
-  // dùng bucket đó làm mốc neo sẽ làm cửa sổ 24 giờ trống dù các bucket
-  // ngay trước vẫn có dữ liệu.
-  const latestRecord =
-    newestRecords?.find(
-      (record) => record.temperature_avg != null || record.humidity_avg != null,
-    ) ?? newestRecords?.[0] ?? null
-
-  /**
-   * ⚠ **Mốc neo của biểu đồ** — phiên đã kết thúc thì lùi về cuối phiên.
-   *
-   *   Nếu không có mốc neo, biểu đồ của phiên kết thúc sẽ **trống trơn**
-   *   (dữ liệu nằm trong quá khứ, cửa sổ lại tính từ `now`).
-   */
-  const chartAnchorEnd = useMemo(
-    () =>
-      resolveSessionChartAnchor({
-        sessionEnded,
-        sessionEnd,
-        latestRecord,
-      }),
-    [sessionEnded, sessionEnd, latestRecord],
-  )
-
-  /**
-   * ⚠ Phiên đã kết thúc ⇒ chờ `newest` xong rồi mới vẽ biểu đồ.
-   *
-   *   ⇒ trục thời gian luôn khớp đúng vùng dữ liệu thực tế, chỉ 1 request.
-   */
-  const chartReady =
-    view !== 'sensors' || !sessionEnded || !newestPending
-
-  const {
-    data: chartPoints,
-    isLoading: chartLoading,
-    isFetching: chartFetching,
-    isError: chartFailed,
-    error: chartError,
-    refetch: refetchChart,
-  } = useSessionEnvironmentChart(
-    sessionId,
-    timeRange === 'session' ? '24h' : timeRange,
-    floorLabels,
-    chartAnchorEnd,
-    {
-      floorIds: floorScope.floorIds,
-      floorNumbers: floorScope.floorNumbers,
-      floorNumberByFloorId,
-    },
-    { enabled: view === 'sensors' && chartReady && timeRange !== 'session' },
-  )
-
-  // ─── Cảm biến (bảng — phân trang client-side trên lô bản ghi đã lọc) ──
   const [sensorPage, setSensorPage] = useState(1)
   const sensorPageSize = 10
 
@@ -439,28 +325,17 @@ export function SessionIoTHistoryTab({
    *     NHẤT** ⇒ khớp với hộp "Chỉ số môi trường mới nhất" và biểu đồ.
    */
   const records = useMemo(
-    () => newestRecords ?? [],
-    [newestRecords],
+    () => selectedRecords,
+    [selectedRecords],
   )
 
-  /**
-   * Tầng dùng để tra ngưỡng canh tác.
-   *
-   * Ưu tiên tầng BE map trong `/iot/floors`; fallback tầng của các khay được
-   * gán (endpoint quản trị trả `trays[].floor_id`).
-   */
-  const floorIds = useMemo(() => {
-    const ids = new Set<number>()
-    mappedFloors.forEach((floor) => {
-      if (floor.floorId != null) ids.add(floor.floorId)
-    })
-    fallbackFloorIds.forEach((id) => ids.add(id))
-    return [...ids]
-  }, [mappedFloors, fallbackFloorIds])
-
-  const thresholdsByFloor = useSessionClimateThresholds(
-    view === 'sensors' ? floorIds : [],
-  )
+  // Session thresholds are independent of floor identity.
+  const thresholdsByFloor = useMemo(() => new Map(), [])
+  const reportThresholds = reportQuery.data?.thresholds
+  const sharedThresholds = reportThresholds ? {
+    tempMin: reportThresholds.temperatureMin, tempMax: reportThresholds.temperatureMax,
+    humidityMin: reportThresholds.humidityMin, humidityMax: reportThresholds.humidityMax,
+  } : null
 
   const recordColumns: ColumnsType<SessionEnvironmentRecord> = [
     {
@@ -498,7 +373,7 @@ export function SessionIoTHistoryTab({
         <Typography.Text style={{ fontSize: 12 }}>
           {value != null
             ? (floorLabels.get(value) ?? `Tầng ${value}`)
-            : '—'}
+            : REPORT_FLOOR_LABEL}
         </Typography.Text>
       ),
     },
@@ -541,13 +416,19 @@ export function SessionIoTHistoryTab({
 
   const sensorsContent = (
     <Flex vertical gap={16}>
-      {(timeRange === 'session' ? dailyQuery.isError : chartFailed) && (
+      {import.meta.env.DEV && reportQuery.data && (
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          DEV: Session #{sessionId}: {reportQuery.data.points.length} buckets (summary: {reportQuery.data.summary.bucketCount});
+          first: {allRecords.at(-1)?.period_start ?? '-'}; last: {allRecords[0]?.period_end ?? '-'}.
+        </Typography.Text>
+      )}
+      {chartFailed && (
         <Alert
           type="warning"
           showIcon
           title="Không tải được lịch sử cảm biến."
           description={resolveApiErrorMessage(
-            timeRange === 'session' ? dailyQuery.error : chartError,
+            chartError,
             'tải lịch sử cảm biến',
           )}
         />
@@ -555,13 +436,14 @@ export function SessionIoTHistoryTab({
         <>
           <SessionSensorChart
             key={sessionId}
-            dailyData={dailyQuery.data}
+            dailyData={dailyData}
+            sharedReportThresholds={sharedThresholds}
             points={chartPoints ?? []}
             thresholdsByFloor={thresholdsByFloor}
             timeRange={timeRange}
             anchorEnd={chartAnchorEnd}
             onTimeRangeChange={setTimeRange}
-            loading={timeRange === 'session' ? dailyQuery.isFetching : chartFetching || !chartReady}
+            loading={chartFetching || !chartReady}
           />
 
           {/* ── Chỉ số mới nhất ─────────────────────────────────────── */}
@@ -596,7 +478,7 @@ export function SessionIoTHistoryTab({
                     latestRecord.floor_id != null
                       ? (floorLabels.get(latestRecord.floor_id) ??
                         `Tầng ${latestRecord.floor_id}`)
-                      : '—',
+                      : REPORT_FLOOR_LABEL,
                 },
                 {
                   key: 'temp',
@@ -642,10 +524,7 @@ export function SessionIoTHistoryTab({
             />
           )}
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Bảng hiển thị tối đa {MAX_SENSOR_TABLE_RECORDS} bản ghi mới nhất
-            (đã lọc theo đúng tầng của đơn canh tác). Mỗi bản ghi là trung bình của các
-            lần đo hợp lệ trong 10 phút tại tầng đó. Để theo dõi toàn bộ chu
-            kỳ, vui lòng quan sát biểu đồ phía trên.
+            {REPORT_FLOOR_LABEL}. Bucket: 10 phút. Bảng lọc theo khung thời gian đang chọn.
           </Typography.Text>
           {/*
             ⚠ **Đơn canh tác đã kết thúc** — biểu đồ neo về cuối đơn canh tác thay vì `now`
@@ -666,7 +545,7 @@ export function SessionIoTHistoryTab({
               `${row.session_id ?? ''}-${row.floor_id ?? ''}-${row.period_start ?? ''}`
             }
             title="Dữ liệu cảm biến chi tiết"
-            description="Nhiệt độ và độ ẩm trung bình theo tầng, đã gộp sẵn theo nhóm 10 phút."
+            description={REPORT_FLOOR_LABEL}
             columns={recordColumns}
             dataSource={records}
             loading={newestLoading}
@@ -745,12 +624,10 @@ export function SessionIoTHistoryTab({
           type="text"
           size="small"
           icon={<ReloadOutlined />}
-          loading={(timeRange === 'session' ? dailyQuery.isFetching : chartLoading) || newestLoading || deviceLoading}
+          loading={chartFetching || deviceLoading}
           onClick={() => {
             if (view === 'sensors') {
-              if (timeRange === 'session') void dailyQuery.refetch()
-              else void refetchChart()
-              void refetchNewest()
+              void reportQuery.refetch()
             } else {
               void refetchDevices()
             }

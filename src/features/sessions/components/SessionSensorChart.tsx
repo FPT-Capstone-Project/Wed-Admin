@@ -92,6 +92,7 @@ export interface SessionSensorChartProps {
   points: SessionClimatePoint[]
   /** Ngưỡng theo tầng — suy ra từ cấu hình tự động của tầng. */
   thresholdsByFloor: Map<number, ClimateThresholds>
+  sharedReportThresholds?: ClimateThresholds | null
   /**
    * Khoảng thời gian đang chọn — điều khiển cả thanh chọn lẫn **domain trục
    * hoành**.
@@ -130,6 +131,7 @@ export function SessionSensorChart({
   onTimeRangeChange,
   loading = false,
   dailyData,
+  sharedReportThresholds,
 }: SessionSensorChartProps) {
   const animate = useChartMotion()
   const daily = timeRange === 'session'
@@ -144,6 +146,7 @@ export function SessionSensorChart({
    * được tầng.
    */
   const sharedThresholds = useMemo<ClimateThresholds | null>(() => {
+    if (sharedReportThresholds) return sharedReportThresholds
     const all = [...thresholdsByFloor.values()]
     if (all.length === 0) return null
 
@@ -168,7 +171,7 @@ export function SessionSensorChart({
       humidityMin: humidityMins.length ? Math.max(...humidityMins) : null,
       humidityMax: humidityMaxes.length ? Math.min(...humidityMaxes) : null,
     }
-  }, [thresholdsByFloor])
+  }, [thresholdsByFloor, sharedReportThresholds])
 
   /**
    * Gắn ngưỡng của tầng cho từng điểm.
@@ -180,7 +183,7 @@ export function SessionSensorChart({
     if (daily) return [...(dailyData?.points ?? [])].sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).map(point => ({
       timestamp: Date.parse(point.date), label: point.date, temperature: point.temperature_avg,
       humidity: point.humidity_avg, bucketCount: point.bucket_count, sampleCount: point.bucket_count,
-      serverAggregated: true, floorLabel: '—', thresholds: null,
+      serverAggregated: true, floorLabel: 'Gộp trung bình các tầng của đơn', thresholds: sharedThresholds,
     }))
     return climatePoints.map((point) => {
       const floorId = point.floorIds[0]

@@ -1,4 +1,4 @@
-import { Alert, Form, Input, Modal, Select } from 'antd'
+import { Form, Input, Modal, Select } from 'antd'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { knowledgeApi, type KnowledgeInput } from './knowledge.api'
 import { QueryFeedback } from '../../shared/ui/QueryFeedback'
@@ -12,7 +12,6 @@ export function KnowledgeForm({ id, onClose, onSaved }: { id?: number; onClose: 
   return <Modal open title={id == null ? 'Thêm cẩm nang xử lý' : 'Cập nhật cẩm nang xử lý'} onCancel={onClose} onOk={() => form.submit()} okText={id == null ? 'Thêm cẩm nang xử lý' : 'Cập nhật cẩm nang xử lý'} cancelText="Hủy" confirmLoading={save.isPending} okButtonProps={{ disabled: id != null && !detail.isSuccess }} destroyOnHidden>
     {id != null && <QueryFeedback query={detail} />}
     {save.isError && <OverviewError error={save.error} retry={() => form.submit()} />}
-    {data?.approval_status === 'APPROVED' && <Alert type="warning" showIcon title="Cập nhật sẽ đưa cẩm nang xử lý về trạng thái Chờ duyệt." />}
     {(id == null || data) && <Form key={id ?? 'new'} form={form} layout="vertical" initialValues={data ? { issueType: data.issue_type, problemTitle: data.problem_title, problemDescription: data.problem_description ?? '', keywords: data.keywords ?? [], diagnosis: data.diagnosis ?? '', solution: data.solution, severity: data.severity ?? undefined } : { keywords: [] }} onFinish={input => save.mutate({ ...input, issueType: input.issueType.trim(), problemTitle: input.problemTitle.trim(), solution: input.solution.trim(), keywords: [...new Set((input.keywords ?? []).map(k => k.trim()).filter(Boolean))] })}>
       <Form.Item name="issueType" label="Loại vấn đề" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập loại vấn đề' }]}><Input /></Form.Item>
       <Form.Item name="problemTitle" label="Tiêu đề vấn đề" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tiêu đề' }]}><Input /></Form.Item>

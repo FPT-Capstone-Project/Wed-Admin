@@ -4,6 +4,7 @@ import {
   fetchNewestSessionEnvironmentRecords,
   fetchSessionEnvironmentHistory,
   fetchSessionDailyAverages,
+  fetchSessionEnvironmentReport,
 } from '../api/session-environment-history.api'
 import {
   environmentRecordsToClimatePoints,
@@ -20,6 +21,17 @@ import type {
   SessionEnvironmentLatestResult,
   SessionEnvironmentRecord,
 } from '../types/session-environment-history.types'
+
+/** All sensor views share this cache entry; changing ranges never fetches again. */
+export function useSessionEnvironmentReport(sessionId: number | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['session-environment-history', 'report', sessionId],
+    queryFn: () => fetchSessionEnvironmentReport(sessionId as number),
+    enabled: enabled && sessionId != null && Number.isSafeInteger(sessionId) && sessionId > 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  })
+}
 
 /**
  * Hooks **Environment History** của một phiên canh tác — **chỉ đọc**.
