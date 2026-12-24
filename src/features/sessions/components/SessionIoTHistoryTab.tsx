@@ -251,7 +251,9 @@ export function SessionIoTHistoryTab({
      *   Phiên chưa có `end_date` (đang canh tác) ⇒ không chặn trên ⇒ log tới
      *   hiện tại vẫn được lấy (đúng ý nghĩa "từ lúc bắt đầu phiên").
      */
-    const to = sessionEnd ? Date.parse(sessionEnd) : undefined
+    const parsedEnd = sessionEnd ? Date.parse(sessionEnd) : undefined
+    // A terminal session without an end marker must fail closed; never use Date.now().
+    const to = Number.isFinite(parsedEnd) ? parsedEnd : (sessionEnded ? from : undefined)
     return {
       from: Number.isFinite(from) ? from : undefined,
       to: Number.isFinite(to) ? to : undefined,
@@ -286,6 +288,18 @@ export function SessionIoTHistoryTab({
     () => buildFloorLabelMap([...mappedFloors, ...floorKeys]),
     [mappedFloors, floorKeys],
   )
+  const deviceFloorBadgeLabels = useMemo(() => {
+    const labels = new Map(deviceFloorLabels)
+    for (const floor of mappedFloors) {
+      if (floor.floorId == null) continue
+      const base = labels.get(floor.floorId) ?? `Tầng ${floor.floorId}`
+      labels.set(
+        floor.floorId,
+        `${base} · Master ${floor.masterId ?? '—'} · Node ${floor.nodeAddress ?? '—'}`,
+      )
+    }
+    return labels
+  }, [deviceFloorLabels, mappedFloors])
 
   /**
    * ⚠ **Tầng dùng để gọi endpoint nhật ký thiết bị.**
@@ -307,13 +321,14 @@ export function SessionIoTHistoryTab({
     isLoading: deviceLoading,
     isError: deviceFailed,
     error: deviceError,
+    notes: deviceNotes,
     refetch: refetchDevices,
   } = useSessionDeviceCycles(
     view === 'commands' ? deviceFloorIds : [],
     sessionWindow,
     {
       enabled: view === 'commands',
-      floorLabels: deviceFloorLabels,
+      floorLabels: deviceFloorBadgeLabels,
     },
   )
 
@@ -573,6 +588,14 @@ export function SessionIoTHistoryTab({
 
   const commandsContent = (
     <Flex vertical gap={16}>
+      {sessionEnded && !sessionEnd && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Thiếu mốc kết thúc phiên"
+          description="Phiên đã hoàn thành nhưng API không trả sessionEnd/endAt hợp lệ; nhật ký thiết bị không được thả trôi sang các phiên sau."
+        />
+      )}
       {deviceFailed ? (
         <Alert
           type="warning"
@@ -591,6 +614,7 @@ export function SessionIoTHistoryTab({
           <SessionDeviceCycleTable
             cycles={deviceCycles ?? []}
             loading={deviceLoading || mappingLoading}
+            notes={deviceNotes}
           />
         </>
       )}

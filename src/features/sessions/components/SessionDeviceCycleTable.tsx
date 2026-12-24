@@ -1,6 +1,6 @@
 import { DataTable } from '../../../shared/ui/DataTable'
 import { WarningOutlined } from '@ant-design/icons'
-import { Flex, Select, Tag, Typography } from 'antd'
+import { Alert, Flex, Select, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo, useState } from 'react'
 import {
@@ -57,11 +57,13 @@ const PAGE_SIZE = 10
 export interface SessionDeviceCycleTableProps {
   cycles: SessionDeviceCycle[]
   loading?: boolean
+  notes?: string[]
 }
 
 export function SessionDeviceCycleTable({
   cycles,
   loading = false,
+  notes = [],
 }: SessionDeviceCycleTableProps) {
   const [statusFilter, setStatusFilter] = useState<CycleStatusFilter>('ALL')
   const [page, setPage] = useState(1)
@@ -244,6 +246,8 @@ export function SessionDeviceCycleTable({
   const hasActiveFilter = statusFilter !== 'ALL'
 
   return (
+    <>
+    {notes.map((note) => <Alert key={note} type="info" showIcon message={note} />)}
     <DataTable<SessionDeviceCycle>
       rowKey={(row) => row.id}
       title="Nhật ký chu kỳ hoạt động thiết bị"
@@ -302,5 +306,6 @@ export function SessionDeviceCycleTable({
           : 'Đơn canh tác này chưa ghi nhận chu kỳ bật/tắt thiết bị tưới phun tự động.'
       }
     />
+    </>
   )
 }

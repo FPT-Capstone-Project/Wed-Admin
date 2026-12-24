@@ -1,8 +1,8 @@
 import { useQueries, useQuery, type UseQueryOptions } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   fetchCultivationFloorMappings,
-  fetchFloorAutoControlLogs,
+  loadFloorAutoControlLogs,
 } from '../api/session-device-activity.api'
 import { aggregateDeviceCycles } from '../utils/session-device-cycle.utils'
 import type { SessionFloorMapping } from '../types/session-floor-mapping.types'
@@ -23,8 +23,8 @@ export const sessionDeviceActivityKeys = {
   all: ['session-device-activity'] as const,
   /** Log thô theo tầng. */
   floors: () => [...sessionDeviceActivityKeys.all, 'floors'] as const,
-  floorLogs: (floorId: number) =>
-    [...sessionDeviceActivityKeys.floors(), floorId] as const,
+  floorLogs: (floorId: number, refresh = 0) =>
+    [...sessionDeviceActivityKeys.floors(), floorId, refresh] as const,
   /** Danh sách tầng đã map sang thiết bị. */
   mappings: () => [...sessionDeviceActivityKeys.all, 'mappings'] as const,
 }
@@ -64,6 +64,7 @@ export function useSessionDeviceCycles(
     floorLabels?: ReadonlyMap<number, string>
   } = {},
 ) {
+  const [refreshVersion, setRefreshVersion] = useState(0)
   /*
    * ⚠ **Chữ ký danh sách tầng** — dùng làm phần của query key.
    *
@@ -79,13 +80,13 @@ export function useSessionDeviceCycles(
     queries: useMemo(
       () =>
         [...new Set(floorIds)].map((floorId) => ({
-          queryKey: sessionDeviceActivityKeys.floorLogs(floorId),
-          queryFn: () => fetchFloorAutoControlLogs(floorId),
+          queryKey: sessionDeviceActivityKeys.floorLogs(floorId, refreshVersion),
+          queryFn: () => loadFloorAutoControlLogs(floorId, window.from, refreshVersion > 0),
           staleTime: 60_000,
           enabled: options?.enabled ?? true,
         })),
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [floorSignature, options?.enabled],
+      [floorSignature, options?.enabled, refreshVersion, window.from],
     ),
   })
 
@@ -95,7 +96,7 @@ export function useSessionDeviceCycles(
    * giá trị).
    */
   const dataSignature = queries
-    .map((query) => (query.data?.length ?? 0).toString())
+    .map((query) => (query.data?.logs.length ?? 0).toString())
     .join('|')
 
   /*
@@ -112,21 +113,17 @@ export function useSessionDeviceCycles(
   const cycles = useMemo(() => {
     const events: SessionDeviceEvent[] = []
     for (const query of queries) {
-      for (const entry of query.data ?? []) {
+      for (const entry of query.data?.logs ?? []) {
         const event = normalizeDeviceEvent(entry)
         if (!event) continue
-
-        if (window.from != null || window.to != null) {
-          const timestamp = Date.parse(event.created_at ?? '')
-          if (!Number.isFinite(timestamp)) continue
-          if (window.from != null && timestamp < window.from) continue
-          if (window.to != null && timestamp > window.to) continue
-        }
 
         events.push(event)
       }
     }
-    return aggregateDeviceCycles(events, options?.floorLabels)
+    return aggregateDeviceCycles(events, options?.floorLabels).filter(cycle =>
+      (window.from == null || (cycle.startedAt != null && cycle.startedAt >= window.from)) &&
+      (window.to == null || (cycle.startedAt != null && cycle.startedAt <= window.to)),
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queries, dataSignature, window.from, window.to, labelSignature])
 
@@ -138,9 +135,9 @@ export function useSessionDeviceCycles(
     isLoading,
     isError: queries.some((query) => query.isError),
     error: (error as Error | null) ?? null,
-    refetch: () => {
-      for (const query of queries) void query.refetch()
-    },
+    notes: queries.flatMap(query => query.data?.hitCap && query.data.oldestTimestampMs != null && window.from != null && query.data.oldestTimestampMs >= window.from
+      ? [`Đã quét nhật ký tới ${new Date(query.data.oldestTimestampMs).toISOString()} nhưng chưa chạm mốc bắt đầu phiên (đã đạt giới hạn 60 trang/30.000 bản ghi).`] : []),
+    refetch: () => setRefreshVersion(version => version + 1),
   }
 }
 
